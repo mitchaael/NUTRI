@@ -31,7 +31,8 @@ Deno.serve(async (req) => {
     });
     const userData = await userRes.json();
     const user_email = userData?.email;
-    if (!user_email) {
+    const user_id = userData?.id;
+    if (!user_email || !user_id) {
       return new Response(
         JSON.stringify({ error: "No se pudo obtener el email del usuario autenticado" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -94,6 +95,8 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         reason: selectedPlan.reason,
         payer_email: user_email,
+        // mp-webhook usa esto para saber a qué cuenta activarle Pro
+        external_reference: user_id,
         auto_recurring: {
           frequency: selectedPlan.frequency,
           frequency_type: "months",
@@ -112,6 +115,23 @@ Deno.serve(async (req) => {
         JSON.stringify({ error: data.message || "Error de Mercado Pago", detail: data }),
         { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // Recordar de quién es esta suscripción: el webhook la busca aquí,
+    // porque MP a veces no devuelve el email del pagador.
+    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (data.id && SERVICE_KEY) {
+      const saveRes = await fetch(`${SUPABASE_URL}/rest/v1/mp_subscriptions`, {
+        method: "POST",
+        headers: {
+          "apikey": SERVICE_KEY,
+          "Authorization": `Bearer ${SERVICE_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal,resolution=merge-duplicates",
+        },
+        body: JSON.stringify({ preapproval_id: data.id, user_id, plan }),
+      });
+      if (!saveRes.ok) console.error("No se pudo guardar mp_subscriptions:", await saveRes.text());
     }
 
     return new Response(

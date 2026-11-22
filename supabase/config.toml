@@ -9,6 +9,15 @@ verify_jwt = false
 [functions.send-reminders]
 verify_jwt = false
 
+# Las llama Mercado Pago (sin JWT); se protegen con la firma x-signature.
+# smooth-processor es un despliegue antiguo del mismo webhook: mismo código.
+[functions.mp-webhook]
+verify_jwt = false
+
+[functions.smooth-processor]
+verify_jwt = false
+entrypoint = "./functions/mp-webhook/index.ts"
+
 [functions.create-subscription]
 enabled = true
 verify_jwt = true
