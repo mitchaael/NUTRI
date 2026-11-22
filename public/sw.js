@@ -1,4 +1,4 @@
-const CACHE = 'caloru-v4';
+const CACHE = 'caloru-v5';
 const ASSETS = ['/', '/index.html'];
 
 self.addEventListener('install', e => {

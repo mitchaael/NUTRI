@@ -752,7 +752,10 @@ const getTips = (tot, metas, obj, agua, pct, exercises, streak, waterGoal=8) => 
   const azPct    = (tot.azucar||0) / 25; // OMS: máx 25g/día
   const hr       = new Date().getHours();
   if(pct === 0 && hr >= 9)
-    tips.push({icon:'🌅', text:'¡Empieza registrando tu desayuno!', color:'#FF9500'});
+    tips.push(hr < 12 ? {icon:'🌅', text:'¡Empieza registrando tu desayuno!', color:'#FF9500'}
+      : hr < 17 ? {icon:'☀️', text:'¿Qué almorzaste? Anótalo y ve cuánto te queda.', color:'#FF9500'}
+      : hr < 20 ? {icon:'☕', text:'¿Tomaste once? Anótala para cerrar bien el día.', color:'#FF9500'}
+      : {icon:'🌙', text:'¿Qué cenaste? Aún alcanzas a registrar tu día.', color:'#FF9500'});
   if(pct > 0 && pct < 0.4 && hr >= 14)
     tips.push({icon:'⚡', text:'Llevas pocas calorías. Recuerda comer bien para tener energía.', color:'#FF9500'});
   if(pct > 1.15)
@@ -767,7 +770,7 @@ const getTips = (tot, metas, obj, agua, pct, exercises, streak, waterGoal=8) => 
     tips.push({icon:'🍬', text:`Cerca del límite de azúcar (${Math.round(tot.azucar||0)}/25g). Cuidado con bebidas y snacks.`, color:'#FF9500'});
   if(agua < 4 && hr >= 15)
     tips.push({icon:'💧', text:`Solo ${agua} de ${waterGoal} vasos de agua. Tomar más mejora el metabolismo.`, color:'#D42020'});
-  if(agua >= 8)
+  if(agua >= waterGoal)
     tips.push({icon:'💧', text:'¡Hidratación perfecta! Tu cuerpo te lo agradece.', color:'#D42020'});
   if(exercises.length > 0)
     tips.push({icon:'🔥', text:`Quemaste ${exercises.reduce((s,e)=>s+e.burn,0)} kcal con ejercicio. ¡Sigue así!`, color:'#FF9500'});
@@ -1264,6 +1267,36 @@ const scoreLabel = (s) => s >= 80 ? '¡Excelente día! 🌟' : s >= 55 ? 'Buen r
 
 const itemRatio = (i) => i.grams && i.porcion ? i.grams / i.porcion : 1;
 
+/* ── Campo numérico que se puede dejar vacío mientras escribes ──
+   Los <input type="number"> con onChange={+v||1} reponían un 1 (o 0) apenas borrabas,
+   así que no se podía escribir "150" desde cero. Este guarda el texto mientras editas,
+   avisa solo números válidos y al salir del campo vuelve al último valor si quedó vacío. */
+function NumInput({value, onCommit, min=0, max=Infinity, decimals=false, style, onKeyDown, ...rest}){
+  const [txt,setTxt] = useState(value==null?'':String(value));
+  const editing = useRef(false);
+  useEffect(()=>{ if(!editing.current) setTxt(value==null||value===''?'':String(value)); },[value]);
+  const parse = (s)=>{ const n=parseFloat(String(s).replace(',','.')); return isNaN(n)?null:n; };
+  return (
+    <input type="text" inputMode={decimals?'decimal':'numeric'} autoComplete="off" value={txt} {...rest}
+      onFocus={e=>{ editing.current=true; e.target.select(); }}
+      onChange={e=>{
+        const t=e.target.value.replace(decimals?/[^0-9.,]/g:/[^0-9]/g,'');
+        setTxt(t);
+        const n=parse(t);
+        if(n!=null && n>=min && n<=max) onCommit(n);
+      }}
+      onBlur={()=>{
+        editing.current=false;
+        const n=parse(txt);
+        const v = n==null ? (value==null||value===''?min:value) : Math.min(max,Math.max(min,n));
+        setTxt(String(v));
+        if(v!==value) onCommit(v);
+      }}
+      onKeyDown={e=>{ if(e.key==='Enter') e.currentTarget.blur(); onKeyDown&&onKeyDown(e); }}
+      size={1} style={{minWidth:0,...style}}/>
+  );
+}
+
 /* ── Estilos reutilizables para headers de modales full-screen ── */
 const modalHeaderStyle = (C) => ({
   background: C.surface,
@@ -1503,7 +1536,7 @@ function Splash({onDone}) {
   const onDoneRef = useRef(onDone);
   useEffect(()=>{ onDoneRef.current = onDone; });
   const tips = [
-    {emoji:'🇨🇱', text:'400+ productos chilenos'},
+    {emoji:'🇨🇱', text:'475+ productos chilenos'},
     {emoji:'📸', text:'Escanea tu plato con IA'},
     {emoji:'🔥', text:'Racha diaria y logros'},
     {emoji:'🌱', text:'Modo vegano y alérgenos'},
@@ -2120,7 +2153,7 @@ function OutfitPicker({C, F, current='auto', onPick, onClose}){
           </div>
         </div>
         <div style={{
-          display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10,marginTop:16,
+          display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10,marginTop:16,
         }}>
           {NUTRIBOT_OUTFITS.map(o=>{
             const active = current===o.id;
@@ -2375,6 +2408,10 @@ function Onboarding({onDone, onLogin}) {
   const [accountType,setAccountType]=useState('personal');
   const C=LIGHT;
   const totalSteps=5;
+  const enRango=(v,min,max)=>{const n=parseFloat(v);return n>=min&&n<=max;};
+  const perfilOk=enRango(perfil.peso,30,300)&&enRango(perfil.altura,100,250)&&enRango(perfil.edad,13,100);
+  // Al cambiar de paso, volver arriba (si no, el paso siguiente aparece a media pantalla)
+  useEffect(()=>{ try{ window.scrollTo(0,0); }catch{} },[step]);
   // Medición del embudo: un evento por pantalla vista (el paso 1 solo lo ven los profesionales)
   useEffect(()=>{
     const nombres=['inicio','tipo_cuenta','perfil','objetivo','plan'];
@@ -2383,7 +2420,7 @@ function Onboarding({onDone, onLogin}) {
 
   const steps=[
     // Step 0: Pantalla de impacto — diferenciadores
-    <div key={0} style={{display:'flex',flexDirection:'column',minHeight:'100vh',background:'#0D0D0D',padding:'40px 24px 32px',gap:0}}>
+    <div key={0} style={{display:'flex',flexDirection:'column',minHeight:'calc(100vh - 44px - env(safe-area-inset-top, 0px))',background:'#0D0D0D',padding:'24px 24px calc(24px + env(safe-area-inset-bottom, 0px))',gap:0}}>
       <div style={{display:'flex',justifyContent:'center',marginBottom:24}}>
         <Logo size={80}/>
       </div>
@@ -2396,7 +2433,7 @@ function Onboarding({onDone, onLogin}) {
         {[
           {icon:'🇨🇱', title:'475+ productos chilenos reales', sub:'Lo que ninguna app internacional tiene'},
           {icon:'🤖', title:'IA que registra por ti', sub:'"Me comí un completo con todo" — listo'},
-          {icon:'💰', title:'Pro desde $3.900/mes — 7 días gratis en el plan anual', sub:'La competencia cobra hasta $20.000/mes'},
+          {icon:'💰', title:isTWAApp()?'Pro desde $3.900/mes — 7 días gratis en el plan anual':'Gratis para siempre · Pro desde $3.900/mes', sub:isTWAApp()?'La competencia cobra hasta $20.000/mes':'1 foto y 1 consulta con IA gratis cada día'},
         ].map(({icon,title,sub})=>(
           <div key={title} style={{display:'flex',alignItems:'center',gap:12,background:'rgba(255,255,255,0.07)',borderRadius:14,padding:'12px 14px'}}>
             <span style={{fontSize:22,flexShrink:0}}>{icon}</span>
@@ -2408,7 +2445,9 @@ function Onboarding({onDone, onLogin}) {
         ))}
       </div>
       <div style={{marginTop:'auto'}}>
-        <input value={nombre} onChange={e=>setNombre(e.target.value)}
+        <input value={nombre} onChange={e=>setNombre(e.target.value.slice(0,40))}
+          aria-label="Tu nombre (opcional)" autoComplete="given-name" enterKeyHint="go"
+          onKeyDown={e=>{if(e.key==='Enter'){setAccountType('personal');setStep(2);}}}
           placeholder="¿Cómo te llamas? (opcional)"
           style={{
             width:'100%',padding:'16px 20px',borderRadius:18,marginBottom:10,
@@ -2484,11 +2523,11 @@ function Onboarding({onDone, onLogin}) {
         <div style={{fontSize:22,fontWeight:800,color:C.text,fontFamily:F,letterSpacing:'-.5px'}}>Tu perfil{nombre.trim()?`, ${nombre.trim()}`:''} 💪</div>
         <div style={{fontSize:13,color:C.textSec,fontFamily:F,fontWeight:500,marginTop:4}}>Necesitamos esto para calcular tus calorías exactas</div>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12}}>
         {[{l:'Peso (kg)',k:'peso'},{l:'Altura (cm)',k:'altura'},{l:'Edad',k:'edad'}].map(({l,k})=>(
           <div key={k} style={k==='edad'?{gridColumn:'1/-1'}:{}}>
             <div style={{fontSize:11,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.6,marginBottom:6,fontFamily:F}}>{l}</div>
-            <input type="number" value={perfil[k]}
+            <input type="number" inputMode="decimal" aria-label={l} value={perfil[k]}
               onChange={e=>setPerfil({...perfil,[k]:e.target.value===''?'':parseFloat(e.target.value)||0})}
               onFocus={e=>e.target.select()}
               style={{width:'100%',padding:'13px 16px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:20,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F}}/>
@@ -2522,7 +2561,8 @@ function Onboarding({onDone, onLogin}) {
           ))}
         </div>
       </div>
-      <button onClick={()=>setStep(3)} style={{padding:'16px',borderRadius:18,border:'none',background:'#D42020',color:'white',fontSize:16,fontWeight:800,fontFamily:F,cursor:'pointer'}}>Continuar →</button>
+      {!perfilOk&&<div role="alert" style={{fontSize:12,color:'#D42020',fontWeight:600,textAlign:'center',marginTop:-6}}>Revisa tus datos: peso 30–300 kg, altura 100–250 cm y edad 13–100.</div>}
+      <button onClick={()=>perfilOk&&setStep(3)} disabled={!perfilOk} style={{padding:'16px',borderRadius:18,border:'none',background:'#D42020',color:'white',fontSize:16,fontWeight:800,fontFamily:F,cursor:perfilOk?'pointer':'not-allowed',opacity:perfilOk?1:0.5}}>Continuar →</button>
     </div>,
 
     // Step 4: Objetivo (was 2) (was 2)
@@ -2602,8 +2642,9 @@ function Onboarding({onDone, onLogin}) {
         :pesoActual.toFixed(1);
       const cols={bajar:'#FF3B30',mantener:'#D42020',recomp:'#AF52DE',subir:'#34C759'};
       const acc=cols[obj]||'#D42020';
+      const fmtKg=(v)=>(Math.round(parseFloat(v)*10)/10).toLocaleString('es-CL');
       const msgs={
-        bajar:`En ~${semanas} semanas podrías llegar a ${pesoFuturo} kg`,
+        bajar:`En ~${semanas} semanas podrías llegar a ${fmtKg(pesoFuturo)} kg`,
         subir:`En ~${semanas} semanas podrías ganar 3 kg de músculo`,
         mantener:'Mantendrás tu peso actual con salud',
         recomp:'Cambiarás grasa por músculo en 8–12 semanas',
@@ -2621,7 +2662,7 @@ function Onboarding({onDone, onLogin}) {
             <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:20}}>
               <div>
                 <div style={{fontSize:11,color:'rgba(255,255,255,.4)'}}>Hoy</div>
-                <div style={{fontSize:32,fontWeight:800,color:'white',lineHeight:1}}>{pesoActual} <span style={{fontSize:14,color:'rgba(255,255,255,.4)'}}>kg</span></div>
+                <div style={{fontSize:32,fontWeight:800,color:'white',lineHeight:1}}>{fmtKg(pesoActual)} <span style={{fontSize:14,color:'rgba(255,255,255,.4)'}}>kg</span></div>
               </div>
               <div style={{flex:1,display:'flex',alignItems:'center',padding:'0 16px'}}>
                 <div style={{flex:1,height:2,background:`${acc}40`,borderRadius:2,position:'relative'}}>
@@ -2631,7 +2672,7 @@ function Onboarding({onDone, onLogin}) {
               </div>
               <div style={{textAlign:'right'}}>
                 <div style={{fontSize:11,color:'rgba(255,255,255,.4)'}}>Tu meta</div>
-                <div style={{fontSize:32,fontWeight:800,color:acc,lineHeight:1}}>{pesoFuturo} <span style={{fontSize:14,color:'rgba(255,255,255,.4)'}}>kg</span></div>
+                <div style={{fontSize:32,fontWeight:800,color:acc,lineHeight:1}}>{fmtKg(pesoFuturo)} <span style={{fontSize:14,color:'rgba(255,255,255,.4)'}}>kg</span></div>
               </div>
             </div>
             <div style={{background:'rgba(255,255,255,.06)',borderRadius:14,padding:'12px 14px'}}>
@@ -2643,8 +2684,8 @@ function Onboarding({onDone, onLogin}) {
           <div style={{background:'#F8F8F8',borderRadius:20,padding:'14px 16px'}}>
             <div style={{fontSize:12,fontWeight:700,color:C.textSec,marginBottom:10,textTransform:'uppercase',letterSpacing:.5}}>Lo que te espera</div>
             {[
-              {icon:'📸',title:'Escáner de platos con IA',sub:'Foto → calorías en segundos',pro:true},
-              {icon:'🤖',title:'Nutri IA',sub:'Registra hablando naturalmente',pro:true},
+              {icon:'📸',title:'Escáner de platos con IA',sub:'Foto → calorías en segundos · 1 gratis al día',pro:true},
+              {icon:'🤖',title:'Nutri IA',sub:'Registra hablando naturalmente · 1 gratis al día',pro:true},
               {icon:'🔥',title:'Racha diaria',sub:'Construye el hábito — gratis',pro:false},
               {icon:'🇨🇱',title:'475+ productos chilenos',sub:'Cazuela, marraqueta, completo...',pro:false},
               {icon:'📊',title:'Escáner de código de barras',sub:'Cualquier producto empaquetado',pro:false},
@@ -2733,9 +2774,10 @@ function DonutChart({prot,carbs,grasas,total,size=160,C2}) {
         off+=p;
         return el;
       })}
-      <text x={80} y={74} textAnchor="middle" fontSize={11} fontWeight={600} fill={col.textMuted} fontFamily={F}>Total</text>
-      <text x={80} y={90} textAnchor="middle" fontSize={22} fontWeight={800} fill={col.text} fontFamily={F}>{Math.round(total)}</text>
-      <text x={80} y={105} textAnchor="middle" fontSize={11} fontWeight={500} fill={col.textMuted} fontFamily={F}>kcal</text>
+      {/* "Total" más arriba: antes se montaba sobre el número cuando pasaba de 999 */}
+      <text x={80} y={63} textAnchor="middle" fontSize={10} fontWeight={600} fill={col.textMuted} fontFamily={F}>Total</text>
+      <text x={80} y={92} textAnchor="middle" fontSize={24} fontWeight={800} fill={col.text} fontFamily={F}>{Math.round(total)}</text>
+      <text x={80} y={109} textAnchor="middle" fontSize={11} fontWeight={500} fill={col.textMuted} fontFamily={F}>kcal</text>
     </svg>
   );
 }
@@ -2776,7 +2818,7 @@ function WeekChart({data, meta, C, F}) {
         <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="white" stopOpacity={0.4}/><stop offset="100%" stopColor="white" stopOpacity={0}/></linearGradient></defs>
       </svg>
       <div style={{display:'flex',justifyContent:'space-around',marginTop:6}}>
-        {[{l:'Promedio',v:`${avg} kcal`},{l:'Meta',v:`${meta} kcal`},{l:'Total semana',v:`${Math.round(total/1000*10)/10}k`}].map(({l,v})=>(
+        {[{l:'Promedio',v:`${Math.round(avg).toLocaleString('es-CL')} kcal`},{l:'Meta',v:`${Math.round(meta).toLocaleString('es-CL')} kcal`},{l:'Total semana',v:`${Math.round(total).toLocaleString('es-CL')} kcal`}].map(({l,v})=>(
           <div key={l} style={{textAlign:'center'}}>
             <div style={{fontSize:13,fontWeight:700,color:C.text}}>{v}</div>
             <div style={{fontSize:10,color:C.textSec,fontWeight:400,marginTop:1}}>{l}</div>
@@ -2798,7 +2840,7 @@ function ExerciseSheet({C, F, perfil, onAdd, onClose}) {
   const [selCat,setSelCat] = useState('Cardio');
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:60,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px 40px',animation:'slideUp .3s ease',maxHeight:'88vh',overflowY:'auto'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'88vh',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>💪 Registrar ejercicio</div>
         {/* Cat filter */}
@@ -2808,7 +2850,7 @@ function ExerciseSheet({C, F, perfil, onAdd, onClose}) {
           ))}
         </div>
         {/* Exercise grid */}
-        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:7,marginBottom:16}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:7,marginBottom:16}}>
           {EXERCISES.filter(e=>e.cat===selCat).map(ex=>(
             <button key={ex.id} onClick={()=>setSel(sel?.id===ex.id?null:ex)} className="tap" style={{
               padding:'10px 6px',borderRadius:14,
@@ -2831,7 +2873,7 @@ function ExerciseSheet({C, F, perfil, onAdd, onClose}) {
             </div>
             <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
               <button onClick={()=>setMins(Math.max(1,mins-5))} style={{width:36,height:36,borderRadius:10,border:`1px solid ${C.border}`,background:C.surfaceAlt,fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:C.textSec,flexShrink:0}}>−</button>
-              <input type="number" value={mins} onChange={e=>setMins(Math.max(1,+e.target.value||1))}
+              <NumInput aria-label="Minutos" value={mins} min={1} max={600} onCommit={setMins}
                 style={{flex:1,padding:'10px',border:`1.5px solid #D42020`,borderRadius:12,fontSize:18,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F,textAlign:'center'}}/>
               <span style={{fontSize:13,color:C.textSec}}>min</span>
               <button onClick={()=>setMins(mins+5)} style={{width:36,height:36,borderRadius:10,border:'none',background:'#D42020',fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:'white',flexShrink:0}}>+</button>
@@ -2859,7 +2901,7 @@ function CustomFoodSheet({C, F, onSave, onClose}) {
   const valid = food.nombre.trim().length>0 && food.cal>0;
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:60,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px 40px',animation:'slideUp .3s ease',maxHeight:'92vh',overflowY:'auto'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'92vh',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:16}}>✨ Crear alimento propio</div>
         {/* Emoji picker */}
@@ -2868,7 +2910,7 @@ function CustomFoodSheet({C, F, onSave, onClose}) {
             <button key={e} onClick={()=>setFood({...food,emoji:e})} style={{flexShrink:0,width:40,height:40,borderRadius:12,border:`2px solid ${food.emoji===e?'#D42020':C.border}`,background:food.emoji===e?'#D4202018':C.surfaceAlt,fontSize:20,cursor:'pointer'}}>{e}</button>
           ))}
         </div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:16}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginBottom:16}}>
           <div style={{gridColumn:'1/-1'}}>
             <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.5,marginBottom:5}}>Nombre del alimento</div>
             <input value={food.nombre} onChange={e=>setFood({...food,nombre:e.target.value})}
@@ -2878,7 +2920,7 @@ function CustomFoodSheet({C, F, onSave, onClose}) {
           {[{l:'Porción (g)',k:'porcion'},{l:'Calorías (kcal)',k:'cal',bold:true},{l:'Proteínas (g)',k:'prot'},{l:'Carbohidratos (g)',k:'carbs'},{l:'Grasas (g)',k:'grasas'},{l:'Fibra (g)',k:'fibra'}].map(({l,k,bold})=>(
             <div key={k}>
               <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.5,marginBottom:5}}>{l}</div>
-              <input type="number" min="0" value={food[k]} onChange={e=>setFood({...food,[k]:+e.target.value||0})}
+              <NumInput decimals aria-label={k} value={food[k]} min={0} max={5000} onCommit={v=>setFood(f=>({...f,[k]:v}))}
                 style={{width:'100%',padding:'11px 14px',border:`1.5px solid ${bold&&food[k]>0?'#D42020':C.border}`,borderRadius:13,fontSize:16,fontWeight:bold?800:600,fontFamily:F,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
             </div>
           ))}
@@ -3121,7 +3163,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
   /* ── UI ── */
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.88)',zIndex:70,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px 48px',animation:'slideUp .3s ease'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease'}}>
 
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
@@ -3179,7 +3221,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
                 <div style={{fontSize:13,fontWeight:800,color:'#D42020',marginTop:4}}>{found.cal} kcal / {found.porcion}g</div>
               </div>
             </div>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:7,marginBottom:14}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:7,marginBottom:14}}>
               {[{l:'Prot',v:`${found.prot}g`,c:C.red},{l:'Carbs',v:`${found.carbs}g`,c:C.amber},{l:'Grasas',v:`${found.grasas}g`,c:C.purple},{l:'Fibra',v:`${found.fibra}g`,c:C.green}].map(({l,v,c})=>(
                 <div key={l} style={{background:C.surfaceAlt,borderRadius:13,padding:'10px 6px',textAlign:'center',border:`1px solid ${C.border}`}}>
                   <div style={{fontSize:15,fontWeight:800,color:c,lineHeight:1}}>{v}</div>
@@ -3281,7 +3323,7 @@ function RecipeBuilder({C, F, allFoods, onSave, onClose}) {
 
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:65,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px 40px',animation:'slideUp .3s ease',maxHeight:'92vh',overflowY:'auto'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'92vh',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>👨‍🍳 Crear receta propia</div>
 
@@ -3528,7 +3570,7 @@ function WeeklyPlanner({C, F, allFoods, onClose, onApplyToday}) {
       {pickSlot&&(
         <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'flex-end',zIndex:10}}>
           <div onClick={()=>{setPickSlot(null);setSearch('');}} style={{position:'absolute',inset:0}}/>
-          <div style={{width:'100%',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px 40px',zIndex:1,maxHeight:'60vh',overflowY:'auto'}}>
+          <div style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',zIndex:1,maxHeight:'60vh',overflowY:'auto'}}>
             <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:12}}>Agregar a {pickSlot.meal}</div>
             <input value={search} onChange={e=>setSearch(e.target.value)} autoFocus placeholder="Buscar alimento..."
               style={{width:'100%',padding:'11px 14px',border:`1px solid ${C.border}`,borderRadius:13,fontSize:14,fontFamily:F,color:C.text,background:C.surfaceAlt,outline:'none',marginBottom:8}}/>
@@ -3842,7 +3884,7 @@ function WeeklySummary({C, F, metas, streak, xpTotal, onClose}) {
         </div>
 
         {/* Stats */}
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:14}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginBottom:14}}>
           {[
             {icon:'🔥',l:'Promedio diario',v:`${avgCal} kcal`,c:'#FF9500'},
             {icon:'🎯',l:'Días en meta',v:`${onGoal}/7`,c:'#34C759'},
@@ -3865,7 +3907,7 @@ function WeeklySummary({C, F, metas, streak, xpTotal, onClose}) {
           {days.map(d=>(
             <div key={d.key} style={{display:'flex',alignItems:'center',gap:12,padding:'8px 0',borderBottom:`1px solid ${C.border}`}}>
               <div style={{width:34,height:34,borderRadius:10,
-                background:d.logged?(d.cal>metas.cal?'#FF3B3018':'#34C75918'):'#F2F2F7',
+                background:d.logged?(d.cal>metas.cal?'#FF3B3018':'#34C75918'):C.surfaceAlt,
                 display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
                 <span style={{fontSize:14}}>{d.logged?(d.cal>metas.cal?'⚠️':'✅'):'—'}</span>
               </div>
@@ -3998,7 +4040,7 @@ function ShareAchievementModal({C, F, achievement, onClose}) {
 
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',zIndex:9999,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',paddingBottom:'env(safe-area-inset-bottom)'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:420,background:C.surface,borderRadius:'26px 26px 0 0',padding:'20px 20px 36px',animation:'slideUp .35s ease'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:420,background:C.surface,borderRadius:'26px 26px 0 0',padding:'20px 20px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .35s ease'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 18px'}}/>
         <div style={{fontSize:18,fontWeight:800,color:C.text,marginBottom:4,textAlign:'center'}}>🎉 ¡Nuevo logro!</div>
         <div style={{fontSize:12,color:C.textSec,textAlign:'center',marginBottom:16}}>Compártelo con tus amigos</div>
@@ -4132,7 +4174,7 @@ function ShareCard({C, F, nombre, tot, metas, obj, streak, exercises, onClose, x
 
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:90,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px 44px',animation:'slideUp .3s ease'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>📤 Compartir progreso</div>
         <div style={{borderRadius:18,overflow:'hidden',marginBottom:14,border:`1px solid ${C.border}`}}>
@@ -4810,7 +4852,7 @@ function FoodPhotoScanner({C, F, nombre, meal, onAdd, onClose, userAllergens=[],
     }}>
       <div onClick={e => e.stopPropagation()} style={{
         width:'100%', maxHeight:'92vh', background:C.surface,
-        borderRadius:'26px 26px 0 0', padding:'16px 16px 40px',
+        borderRadius:'26px 26px 0 0', padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',
         animation:'slideUp .3s ease', overflowY:'auto',
       }}>
         {/* Handle */}
@@ -4967,7 +5009,7 @@ function FoodPhotoScanner({C, F, nombre, meal, onAdd, onClose, userAllergens=[],
             {/* Macro totales */}
             {result.total && (
               <div style={{
-                display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:7,
+                display:'grid', gridTemplateColumns:'repeat(4,minmax(0,1fr))', gap:7,
                 marginBottom:14,
               }}>
                 {[
@@ -5052,16 +5094,16 @@ function FoodPhotoScanner({C, F, nombre, meal, onAdd, onClose, userAllergens=[],
                       {/* Porción → escala macros automáticamente */}
                       <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
                         <div style={{fontSize:11,color:C.textSec,fontWeight:600,whiteSpace:'nowrap',flexShrink:0}}>⚖️ Porción</div>
-                        <input
-                          type="number" min="1" max="2000"
+                        <NumInput
+                          aria-label="Porción en gramos" min={1} max={2000}
                           value={food.porcion_g}
-                          onChange={e=>updateFoodPorcion(i,Number(e.target.value)||1)}
+                          onCommit={v=>updateFoodPorcion(i,v)}
                           style={{flex:1,padding:'7px 10px',borderRadius:10,border:'1.5px solid #007AFF',background:C.surface,color:C.text,fontSize:13,fontWeight:700,fontFamily:F,textAlign:'center',outline:'none'}}
                         />
                         <div style={{fontSize:10,color:'#007AFF',whiteSpace:'nowrap',flexShrink:0}}>g → escala macros</div>
                       </div>
                       {/* Macros editables manualmente */}
-                      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:5,marginBottom:8}}>
+                      <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:5,marginBottom:8}}>
                         {[
                           {field:'cal',   label:'Kcal',    color:'#D42020'},
                           {field:'prot',  label:'Prot g',  color:'#FF6B6B'},
@@ -5070,10 +5112,10 @@ function FoodPhotoScanner({C, F, nombre, meal, onAdd, onClose, userAllergens=[],
                         ].map(({field,label,color})=>(
                           <div key={field} style={{textAlign:'center'}}>
                             <div style={{fontSize:9,fontWeight:700,color,marginBottom:3}}>{label}</div>
-                            <input
-                              type="number" min="0"
+                            <NumInput
+                              decimals aria-label={label} min={0} max={5000}
                               value={food[field]}
-                              onChange={e=>updateFoodField(i,field,Number(e.target.value)||0)}
+                              onCommit={v=>updateFoodField(i,field,v)}
                               style={{width:'100%',padding:'5px 2px',borderRadius:8,border:`1px solid ${color}40`,background:C.surface,color:C.text,fontSize:12,fontWeight:700,fontFamily:F,textAlign:'center',outline:'none'}}
                             />
                           </div>
@@ -5214,7 +5256,7 @@ function FoodPhotoScanner({C, F, nombre, meal, onAdd, onClose, userAllergens=[],
 /* ═══════════════════════════════════════════════════════
    PANEL PROFESIONAL — nutricionista
 ═══════════════════════════════════════════════════════ */
-function PanelProfesional({C, F, dark, nombre, supabaseUser, onSwitchPersonal}) {
+function PanelProfesional({C, F, dark, nombre, supabaseUser, onSwitchPersonal, onLogin}) {
   const [pacientes, setPacientes] = React.useState([]);
   const [loading, setLoading]     = React.useState(false);
   const [showNuevoPlan, setShowNuevoPlan] = React.useState(false);
@@ -5318,8 +5360,10 @@ function PanelProfesional({C, F, dark, nombre, supabaseUser, onSwitchPersonal}) 
       <div style={{minHeight:'100vh',background:dark?'#0D0D0D':'#F2F2F7',fontFamily:F,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:24,textAlign:'center'}}>
         <div style={{fontSize:48,marginBottom:16}}>👩‍⚕️</div>
         <div style={{fontSize:20,fontWeight:800,color:dark?'white':'#1C1C1E',marginBottom:8}}>Panel Profesional</div>
-        <div style={{fontSize:13,color:dark?'rgba(255,255,255,0.5)':'#8E8E93',lineHeight:1.6,marginBottom:24}}>Inicia sesión para acceder<br/>a tu panel de nutricionista</div>
-        <button onClick={onSwitchPersonal} style={{background:'none',border:'none',color:'#D42020',fontFamily:F,cursor:'pointer',fontSize:13,fontWeight:700}}>← Volver a modo personal</button>
+        <div style={{fontSize:13,color:dark?'rgba(255,255,255,0.5)':'#8E8E93',lineHeight:1.6,marginBottom:24}}>Inicia sesión o crea tu cuenta para acceder<br/>a tu panel de nutricionista</div>
+        {onLogin&&<button onClick={()=>onLogin('login')} style={{width:'100%',maxWidth:300,padding:'14px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontFamily:F,cursor:'pointer',fontSize:15,fontWeight:800,marginBottom:8}}>Iniciar sesión</button>}
+        {onLogin&&<button onClick={()=>onLogin('register')} style={{width:'100%',maxWidth:300,padding:'13px',borderRadius:16,border:`1px solid ${dark?'rgba(255,255,255,0.2)':'#E5E5EA'}`,background:'transparent',color:dark?'white':'#1C1C1E',fontFamily:F,cursor:'pointer',fontSize:14,fontWeight:700,marginBottom:16}}>Crear cuenta</button>}
+        <button onClick={onSwitchPersonal} style={{background:'none',border:'none',color:'#D42020',fontFamily:F,cursor:'pointer',fontSize:13,fontWeight:700,padding:10}}>← Volver a modo personal</button>
       </div>
     );
   }
@@ -5330,10 +5374,10 @@ function PanelProfesional({C, F, dark, nombre, supabaseUser, onSwitchPersonal}) 
       <div style={{background:'#1D3557',paddingTop:'env(safe-area-inset-top, 20px)',paddingBottom:0}}>
         <div style={{padding:'12px 16px 0',display:'flex',alignItems:'center',gap:10}}>
           <div style={{width:38,height:38,borderRadius:12,background:'#D42020',display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,fontWeight:800,color:'white',flexShrink:0}}>
-            {nombre.substring(0,2).toUpperCase()}
+            {(nombre||'👩‍⚕️').substring(0,2).toUpperCase()}
           </div>
           <div style={{flex:1}}>
-            <div style={{fontSize:14,fontWeight:700,color:'white'}}>{nombre}</div>
+            <div style={{fontSize:14,fontWeight:700,color:'white'}}>{nombre||'Tu panel profesional'}</div>
             <div style={{fontSize:10,color:'rgba(255,255,255,0.5)'}}>{pacientes.length} paciente{pacientes.length!==1?'s':''} activo{pacientes.length!==1?'s':''}</div>
           </div>
           <div style={{background:'#D42020',borderRadius:8,padding:'3px 10px'}}>
@@ -5381,7 +5425,7 @@ function PanelProfesional({C, F, dark, nombre, supabaseUser, onSwitchPersonal}) 
               📲 Invitar
             </button>
           </div>
-          <div style={{fontSize:10,color:dark?'rgba(255,255,255,0.3)':'#C7C7CC',marginTop:6,lineHeight:1.4}}>El paciente ingresa este código en <strong>Perfil → Ajustes</strong> para vincularse contigo y activar Pro gratis</div>
+          <div style={{fontSize:10,color:dark?'rgba(255,255,255,0.5)':'#8E8E93',marginTop:6,lineHeight:1.4}}>El paciente ingresa este código en <strong>Perfil → Ajustes</strong> para vincularse contigo y activar Pro gratis</div>
         </div>
 
         {/* Perfil público en el marketplace */}
@@ -5653,7 +5697,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
     haptic('light');
   };
 
-  const setMacro = (k,v)=> setMacros(m=>({...m,[k]:Math.max(0, v)}));
+  const setMacro = (k,v)=> setMacros(m=>({...m,[k]:v==null?null:Math.max(0, v)}));
   const addComida = (k)=> setPauta(p=> p.find(c=>c.comida===k)?p:[...p,{comida:k,hora:horaDeComida(k),items:[]}]);
   const removeComida = (k)=> setPauta(p=> p.filter(c=>c.comida!==k));
   const setHora = (k,v)=> setPauta(p=> p.map(c=> c.comida===k?{...c,hora:v}:c));
@@ -5717,7 +5761,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
         </div>
         <div style={{display:'flex',alignItems:'center',gap:6}}>
           <button onClick={()=>setMacro(k,(+val||0)-5)} style={{width:30,height:30,borderRadius:9,border:`1.5px solid ${C2.border}`,background:C2.alt,color:C2.sec,fontSize:16,cursor:'pointer',fontFamily:F}}>−</button>
-          <input value={val==null?'':val} onChange={e=>{const v=e.target.value.replace(/[^0-9]/g,'');setMacro(k, v===''?0:parseInt(v));}} placeholder="0" inputMode="numeric"
+          <input value={val==null?'':val} onChange={e=>{const v=e.target.value.replace(/[^0-9]/g,'');setMacro(k, v===''?null:parseInt(v));}} placeholder="0" inputMode="numeric"
             style={{width:52,padding:'7px 4px',borderRadius:9,border:`1.5px solid ${C2.border}`,fontSize:14,fontWeight:800,color:C2.text,background:C2.alt,outline:'none',textAlign:'center',fontFamily:F}}/>
           <span style={{fontSize:11,color:C2.sec,width:10}}>{unit}</span>
           <button onClick={()=>setMacro(k,(+val||0)+5)} style={{width:30,height:30,borderRadius:9,border:'none',background:color,color:'white',fontSize:16,cursor:'pointer',fontFamily:F}}>+</button>
@@ -5768,7 +5812,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
               </div>
               <div>
                 <div style={lbl}>Objetivo</div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                   {[{k:'bajar',l:'Bajar peso',e:'📉'},{k:'mantener',l:'Mantener',e:'⚖️'},{k:'subir',l:'Ganar músculo',e:'💪'},{k:'salud',l:'Salud general',e:'🌿'}].map(({k,l,e})=>(
                     <button key={k} onClick={()=>setObj(k)} style={{padding:'13px 10px',borderRadius:14,textAlign:'left',border:`1.5px solid ${obj===k?'#D42020':C2.border}`,background:obj===k?'#D4202012':C2.alt,color:obj===k?'#D42020':C2.sec,fontFamily:F,cursor:'pointer',fontSize:13,fontWeight:700,display:'flex',alignItems:'center',gap:8}}>
                       <span style={{fontSize:18}}>{e}</span>{l}
@@ -5807,9 +5851,10 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
                 </div>
               )}
               <div style={{background:C2.alt,borderRadius:16,padding:'14px 14px 6px'}}>
-                <MacroRow k="prot"   label="Proteínas"      color="#34C759"/>
-                <MacroRow k="carbs"  label="Carbohidratos"  color="#FF9500"/>
-                <MacroRow k="grasas" label="Lípidos"        color="#5856D6"/>
+                {/* Se llama como función: como <MacroRow/> se re-creaba en cada render y el campo perdía el foco con cada dígito */}
+                {MacroRow({k:'prot',   label:'Proteínas',     color:'#34C759'})}
+                {MacroRow({k:'carbs',  label:'Carbohidratos', color:'#FF9500'})}
+                {MacroRow({k:'grasas', label:'Lípidos',       color:'#5856D6'})}
               </div>
               {!macrosSet&&<div style={{fontSize:11,color:C2.muted,marginTop:10,textAlign:'center',lineHeight:1.4}}>Opcional. Toca <strong>✨ Auto</strong> para distribuir según el objetivo, o ajústalo manualmente.</div>}
               {/* Objetivos clínicos adicionales */}
@@ -6306,7 +6351,7 @@ function DetallePacienteModal({C, F, dark, plan, onClose, onDelete, onEdit}) {
                 {calTarget>0&&<div style={{fontSize:11,color:C.textSec,marginTop:4}}>Meta: {calTarget} kcal · {t.cal>=calTarget*0.9&&t.cal<=calTarget*1.1?'🟢 en meta':t.cal<calTarget*0.9?`🟠 ${Math.round(calTarget-t.cal)} bajo la meta`:`🔴 ${Math.round(t.cal-calTarget)} sobre la meta`}</div>}
               </div>
               {/* Macros + micros */}
-              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginBottom:14}}>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginBottom:14}}>
                 {macroCards.map(({l,v,meta,u,c})=>(
                   <div key={l} style={{background:dark?'#1C1C1E':'white',borderRadius:14,padding:'10px 6px',textAlign:'center',border:`1px solid ${dark?'rgba(255,255,255,0.08)':'#E5E5EA'}`,borderTop:`3px solid ${c}`}}>
                     <div style={{fontSize:15,fontWeight:800,color:dark?'white':'#1C1C1E'}}>{Math.round(v||0)}<span style={{fontSize:9,color:C.textSec,fontWeight:600}}>{u}</span></div>
@@ -6747,7 +6792,7 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
             {iaMemoria.gustos?.length>0 ? iaMemoria.gustos.map((g,i)=>(
               <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'6px 0',borderBottom:i<iaMemoria.gustos.length-1?`1px solid ${C.border}`:'none'}}>
                 <span style={{fontSize:13,color:C.text}}>{g}</span>
-                <button onClick={()=>onIaMemoriaUpdate&&onIaMemoriaUpdate(prev=>({...prev,gustos:prev.gustos.filter((_,j)=>j!==i)}))} style={{background:'none',border:'none',cursor:'pointer',color:'#FF3B30',fontSize:16}}>×</button>
+                <button onClick={()=>onIaMemoriaUpdate&&onIaMemoriaUpdate(prev=>({...prev,gustos:prev.gustos.filter((_,j)=>j!==i)}))} aria-label={`Olvidar ${g}`} style={{background:'none',border:'none',cursor:'pointer',color:'#FF3B30',fontSize:18,minWidth:36,minHeight:36}}>×</button>
               </div>
             )) : <div style={{fontSize:12,color:C.textMuted}}>Aún no hay registros. Cuéntale a Nutri qué te gusta.</div>}
           </div>
@@ -6757,7 +6802,7 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
             {iaMemoria.disgustos?.length>0 ? iaMemoria.disgustos.map((g,i)=>(
               <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'6px 0',borderBottom:i<iaMemoria.disgustos.length-1?`1px solid ${C.border}`:'none'}}>
                 <span style={{fontSize:13,color:C.text}}>{g}</span>
-                <button onClick={()=>onIaMemoriaUpdate&&onIaMemoriaUpdate(prev=>({...prev,disgustos:prev.disgustos.filter((_,j)=>j!==i)}))} style={{background:'none',border:'none',cursor:'pointer',color:'#FF3B30',fontSize:16}}>×</button>
+                <button onClick={()=>onIaMemoriaUpdate&&onIaMemoriaUpdate(prev=>({...prev,disgustos:prev.disgustos.filter((_,j)=>j!==i)}))} aria-label={`Olvidar ${g}`} style={{background:'none',border:'none',cursor:'pointer',color:'#FF3B30',fontSize:18,minWidth:36,minHeight:36}}>×</button>
               </div>
             )) : <div style={{fontSize:12,color:C.textMuted}}>Aún no hay registros.</div>}
           </div>
@@ -6786,7 +6831,7 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
               maxWidth:'80%',padding:'10px 14px',borderRadius:m.role==='user'?'18px 18px 4px 18px':'18px 18px 18px 4px',
               background:m.role==='user'?'#D42020':C.surface,
               color:m.role==='user'?'white':C.text,
-              fontSize:13,lineHeight:1.5,
+              fontSize:13,lineHeight:1.5,overflowWrap:'anywhere',
               border:m.role==='assistant'?`1px solid ${C.border}`:'none',
             }}>
               {renderText(m.content)}
@@ -6807,7 +6852,7 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
       </div>}
 
       {/* Quick prompts */}
-      {msgs.length <= 2&&(
+      {msgs.length <= 2&&mode!=='memoria'&&(
         <div style={{padding:'0 16px 8px',display:'flex',gap:6,overflowX:'auto',scrollbarWidth:'none',flexShrink:0}}>
           {QUICK_PROMPTS.map(({icon,text})=>(
             <button key={text} className="tap" onClick={()=>send(text)} style={{
@@ -6821,15 +6866,16 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
       )}
 
       {/* Input */}
-      <div style={{background:C.surface,borderTop:`1px solid ${C.border}`,padding:'10px 16px 28px',display:'flex',gap:8,flexShrink:0}}>
+      <div style={{background:C.surface,borderTop:`1px solid ${C.border}`,padding:'10px 16px calc(12px + env(safe-area-inset-bottom, 0px))',display:'flex',gap:8,flexShrink:0}}>
         <input
+          aria-label="Escribe tu pregunta a Nutri IA" enterKeyHint="send"
           value={input}
           onChange={e=>setInput(e.target.value)}
           onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&send()}
           placeholder="Pregunta sobre nutrición..."
           style={{flex:1,padding:'11px 14px',border:`1.5px solid ${C.border}`,borderRadius:16,fontSize:14,fontFamily:F,color:C.text,background:C.surfaceAlt,outline:'none'}}
         />
-        <button className="tap" onClick={()=>send()} disabled={!input.trim()||loading} style={{
+        <button className="tap" aria-label="Enviar" onClick={()=>send()} disabled={!input.trim()||loading} style={{
           width:44,height:44,borderRadius:14,border:'none',
           background:input.trim()&&!loading?'#D42020':'#C7C7CC',
           color:'white',fontSize:18,cursor:'pointer',flexShrink:0,
@@ -6885,7 +6931,7 @@ function RestaurantEstimator({C,F,meal,onAdd,onClose,accent}){
 
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:65,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px 40px',maxHeight:'88vh',overflowY:'auto',animation:'slideUp .3s ease'}}>
+      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',maxHeight:'88vh',overflowY:'auto',animation:'slideUp .3s ease'}}>
         <div style={{width:36,height:4,borderRadius:2,background:C.border,margin:'0 auto 14px'}}/>
         <div style={{fontSize:16,fontWeight:700,color:C.text,marginBottom:4}}>🍽️ Estimador rápido</div>
         <div style={{fontSize:11,color:C.textSec,marginBottom:12}}>Para cuando comes fuera y no hay etiqueta</div>
@@ -7014,7 +7060,7 @@ function ManualEntry({C, F, barcode, onSave, onBack, supabaseUser}) {
         </div>
       )}
 
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:12}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:12}}>
         <div style={{gridColumn:'1/-1'}}>
           <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.4,marginBottom:4}}>Nombre *</div>
           <input value={food.nombre} onChange={e=>setFood({...food,nombre:e.target.value})}
@@ -7142,7 +7188,7 @@ function Challenge21({C, F, streak, log, metas, onClose}) {
             <div style={{fontSize:13,color:C.textSec,lineHeight:1.6,marginBottom:24,maxWidth:280,margin:'0 auto 24px'}}>
               Registra tus comidas durante 21 días seguidos y construye el hábito de por vida. La ciencia dice que 21 días son suficientes para crear un hábito nuevo.
             </div>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12,marginBottom:28}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12,marginBottom:28}}>
               {[{icon:'📅',l:'21 días','sub':'de registro'},
                 {icon:'🎯',l:'70%',sub:'meta calórica'},
                 {icon:'🏅',l:'Badge',sub:'exclusivo'}].map(({icon,l,sub})=>(
@@ -7185,7 +7231,7 @@ function Challenge21({C, F, streak, log, metas, onClose}) {
             </div>
 
             {/* Day grid */}
-            <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:7}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:7}}>
               {days.map(d=>(
                 <div key={d.key} style={{
                   borderRadius:14,padding:'8px 4px',textAlign:'center',
@@ -7234,7 +7280,7 @@ const calcSellos = (food) => {
 /* ═══════════════════════════════════════════════════════
    MODAL DETALLE CON AJUSTE DE GRAMOS
 ═══════════════════════════════════════════════════════ */
-function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav}) {
+function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav, veganMode=false}) {
   const [grams, setGrams] = useState(food.porcion || 100);
   const [mode, setMode] = useState(()=>LS.get('prefMode','porcion')); // 'porcion' | 'gramos' | 'medidas'
   const [medida, setMedida] = useState(null);   // key de MEDIDAS_CASERAS
@@ -7258,8 +7304,8 @@ function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav}) {
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:50,display:'flex',alignItems:'flex-end'}}>
       <div onClick={e=>e.stopPropagation()} style={{
-        width:'100%',background:C.surface,borderRadius:'26px 26px 0 0',
-        padding:'20px 20px 40px',animation:'slideUp .3s ease',maxHeight:'90vh',overflowY:'auto',
+        width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',
+        padding:'20px 20px calc(24px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'90vh',overflowY:'auto',
       }}>
         {/* Handle */}
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 18px'}}/>
@@ -7330,7 +7376,7 @@ function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav}) {
             <div style={{display:'flex',alignItems:'center',gap:10}}>
               <button onClick={()=>setGrams(Math.max(1,grams-5))} style={{width:38,height:38,borderRadius:11,border:`1.5px solid ${C.border}`,background:C.surfaceAlt,fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:C.textSec,flexShrink:0}}>−</button>
               <div style={{flex:1,position:'relative'}}>
-                <input type="number" value={grams} onChange={e=>setGrams(Math.max(1,+e.target.value||1))}
+                <NumInput aria-label="Gramos" value={grams} min={1} max={5000} onCommit={setGrams}
                   style={{width:'100%',padding:'11px 36px 11px 14px',border:`1.5px solid ${C.primary}`,borderRadius:13,fontSize:18,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F,textAlign:'center'}}/>
                 <span style={{position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',fontSize:13,color:C.textSec,fontWeight:600,pointerEvents:'none'}}>g</span>
               </div>
@@ -7343,7 +7389,7 @@ function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav}) {
         {mode==='medidas'&&(
           <div style={{marginBottom:16}}>
             <div style={{fontSize:11,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.5,marginBottom:8,fontFamily:F}}>Elige tu medida casera</div>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:6,marginBottom:12}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginBottom:12}}>
               {MEDIDAS_CASERAS.map(m=>{
                 const sel = medida===m.k;
                 return (
@@ -7393,6 +7439,7 @@ function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav}) {
               </div>
               {food.ingredients&&<div style={{marginTop:8,fontSize:10,color:'#34C759',opacity:.6,lineHeight:1.4,fontStyle:'italic'}}>Ingredientes: {food.ingredients.slice(0,120)}{food.ingredients.length>120?'…':''}</div>}
             </div>
+          : !veganMode ? null // el aviso rojo "No vegano" solo le sirve a quien activó el modo vegano
           : <div style={{background:'#FF3B3010',borderRadius:14,padding:'10px 14px',marginBottom:10,border:'1px solid #FF3B3028'}}>
               <div style={{display:'flex',alignItems:'center',gap:10}}>
                 <span style={{fontSize:18,flexShrink:0}}>🚫</span>
@@ -7447,7 +7494,7 @@ function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav}) {
         )}
 
         {/* Nutrition cards */}
-        <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:7,marginBottom:18}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(5,minmax(0,1fr))',gap:7,marginBottom:18}}>
           {[
             {l:'Kcal',   val:v(food.cal),        c:C.primary, unit:''},
             {l:'Prot',   val:v(food.prot),        c:C.red,     unit:'g'},
@@ -7965,7 +8012,7 @@ function ModoSaludEspecialModal({C, F, dark, log, onClose}) {
       </div>
       <div style={{flex:1,overflowY:'auto',padding:16}}>
         {/* Selector de modo */}
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6,marginBottom:14}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginBottom:14}}>
           {[['diabetes','🩸','Diabetes'],['hipertension','❤️','Hipertensión'],['ambos','🏥','Ambos']].map(([m,e,l])=>(
             <button key={m} onClick={()=>setModo(m)} style={{padding:'10px 6px',borderRadius:14,border:`2px solid ${modo===m?'#D42020':C.border}`,background:modo===m?'#D4202015':C.surface,color:modo===m?'#D42020':C.text,fontFamily:F,cursor:'pointer',fontWeight:700,fontSize:11,textAlign:'center'}}>
               <div style={{fontSize:18,marginBottom:2}}>{e}</div>{l}
@@ -8066,7 +8113,7 @@ function ReporteSemanalModal({C, F, dark, onClose, isPro}) {
       </div>
       <div style={{flex:1,overflowY:'auto',padding:16}}>
         {/* Resumen */}
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:14}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:14}}>
           {[
             {label:'Días registrados',val:`${promedios.diasRegistrados}/7`,emoji:'📅',color:'#D42020'},
             {label:'Calorías promedio',val:`${promedios.cal} kcal`,emoji:'🔥',color:'#FF9500'},
@@ -9073,7 +9120,7 @@ Responde SOLO con JSON:
         {/* Resumen de progreso */}
         <div style={{background:C.surface,borderRadius:18,padding:'14px 16px',marginBottom:12,border:`1px solid ${C.border}`}}>
           <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:10}}>📊 Tu progreso esta semana</div>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
             {[
               {label:'Peso actual',val:`${pesoActual}kg`,emoji:'⚖️',color:C.text},
               {label:'Cambio',val:cambioPeso?`${cambioPeso>0?'+':''}${cambioPeso}kg`:'Sin datos',emoji:'📈',color:parseFloat(cambioPeso||0)<0&&obj==='bajar'?'#34C759':C.text},
@@ -9116,7 +9163,7 @@ Responde SOLO con JSON:
             {/* Macros */}
             <div style={{background:C.surface,borderRadius:18,padding:'14px 16px',marginBottom:10,border:`1px solid ${C.border}`}}>
               <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:10}}>🥗 Distribución óptima de macros</div>
-              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8}}>
                 {[['💪','Proteínas',plan.distribucion_macros?.prot_g,'g','#D42020'],['🌾','Carbos',plan.distribucion_macros?.carbs_g,'g','#FF9500'],['🥑','Grasas',plan.distribucion_macros?.grasas_g,'g','#FFD700']].map(([e,l,v,u,c])=>(
                   <div key={l} style={{background:C.surfaceAlt,borderRadius:12,padding:'10px 8px',textAlign:'center'}}>
                     <div style={{fontSize:18}}>{e}</div>
@@ -9595,6 +9642,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
           <div style={{fontSize:38,marginBottom:6}}>⭐</div>
           <div style={{fontSize:22,fontWeight:800,color:C.text,marginBottom:4}}>Calorú Pro</div>
           <div style={{fontSize:13,color:C.textSec}}>Desbloquea todas las funciones premium</div>
+          <div style={{fontSize:11,color:C.textSec,marginTop:8,background:dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)',borderRadius:10,padding:'6px 10px',display:'inline-block'}}>Sin Pro tienes 1 foto, 1 consulta a Nutri IA y 1 registro por texto al día</div>
         </div>
 
         {/* Lista scrolleable */}
@@ -9611,22 +9659,23 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
 
         {/* Botones fijos abajo */}
         <div style={{padding:'12px 20px 16px',borderTop:`1px solid ${C.border}`}}>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:10}}>
-            <button onClick={()=>handleSubscribe('monthly')} disabled={loading} style={{padding:'14px 10px',borderRadius:16,border:'2px solid #D42020',background:'transparent',color:'#D42020',fontFamily:F,cursor:'pointer',fontWeight:700,fontSize:13}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginBottom:10}}>
+            <button onClick={()=>handleSubscribe('monthly')} disabled={loading} style={{padding:'14px 10px',borderRadius:16,border:'2px solid #D42020',background:'transparent',color:dark?'#FF6B6B':'#D42020',fontFamily:F,cursor:loading?'wait':'pointer',fontWeight:700,fontSize:13,opacity:loading?0.6:1}}>
               <div style={{fontSize:18,marginBottom:2}}>📅</div>
               <div>Mensual</div>
               <div style={{fontSize:16,fontWeight:800,marginTop:2}}>{isTWA?(playPrices.monthly||'$3.900 CLP'):'$3.900 CLP'}</div>
               <div style={{fontSize:10,color:C.textSec,marginTop:1}}>/ mes</div>
             </button>
-            <button onClick={()=>handleSubscribe('yearly')} disabled={loading} style={{padding:'14px 10px',borderRadius:16,border:'2px solid #D42020',background:'#D42020',color:'white',fontFamily:F,cursor:'pointer',fontWeight:700,fontSize:13,position:'relative'}}>
+            <button onClick={()=>handleSubscribe('yearly')} disabled={loading} style={{padding:'14px 10px',borderRadius:16,border:'2px solid #D42020',background:'#D42020',color:'white',fontFamily:F,cursor:loading?'wait':'pointer',fontWeight:700,fontSize:13,position:'relative',opacity:loading?0.6:1}}>
               <div style={{position:'absolute',top:-10,left:'50%',transform:'translateX(-50%)',background:'#FFD700',color:'#000',fontSize:9,fontWeight:800,padding:'2px 8px',borderRadius:8,whiteSpace:'nowrap'}}>AHORRA 47%</div>
               <div style={{fontSize:18,marginBottom:2}}>🗓️</div>
               <div>Anual</div>
               <div style={{fontSize:16,fontWeight:800,marginTop:2}}>{isTWA?(playPrices.yearly||'$24.900 CLP'):'$24.900 CLP'}</div>
-              <div style={{fontSize:10,opacity:0.8,marginTop:1}}>{isTWA?'7 días gratis · luego / año':'/ año'}</div>
+              <div style={{fontSize:10,opacity:0.8,marginTop:1}}>{isTWA?'7 días gratis · luego / año':'/ año · ≈ $2.075 al mes'}</div>
             </button>
           </div>
           {isTWA&&<div style={{fontSize:10,color:C.textMuted,textAlign:'center',lineHeight:1.4,marginBottom:10}}>Plan anual: 7 días gratis si nunca has tenido Pro. Después se cobra el año completo; cancela antes desde Google Play y no pagas nada.</div>}
+          {loading&&<div role="status" style={{fontSize:12,color:C.textSec,textAlign:'center',marginBottom:10}}>Abriendo el pago seguro…</div>}
           <button onClick={onClose} style={{width:'100%',padding:'13px',borderRadius:14,border:`1px solid ${C.border}`,background:'transparent',color:C.textSec,fontFamily:F,cursor:'pointer',fontSize:14,fontWeight:600}}>
             Ahora no
           </button>
@@ -9792,7 +9841,7 @@ Responde SOLO en este formato JSON exacto:
       <div style={{flex:1,overflowY:'auto',padding:'16px'}}>
         <div style={{background:C.surface,borderRadius:18,padding:'16px',marginBottom:12,border:`1px solid ${C.border}`}}>
           <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:10}}>¿Qué quieres preparar?</div>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6,marginBottom:12}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginBottom:12}}>
             {['desayuno','almuerzo','once','cena','snack','merienda'].map(p=>(
               <button key={p} onClick={()=>setPreferencia(p)} style={{padding:'8px 4px',borderRadius:12,border:`1.5px solid ${preferencia===p?'#D42020':C.border}`,background:preferencia===p?'#D4202018':C.surfaceAlt,color:preferencia===p?'#D42020':C.text,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F,textTransform:'capitalize'}}>
                 {p}
@@ -9800,7 +9849,7 @@ Responde SOLO en este formato JSON exacto:
             ))}
           </div>
           <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:8}}>Restricción alimentaria</div>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
             {['ninguna','vegetariana','vegana','sin gluten','sin lactosa','bajo en sodio'].map(r=>(
               <button key={r} onClick={()=>setRestriccion(r)} style={{padding:'8px',borderRadius:12,border:`1.5px solid ${restriccion===r?'#D42020':C.border}`,background:restriccion===r?'#D4202018':C.surfaceAlt,color:restriccion===r?'#D42020':C.text,fontSize:11,fontWeight:600,cursor:'pointer',fontFamily:F,textTransform:'capitalize'}}>
                 {r}
@@ -9828,7 +9877,7 @@ Responde SOLO en este formato JSON exacto:
                 <div style={{fontSize:12,color:C.textSec,marginTop:2}}>⏱️ {receta.tiempo} · 🍽️ {receta.porciones} porciones · 🔥 {receta.calorias} kcal/porción</div>
               </div>
             </div>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6,marginBottom:14}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginBottom:14}}>
               {[['💪','Prot',receta.macros?.prot,'g'],['🌾','Carbs',receta.macros?.carbs,'g'],['🥑','Grasas',receta.macros?.grasas,'g']].map(([e,l,v,u])=>(
                 <div key={l} style={{background:C.surfaceAlt,borderRadius:12,padding:'10px 8px',textAlign:'center'}}>
                   <div style={{fontSize:18}}>{e}</div>
@@ -10325,7 +10374,7 @@ function ModFeriaModal({C, F, metas, onClose, veganMode=false, userAllergens=[],
         {plan && (
           <div style={{animation:'fadeUp .3s ease'}}>
             {/* Resumen */}
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:16}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10,marginBottom:16}}>
               {[
                 {label:'Gastado',value:formatCLP(plan.gastado),color:'#D42020'},
                 {label:'Vuelto',value:formatCLP(plan.vuelto),color:'#34C759'},
@@ -10888,15 +10937,15 @@ function FirstLogSheet({C, F, nombre, meal, tot, metaCal, onAdd, onSearch, onClo
             <div style={{fontSize:13,color:C.textSec,marginTop:2}}>te quedan hoy de tu meta de {Math.round(metaCal||0).toLocaleString('es-CL')}</div>
           </div>
         )}
-        <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:8,marginBottom:14}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:14}}>
           {quick.map(f=>{
             const on=added.includes(f.id);
             return (
               <button key={f.id} className="tap" onClick={()=>add(f)} style={{display:'flex',alignItems:'center',gap:8,padding:'11px 10px',borderRadius:14,border:`1.5px solid ${on?'#34C759':C.border}`,background:on?'#34C75914':C.surfaceAlt,cursor:'pointer',fontFamily:F,textAlign:'left'}}>
                 <span style={{fontSize:22}}>{f.emoji}</span>
                 <span style={{flex:1,minWidth:0}}>
-                  <span style={{display:'block',fontSize:12,fontWeight:700,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{f.nombre}</span>
-                  <span style={{display:'block',fontSize:11,color:C.textMuted}}>{f.cal} kcal{on?' · ✓':''}</span>
+                  <span style={{display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',fontSize:12,fontWeight:700,color:C.text,lineHeight:1.25,overflow:'hidden'}}>{f.nombre}</span>
+                  <span style={{display:'block',fontSize:11,color:C.textSec,marginTop:2}}>{f.cal} kcal{on?' · ✓':''}</span>
                 </span>
               </button>
             );
@@ -11277,15 +11326,17 @@ function AppCore({onRequestAuth}) {
   const tabAnim = tab===prevTab?'anim':tab>prevTab?'anim-right':'anim-left';
   const mainRef = useRef(null);
   const goTab = (i) => {
+    if(i===tab){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch{} }
     setPrevTab(tab); setTab(i); haptic('tab');
-    setTimeout(()=>mainRef.current?.scrollTo({top:0,behavior:'smooth'}),50);
   };
+  // La que hace scroll es la ventana (no mainRef): al cambiar de pestaña, partir arriba
+  useEffect(()=>{ try{ window.scrollTo(0,0); }catch{} },[tab]);
   const [currentDay,setCurrentDay] = useState(()=>todayKey());
   const [toast,setToast]       = useState('');
   const [log,setLog]           = useState(()=>LS.get('log_'+todayKey(),[]) );
   const [agua,setAgua]         = useState(()=>LS.get('agua_'+todayKey(),0));
   const [waterGoal,setWaterGoal] = useState(()=>LS.get('waterGoal',8));
-  const [meal,setMeal]         = useState('Desayuno');
+  const [meal,setMeal]         = useState(()=>mealPorHora()); // la comida según la hora, no siempre Desayuno
   const [q,setQ]               = useState('');
   const [cat,setCat]           = useState('Todas');
   const [recent,setRecent]     = useState(()=>LS.get('recentFoods',[]));
@@ -11665,10 +11716,17 @@ function AppCore({onRequestAuth}) {
 
       /* ── Tap feedback ── */
       .tap{transition:transform .12s cubic-bezier(.34,1.56,.64,1),opacity .1s ease;-webkit-user-select:none;user-select:none}
-      .tap:active{opacity:.6;transform:scale(.91)}
+      .tap:active{opacity:.7;transform:scale(.96)}
       .nav-btn{transition:all .22s cubic-bezier(.34,1.56,.64,1)}
       .pop{animation:springPop .35s cubic-bezier(.34,1.56,.64,1)}
       .celebrate{animation:goalCelebrate .5s ease}
+
+      /* ── Accesibilidad ── */
+      button:focus-visible,[role=button]:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #D42020;outline-offset:2px}
+      input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+      @media (prefers-reduced-motion: reduce){
+        *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+      }
     `;
     document.head.appendChild(s);
   },[]);
@@ -11685,7 +11743,7 @@ function AppCore({onRequestAuth}) {
 
       // 08:30 — si no registró desayuno
       if(h===8&&m>=30&&m<55&&!sent.d&&log.filter(r=>r.comida==='Desayuno').length===0){
-        setToast(`🌅 Buenos días${primerNombreN?' '+primerNombreN:''}! ¿Qué desayunaste hoy?`);
+        setToast(`🌅 ¡Buenos días${primerNombreN?' '+primerNombreN:''}! ¿Qué desayunaste hoy?`);
         LS.set(key,{...sent,d:true});
       }
       // 13:00 — si no registró almuerzo
@@ -12043,6 +12101,7 @@ function AppCore({onRequestAuth}) {
     const insightKey='insight_'+todayKey();
     if(LS.get(insightKey,'')) return; // ya generado hoy
     if(log.length===0) return; // esperar datos reales
+    if(!supabaseUser) return; // sin cuenta la IA responde 401: no gastar llamadas ni mostrar "Preparando…"
     const generate=async()=>{
       setInsightLoading(true);
       try{
@@ -12058,7 +12117,7 @@ function AppCore({onRequestAuth}) {
       setInsightLoading(false);
     };
     generate();
-  },[log.length,nombre,streak.days]);
+  },[log.length,nombre,streak.days,supabaseUser]);
   useEffect(()=>{LS.set('xpTotal',xpTotal);},[xpTotal]);
   useEffect(()=>{LS.set('customFoods',customFoods);},[customFoods]);
   useEffect(()=>{LS.set('favorites',favorites);},[favorites]);
@@ -12408,8 +12467,16 @@ function AppCore({onRequestAuth}) {
     else if(searchSort==='cal_desc')  filtered.sort((a,b)=>b.cal-a.cal);
     else if(searchSort==='prot_desc') filtered.sort((a,b)=>b.prot-a.prot);
     else if(searchSort==='name')      filtered.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+    else if(s){
+      // Relevancia: primero los que empiezan con lo buscado, luego los que tienen una palabra que empieza así
+      const rank=(a)=>{ const n=deburr(a.nombre.toLowerCase()); return n.startsWith(s)?0:(' '+n).includes(' '+s)?1:2; };
+      filtered.sort((a,b)=>rank(a)-rank(b));
+    }
     return filtered;
   },[q,cat,veganMode,userAllergens,searchSort,searchMaxCal,customFoods.length]);
+  // Pintar 400+ filas de una vez hace lenta la pestaña Agregar en celulares de gama baja
+  const [foodLimit,setFoodLimit]=useState(40);
+  useEffect(()=>{ setFoodLimit(40); },[q,cat,searchSort,searchMaxCal]);
 
   /* Embudo: búsquedas sin resultado (qué alimentos nos faltan) */
   useEffect(()=>{
@@ -12476,22 +12543,29 @@ function AppCore({onRequestAuth}) {
   const setItemGrams=(uid,g)=>setLog(log.map(r=>r.uid===uid?{...r,grams:Math.max(1,g)}:r));
   const setItemQty=(uid,q)=>{if(q<1){setLog(log.filter(r=>r.uid!==uid));}else{setLog(log.map(r=>r.uid===uid?{...r,qty:q}:r));}}
   const addWeight=()=>{
-    if(!newWeight||isNaN(+newWeight)) return;
-    const w={date:todayKey(),val:+newWeight};
-    setWeights([...weights,w].slice(-30));
+    const val=parseFloat(String(newWeight).replace(',','.'));
+    if(!val||isNaN(val)||val<20||val>400){ setToast('Ingresa un peso válido en kg'); return; }
+    const today=todayKey();
+    setWeights([...weights.filter(x=>x.date!==today),{date:today,val}].slice(-30));
+    // Que el gráfico "Evolución de peso" y el perfil también lo reflejen (antes eran registros separados)
+    const lbl=new Date().toLocaleDateString('es-CL',{day:'numeric',month:'short'});
+    setWeightHistory(h=>{const i=h.findIndex(e=>e.date===today);return i>=0?h.map((e,j)=>j===i?{...e,w:val}:e):[...h,{date:today,w:val,label:lbl}].slice(-30);});
+    setPerfil(p=>({...p,peso:val}));
     setNewWeight('');
+    haptic('success'); setToast(`⚖️ ${val.toLocaleString('es-CL')} kg registrado`);
   };
 
   const hr=new Date().getHours();
   const SALUDO=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
   const primerNombre=nombre.split(' ')[0];
+  const navyTxt=dark?'#9DB8E8':'#1D3557'; // azul del plan nutricionista, legible en modo oscuro
 
   /* ── Stepper ── */
   const Stepper=({value,onDec,onInc})=>(
     <div style={{display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
-      <button onClick={onDec} style={{width:30,height:30,borderRadius:9,border:`1.5px solid ${C.border}`,background:C.surfaceAlt,color:C.textSec,fontSize:16,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+      <button aria-label="Quitar una porción" onClick={onDec} style={{width:32,height:32,borderRadius:9,border:`1.5px solid ${C.border}`,background:C.surfaceAlt,color:C.textSec,fontSize:16,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
       <span style={{fontSize:14,fontWeight:800,color:C.text,minWidth:22,textAlign:'center'}}>{value}</span>
-      <button onClick={onInc} style={{width:30,height:30,borderRadius:9,border:'none',background:'#D42020',color:'white',fontSize:16,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+      <button aria-label="Agregar una porción" onClick={onInc} style={{width:32,height:32,borderRadius:9,border:'none',background:'#D42020',color:'white',fontSize:16,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
     </div>
   );
 
@@ -12641,18 +12715,18 @@ function AppCore({onRequestAuth}) {
         </div>
       );
     }
-    return <PanelProfesional C={C} F={F} dark={dark} nombre={nombre} supabaseUser={supabaseUser} onSwitchPersonal={()=>setProMode('personal')}/>;
+    return <PanelProfesional C={C} F={F} dark={dark} nombre={nombre} supabaseUser={supabaseUser} onSwitchPersonal={()=>setProMode('personal')} onLogin={onRequestAuth}/>;
   }
 
   return (
-    <div style={{fontFamily:F,minHeight:'100vh',background:C.bg,paddingBottom:'calc(88px + env(safe-area-inset-bottom, 34px))',transition:'background .3s'}}>
+    <div style={{fontFamily:F,minHeight:'100vh',background:C.bg,maxWidth:560,margin:'0 auto',position:'relative',paddingBottom:tab===0?'calc(156px + env(safe-area-inset-bottom, 0px))':'calc(96px + env(safe-area-inset-bottom, 0px))',transition:'background .3s'}}>
 
       {/* ══ FOOD DETAIL MODAL ══ */}
       {detailFood&&(
         <ModalDetalle food={detailFood} meal={meal} C={C} F={F}
           onClose={()=>setDetail(null)} onAdd={addFood}
           onFav={()=>toggleFav(detailFood)}
-          isFav={favorites.some(f=>f.id===detailFood?.id)}/>
+          isFav={favorites.some(f=>f.id===detailFood?.id)} veganMode={veganMode}/>
       )}
 
       {/* ══ CONFETTI ══ */}
@@ -12689,7 +12763,7 @@ function AppCore({onRequestAuth}) {
                     border:`1px solid ${isSel?'#D42020':C.border}`,cursor:'pointer',
                   }}>
                     <div style={{display:'flex',alignItems:'center',gap:12}}>
-                      <div style={{width:44,height:44,borderRadius:13,background:cal>0?'#D4202018':'#F2F2F7',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                      <div style={{width:44,height:44,borderRadius:13,background:cal>0?'#D4202018':C.surfaceAlt,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',flexShrink:0}}>
                         <div style={{fontSize:14,fontWeight:800,color:cal>0?'#D42020':C.textMuted}}>{d.getDate()}</div>
                         <div style={{fontSize:8,color:cal>0?'#D42020':C.textMuted,fontWeight:600,textTransform:'uppercase'}}>{d.toLocaleDateString('es-CL',{month:'short'})}</div>
                       </div>
@@ -12729,10 +12803,11 @@ function AppCore({onRequestAuth}) {
                           </button>
                           {dayLog.length>0&&(
                             <button className="tap" onClick={()=>{
-                              setLog(dayLog.map(it=>({...it,uid:Date.now()+Math.random()})));
+                              // Se suman a lo de hoy (antes reemplazaba y se perdía lo ya anotado)
+                              setLog(prev=>[...prev,...dayLog.map(it=>({...it,uid:Date.now()+Math.random()}))]);
                               setShowHistory(false);
                               haptic('success');
-                              setToast('📋 Comidas copiadas al día de hoy');
+                              setToast(`📋 ${dayLog.length} ${dayLog.length===1?'alimento copiado':'alimentos copiados'} a hoy`);
                             }} style={{flex:1,padding:'11px',borderRadius:14,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F}}>
                               📋 Copiar a hoy
                             </button>
@@ -12751,13 +12826,13 @@ function AppCore({onRequestAuth}) {
       {/* ══ ACHIEVEMENT POPUP ══ */}
       {newAchiev&&(
         <div style={{
-          position:'fixed',top:76,left:'50%',transform:'translateX(-50%)',
+          position:'fixed',top:'calc(76px + env(safe-area-inset-top, 0px))',left:'50%',transform:'translateX(-50%)',
+          maxWidth:'calc(100vw - 32px)',boxSizing:'border-box',
           background:'linear-gradient(135deg,#1A1A2E,#16213E,#0F3460)',
           color:'white',padding:'14px 20px',borderRadius:24,
           zIndex:150,display:'flex',alignItems:'center',gap:12,
           boxShadow:'0 8px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08)',
           animation:'springIn .5s cubic-bezier(.34,1.56,.64,1)',
-          whiteSpace:'nowrap',
         }}>
           <div style={{width:44,height:44,borderRadius:14,background:'rgba(255,215,0,0.15)',border:'1px solid rgba(255,215,0,0.3)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,flexShrink:0}}>🏆</div>
           <div>
@@ -12835,7 +12910,8 @@ function AppCore({onRequestAuth}) {
           <div style={{
             position:'relative',background:C.bg,
             borderRadius:'24px 24px 0 0',
-            padding:'0 0 32px',
+            padding:'0 0 calc(24px + env(safe-area-inset-bottom, 0px))',
+            maxHeight:'85vh',overflowY:'auto',
             animation:'fadeUp .28s cubic-bezier(.34,1.56,.64,1)',
           }}>
             {/* Handle */}
@@ -12845,7 +12921,7 @@ function AppCore({onRequestAuth}) {
             {/* Header */}
             <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px 14px'}}>
               <div style={{fontSize:16,fontWeight:800,color:C.text}}>Elige tu avatar</div>
-              <button onClick={()=>setShowAvatarPicker(false)} style={{width:32,height:32,borderRadius:10,border:`1px solid ${C.border}`,background:C.surfaceAlt,fontSize:14,cursor:'pointer',color:C.textMuted,display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
+              <button aria-label="Cerrar" onClick={()=>setShowAvatarPicker(false)} style={{width:32,height:32,borderRadius:10,border:`1px solid ${C.border}`,background:C.surfaceAlt,fontSize:14,cursor:'pointer',color:C.textMuted,display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
             </div>
             {/* Preview */}
             <div style={{textAlign:'center',marginBottom:16}}>
@@ -13010,7 +13086,7 @@ function AppCore({onRequestAuth}) {
               </div>}
             </div>
             <div style={{display:'flex',gap:6}}>
-              <button className="tap" onClick={()=>{ if(!isPro&&!supabaseUser){setToast('🤖 Crea tu cuenta gratis para hablar con Nutri IA');onRequestAuth&&onRequestAuth('register');return;} setShowAI(true); }} style={{
+              <button className="tap" aria-label="Abrir Nutri IA" onClick={()=>{ if(!isPro&&!supabaseUser){setToast('🤖 Crea tu cuenta gratis para hablar con Nutri IA');onRequestAuth&&onRequestAuth('register');return;} setShowAI(true); }} style={{
                 width:34,height:34,borderRadius:11,border:`1px solid ${C.border}`,
                 background:'#D4202018',color:'#D42020',fontSize:16,cursor:'pointer',
                 fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,
@@ -13027,7 +13103,7 @@ function AppCore({onRequestAuth}) {
                   {syncStatus==='syncing'?'🔄':syncStatus==='done'?'☁️':syncStatus==='error'?'⚠️':'☁️'}
                 </div>
               )}
-              <button className="tap" onClick={()=>{
+              <button className="tap" aria-label={dark?'Cambiar a modo claro':'Cambiar a modo oscuro'} onClick={()=>{
                   if(autoTheme){ setAutoTheme(false); LS.set('autoTheme',false); }
                   const nd=!dark; setDark(nd); LS.set('darkMode',nd);
                 }} style={{
@@ -13167,21 +13243,21 @@ function AppCore({onRequestAuth}) {
               <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
                 <div style={{width:36,height:36,borderRadius:10,background:'#1D355720',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,flexShrink:0}}>👩‍⚕️</div>
                 <div style={{flex:1}}>
-                  <div style={{fontSize:12,fontWeight:700,color:'#1D3557'}}>{nutriPlan.nutricionista_nombre||'Tu nutricionista'}</div>
+                  <div style={{fontSize:12,fontWeight:700,color:navyTxt}}>{nutriPlan.nutricionista_nombre||'Tu nutricionista'}</div>
                   <div style={{fontSize:10,color:'#34C759',marginTop:1,fontWeight:700}}>⭐ Pro activado</div>
                 </div>
-                {nutriPlan.calorias_meta&&<div style={{fontSize:11,fontWeight:700,color:'#1D3557'}}>{nutriPlan.calorias_meta} kcal/día</div>}
+                {nutriPlan.calorias_meta&&<div style={{fontSize:11,fontWeight:700,color:navyTxt}}>{nutriPlan.calorias_meta} kcal/día</div>}
               </div>
               {nutriPlan.mensaje&&(
-                <div style={{background:'white',borderRadius:12,padding:'10px 12px',marginBottom:10,border:'1px solid #1D355720'}}>
-                  <div style={{fontSize:11,color:'#1D3557',lineHeight:1.5,fontStyle:'italic'}}>"{nutriPlan.mensaje}"</div>
+                <div style={{background:C.surface,borderRadius:12,padding:'10px 12px',marginBottom:10,border:'1px solid #1D355720'}}>
+                  <div style={{fontSize:11,color:navyTxt,lineHeight:1.5,fontStyle:'italic'}}>"{nutriPlan.mensaje}"</div>
                 </div>
               )}
               {(()=>{ const nPlanMac = normalizeRecs(nutriPlan.recomendaciones).macros; const tieneMac = nPlanMac.prot!=null||nPlanMac.carbs!=null||nPlanMac.grasas!=null; return tieneMac&&(
                 <div style={{display:'flex',gap:6,marginBottom:10}}>
                   {[{l:'Prot',v:nPlanMac.prot,c:'#34C759'},{l:'Carbs',v:nPlanMac.carbs,c:'#FF9500'},{l:'Lípidos',v:nPlanMac.grasas,c:'#5856D6'}].map(({l,v,c})=>(
-                    <div key={l} style={{flex:1,background:'white',borderRadius:10,padding:'7px 6px',textAlign:'center',border:'1px solid #1D355720',borderTop:`3px solid ${c}`}}>
-                      <div style={{fontSize:14,fontWeight:800,color:'#1D3557'}}>{v!=null?v:'—'}<span style={{fontSize:9,fontWeight:600,color:C.textSec}}>g</span></div>
+                    <div key={l} style={{flex:1,background:C.surface,borderRadius:10,padding:'7px 6px',textAlign:'center',border:'1px solid #1D355720',borderTop:`3px solid ${c}`}}>
+                      <div style={{fontSize:14,fontWeight:800,color:navyTxt}}>{v!=null?v:'—'}<span style={{fontSize:9,fontWeight:600,color:C.textSec}}>g</span></div>
                       <div style={{fontSize:9,color:C.textSec,fontWeight:600}}>{l}</div>
                     </div>
                   ))}
@@ -13189,7 +13265,7 @@ function AppCore({onRequestAuth}) {
               ); })()}
               {recsToArray(nutriPlan.recomendaciones).length>0&&(
                 <div>
-                  <div style={{fontSize:10,fontWeight:700,color:'#1D3557',marginBottom:6,textTransform:'uppercase',letterSpacing:.5}}>Tu pauta</div>
+                  <div style={{fontSize:10,fontWeight:700,color:navyTxt,marginBottom:6,textTransform:'uppercase',letterSpacing:.5}}>Tu pauta</div>
                   <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
                     {recsToArray(nutriPlan.recomendaciones).filter(r=>{
                       // Filtrar recomendaciones que contradigan alergias
@@ -13202,8 +13278,8 @@ function AppCore({onRequestAuth}) {
                       if(veganMode && (tipo.includes('carne')||tipo.includes('pollo')||tipo.includes('pescado')||tipo.includes('lácteo')||tipo.includes('leche')||tipo.includes('huevo'))) return false;
                       return true;
                     }).map((r,i)=>(
-                      <div key={i} style={{background:'white',borderRadius:10,padding:'5px 10px',border:'1px solid #1D355720'}}>
-                        <div style={{fontSize:11,fontWeight:700,color:'#1D3557'}}>{r.tipo}</div>
+                      <div key={i} style={{background:C.surface,borderRadius:10,padding:'5px 10px',border:'1px solid #1D355720'}}>
+                        <div style={{fontSize:11,fontWeight:700,color:navyTxt}}>{r.tipo}</div>
                         <div style={{fontSize:9,color:C.textSec}}>{r.porcion}{r.hora?` · 🕐 ${r.hora}`:''}</div>
                       </div>
                     ))}
@@ -13224,8 +13300,8 @@ function AppCore({onRequestAuth}) {
                 </button>
                 {nutriPlan.nutricionista_id&&supabaseUser&&(
                   <button className="tap" onClick={()=>{setShowChatPac(true);setUnreadChat(0);haptic('light');}} style={{
-                    flex:1,padding:'11px',borderRadius:13,border:'1.5px solid #1D3557',
-                    background:'transparent',color:'#1D3557',fontSize:13,fontWeight:800,cursor:'pointer',fontFamily:F,
+                    flex:1,padding:'11px',borderRadius:13,border:`1.5px solid ${navyTxt}`,
+                    background:'transparent',color:navyTxt,fontSize:13,fontWeight:800,cursor:'pointer',fontFamily:F,
                     position:'relative',
                   }}>
                     💬 Mensajes
@@ -13295,8 +13371,8 @@ function AppCore({onRequestAuth}) {
                 </div>
               </div>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:17,fontWeight:800,color:C.text,letterSpacing:'-.4px',lineHeight:1.2}}>{SALUDO}, {primerNombre} 👋</div>
-                <div style={{fontSize:13,color:scoreColor(saludScore),fontWeight:700,marginTop:3}}>{scoreLabel(saludScore)}</div>
+                <div style={{fontSize:17,fontWeight:800,color:C.text,letterSpacing:'-.4px',lineHeight:1.2}}>{SALUDO}{primerNombre?`, ${primerNombre}`:''} 👋</div>
+                <div style={{fontSize:13,color:scoreColor(saludScore),fontWeight:700,marginTop:3}}>{log.length>0&&saludScore<30?'Vas sumando ⚡':scoreLabel(saludScore)}</div>
                 <div style={{fontSize:10,color:C.textMuted,marginTop:1}}>Salud Score · {new Date().toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'})}  </div>
               </div>
               <div style={{flexShrink:0,textAlign:'center',background:streak.days>0?`${C.red}12`:C.surfaceAlt,borderRadius:14,padding:'8px 10px',border:`1px solid ${streak.days>0?C.red+'30':C.border}`}}>
@@ -13317,7 +13393,7 @@ function AppCore({onRequestAuth}) {
                 )}
               </div>
             </div>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:5,marginTop:12}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:5,marginTop:12}}>
               {[
                 {l:'Cal',pts:(()=>{if(!metas.cal)return 0;const cp=tot.cal/metas.cal;return cp>=0.85&&cp<=1.08?30:cp>=0.65?18:cp>0?8:0;})(),max:30,c:'#D42020'},
                 {l:'Prot',pts:metas.prot>0?(tot.prot/metas.prot>=0.85?20:tot.prot/metas.prot>=0.6?12:tot.prot>0?5:0):0,max:20,c:C.red},
@@ -13325,8 +13401,8 @@ function AppCore({onRequestAuth}) {
                 {l:'Ejerce',pts:(()=>{const b=exercises.reduce((s,e)=>s+e.burn,0);return b>=300?20:b>=150?13:b>0?6:0;})(),max:20,c:'#34C759'},
               ].map(({l,pts,max,c})=>(
                 <div key={l} style={{background:C.surfaceAlt,borderRadius:10,padding:'7px 5px',textAlign:'center'}}>
-                  <div style={{fontSize:12,fontWeight:800,color:pts>0?c:C.textMuted,lineHeight:1}}>{pts}<span style={{fontSize:8,color:C.textMuted}}>/{max}</span></div>
-                  <div style={{fontSize:9,color:C.textMuted,marginTop:1}}>{l}</div>
+                  <div style={{fontSize:12,fontWeight:800,color:pts>0?c:C.textSec,lineHeight:1}}>{pts}<span style={{fontSize:8,color:C.textSec}}>/{max}</span></div>
+                  <div style={{fontSize:9,color:C.textSec,marginTop:1}}>{l}</div>
                 </div>
               ))}
             </div>
@@ -13361,7 +13437,7 @@ function AppCore({onRequestAuth}) {
                     <div style={{fontSize:10,color:C.textMuted,marginBottom:1}}>Hoy</div>
                     <div style={{fontSize:18,fontWeight:800,color:C.text,lineHeight:1}}>{Math.round(tot.cal)}<span style={{fontSize:9,color:C.textMuted}}> kcal</span></div>
                   </div>
-                  <div style={{flexShrink:0,padding:'5px 10px',borderRadius:10,background:diff<-50?'#34C75918':diff>100?'#FF3B3018':'#F2F2F7',color:diff<-50?'#34C759':diff>100?'#FF3B30':C.textSec,fontSize:12,fontWeight:800}}>
+                  <div style={{flexShrink:0,padding:'5px 10px',borderRadius:10,background:diff<-50?'#34C75918':diff>100?'#FF3B3018':C.surfaceAlt,color:diff<-50?'#34C759':diff>100?'#FF3B30':C.textSec,fontSize:12,fontWeight:800}}>
                     {diff>0?'+':''}{diff}
                   </div>
                   <div style={{flex:1,background:C.surfaceAlt,borderRadius:12,padding:'8px 10px',textAlign:'right'}}>
@@ -13473,13 +13549,13 @@ function AppCore({onRequestAuth}) {
                 flexShrink:0,padding:'9px 14px',borderRadius:14,border:'none',
                 background:'#D42020',color:'white',
                 fontSize:12,fontWeight:800,cursor:'pointer',fontFamily:F,
-                boxShadow:'0 4px 12px rgba(0,122,255,0.3)',
+                boxShadow:'0 4px 12px rgba(212,32,32,0.3)',
               }}>Agregar</button>
             </div>
           )}
 
           {/* ── 4 MACRO CARDS ── */}
-          <div className="s2 card-in-1" style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:6,marginBottom:12}}>
+          <div className="s2 card-in-1" style={{display:'grid',gridTemplateColumns:'repeat(5,minmax(0,1fr))',gap:6,marginBottom:12}}>
             {[
               {k:'prot',   lS:'Prot',   c:C.red,     meta:metas.prot},
               {k:'carbs',  lS:'Carbs',  c:C.amber,   meta:metas.carbs},
@@ -13503,7 +13579,7 @@ function AppCore({onRequestAuth}) {
                   </div>
                   <div style={{padding:'10px 8px 10px',textAlign:'center',background:k==='azucar'&&v>m?'#FF3B3008':'transparent'}}>
                     <div style={{fontSize:20,fontWeight:800,color:k==='azucar'&&v>m?'#FF3B30':C.text,lineHeight:1,letterSpacing:'-.5px'}}>{Math.round(v)}</div>
-                    <div style={{fontSize:8,color:C.textMuted,fontWeight:500,marginBottom:4}}>/{m}{k==='sodio'?'mg':'g'}</div>
+                    <div style={{fontSize:9,color:C.textSec,fontWeight:500,marginBottom:4}}>/{m}{k==='sodio'?'mg':'g'}</div>
                     <div style={{fontSize:9,color:k==='azucar'&&v>m?'#FF3B30':col,fontWeight:700,textTransform:'uppercase',letterSpacing:.5}}>{lS}{k==='azucar'&&v>m?' ⚠️':''}</div>
                   </div>
                 </div>
@@ -13559,7 +13635,7 @@ function AppCore({onRequestAuth}) {
                 <div style={{zIndex:1,flexShrink:0,marginLeft:12}}>
                   <div style={{background:'white',borderRadius:14,padding:'10px 14px',textAlign:'center',boxShadow:'0 2px 10px rgba(0,0,0,0.2)'}}>
                     <div style={{fontSize:11,fontWeight:800,color:'#D42020'}}>desde</div>
-                    <div style={{fontSize:18,fontWeight:900,color:'#D42020',lineHeight:1}}>$3.500</div>
+                    <div style={{fontSize:18,fontWeight:900,color:'#D42020',lineHeight:1}}>$3.900</div>
                     <div style={{fontSize:9,fontWeight:700,color:'#D42020',opacity:0.7}}>CLP/mes</div>
                   </div>
                 </div>
@@ -13609,14 +13685,14 @@ function AppCore({onRequestAuth}) {
                   <span style={{fontSize:11,color:'#D42020',fontWeight:500,opacity:.6}}>/{waterGoal}</span>
                 </div>
                 <div style={{display:'flex',gap:2}}>
-                  <button onClick={()=>setWaterGoal(g=>Math.max(4,g-1))} style={{width:22,height:22,borderRadius:6,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.textSec,fontSize:13,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:F}}>−</button>
-                  <button onClick={()=>setWaterGoal(g=>Math.min(16,g+1))} style={{width:22,height:22,borderRadius:6,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.textSec,fontSize:13,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:F}}>+</button>
+                  <button aria-label="Bajar meta de agua" onClick={()=>setWaterGoal(g=>Math.max(4,g-1))} style={{width:30,height:30,borderRadius:6,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.textSec,fontSize:13,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:F}}>−</button>
+                  <button aria-label="Subir meta de agua" onClick={()=>setWaterGoal(g=>Math.min(16,g+1))} style={{width:30,height:30,borderRadius:6,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.textSec,fontSize:13,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:F}}>+</button>
                 </div>
               </div>
             </div>
             <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
               {Array.from({length:waterGoal}).map((_,i)=>(
-                <button key={i} className="tap" onClick={()=>{setAgua(i<agua?i:i+1);haptic('light');}} style={{
+                <button key={i} className="tap" aria-label={`Vaso ${i+1} de ${waterGoal}${i<agua?' (tomado)':''}`} onClick={()=>{setAgua(i<agua?i:i+1);haptic('light');}} style={{
                   flex:'0 0 calc(12.5% - 4px)',minWidth:24,height:32,borderRadius:8,border:'none',cursor:'pointer',
                   background:i<agua?'#D42020':'#D4202018',
                   transition:'all .2s cubic-bezier(.25,.46,.45,.94)',
@@ -13670,8 +13746,8 @@ function AppCore({onRequestAuth}) {
               </div>
               <button className="tap" onClick={()=>{if(fastStart){setFastStart(null);}else{setFastStart(Date.now());}}} style={{
                 padding:'6px 14px',borderRadius:20,border:'none',fontFamily:F,
-                background:fastStart?(fastDone?'#34C759':'#FF9500'):'#1C1C1E',
-                color:'white',fontSize:12,fontWeight:700,cursor:'pointer',
+                background:fastStart?(fastDone?'#34C759':'#FF9500'):'#D42020',
+                color:'white',fontSize:12,fontWeight:700,cursor:'pointer',minHeight:32,
               }}>{fastStart?(fastDone?'✅ Listo':'Detener'):'Iniciar'}</button>
             </div>
             {fastStart&&(
@@ -13797,8 +13873,9 @@ function AppCore({onRequestAuth}) {
           <div style={{position:'relative',marginBottom:10}}>
             <span style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',fontSize:16,opacity:.35,pointerEvents:'none'}}>🔍</span>
             <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar producto o marca..."
-              style={{width:'100%',padding:'12px 40px 12px 42px',border:`1.5px solid ${q?C.primary:C.border}`,borderRadius:16,background:C.surface,fontSize:14,fontFamily:F,color:C.text,outline:'none',fontWeight:500,transition:'border-color .2s'}}/>
-            {q&&<button onClick={()=>setQ('')} style={{position:'absolute',right:12,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',fontSize:20,cursor:'pointer',color:C.textMuted,lineHeight:1}}>×</button>}
+              type="search" enterKeyHint="search" aria-label="Buscar producto o marca" autoComplete="off"
+              style={{WebkitAppearance:'none',width:'100%',padding:'12px 40px 12px 42px',border:`1.5px solid ${q?C.primary:C.border}`,borderRadius:16,background:C.surface,fontSize:14,fontFamily:F,color:C.text,outline:'none',fontWeight:500,transition:'border-color .2s'}}/>
+            {q&&<button aria-label="Borrar búsqueda" onClick={()=>setQ('')} style={{position:'absolute',right:6,minWidth:36,minHeight:36,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',fontSize:20,cursor:'pointer',color:C.textMuted,lineHeight:1}}>×</button>}
           </div>
           <button className="tap" onClick={()=>setShowFilter(!showFilter)} style={{
             padding:'11px 14px',borderRadius:14,marginBottom:8,
@@ -13876,11 +13953,11 @@ function AppCore({onRequestAuth}) {
 
           {/* Acciones rápidas — se ocultan mientras hay una búsqueda activa
              para que los resultados aparezcan justo debajo del buscador */}
-          {!q&&(<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:10}}>
+          {!q&&(<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:10}}>
             <button className="tap" onClick={openPhotoScanner} style={{
               padding:'14px 12px',borderRadius:16,
               border:'1.5px solid #D4202050',
-              background:dark?'rgba(0,122,255,0.12)':'rgba(0,122,255,0.06)',
+              background:dark?'rgba(212,32,32,0.14)':'rgba(212,32,32,0.06)',
               color:'#D42020',fontSize:12,fontWeight:700,
               cursor:'pointer',fontFamily:F,
               display:'flex',alignItems:'center',justifyContent:'center',gap:7,
@@ -13893,7 +13970,7 @@ function AppCore({onRequestAuth}) {
               padding:'12px',borderRadius:16,border:'1.5px solid #34C75960',
               background:dark?'rgba(52,199,89,0.12)':'rgba(52,199,89,0.07)',color:C.text,fontSize:12,fontWeight:700,
               cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',gap:6,gridColumn:'1 / -1',
-            }}><span style={{fontSize:18}}>✍️</span> Escribe lo que comiste (IA, gratis)</button>
+            }}><span style={{fontSize:18}}>✍️</span> Escribe lo que comiste con IA</button>
             <button className="tap" onClick={()=>setShowRestaurant(true)} style={{
               padding:'12px',borderRadius:16,border:`1px solid ${C.border}`,
               background:C.surfaceAlt,color:C.text,fontSize:12,fontWeight:600,
@@ -13963,8 +14040,8 @@ function AppCore({onRequestAuth}) {
             </button>
           </div>)}
 
-          <div style={{fontSize:11,color:C.textMuted,fontWeight:600,marginBottom:10,display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-            <span>{foods.length} productos</span>
+          <div style={{fontSize:11,color:C.textSec,fontWeight:600,marginBottom:10,display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+            <span>{foods.length} {foods.length===1?'producto':'productos'}</span>
             {userAllergens.length>0&&<span style={{color:'#FF9500',fontWeight:700}}>⚠️ Filtrando {userAllergens.length} alérgeno{userAllergens.length>1?'s':''}</span>}
             {veganMode&&<span style={{color:'#34C759',fontWeight:700}}>🌱 Solo veganos</span>}
           </div>
@@ -13983,10 +14060,10 @@ function AppCore({onRequestAuth}) {
                 </div>
               </div>
             )}
-            {foods.map(a=>{
+            {foods.slice(0,foodLimit).map(a=>{
               const inLog=log.find(r=>r.id===a.id&&r.comida===meal);
               return (
-                <div key={a.id} onClick={()=>setDetail(a)} style={{
+                <div key={a.id} role="button" tabIndex={0} aria-label={`${a.nombre}, ${a.cal} kcal`} onClick={()=>setDetail(a)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setDetail(a);}}} style={{
                   display:'flex',alignItems:'center',gap:12,
                   background:C.surface,borderRadius:16,padding:'12px 14px',
                   border:`1px solid ${inLog?MC[meal]+'80':C.border}`,
@@ -13996,8 +14073,8 @@ function AppCore({onRequestAuth}) {
                   <div style={{width:46,height:46,borderRadius:14,background:inLog?`${MC[meal]}14`:C.surfaceAlt,display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>{a.emoji}</div>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:12,fontWeight:700,color:C.text,lineHeight:1.3,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{a.nombre}</div>
-                    <div style={{fontSize:10,color:C.textMuted,fontWeight:500,marginTop:1,display:'flex',alignItems:'center',gap:5}}>
-                      <span>{a.marca} · {a.cat}</span>
+                    <div style={{fontSize:10,color:C.textSec,fontWeight:500,marginTop:1,display:'flex',alignItems:'center',gap:5,minWidth:0}}>
+                      <span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{a.marca} · {a.cat}</span>
                       {(a.origen==='escaneado'||a.barcode)&&<span style={{fontSize:9,fontWeight:700,color:'#34C759',background:'#34C75918',padding:'1px 5px',borderRadius:5,flexShrink:0}}>📷 tuyo</span>}
                       {isVegan(a)&&<span style={{fontSize:9,fontWeight:700,color:'#34C759',background:'#34C75918',padding:'1px 6px',borderRadius:5,flexShrink:0}}>🌱 vegano</span>}
                     </div>
@@ -14027,6 +14104,11 @@ function AppCore({onRequestAuth}) {
                 </div>
               );
             })}
+            {foods.length>foodLimit&&(
+              <button className="tap" onClick={()=>setFoodLimit(l=>l+60)} style={{padding:'13px',borderRadius:14,border:`1px solid ${C.border}`,background:C.surface,color:C.text,fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F,marginTop:4}}>
+                Ver más ({foods.length-foodLimit} restantes)
+              </button>
+            )}
           </div>
         </div>}
 
@@ -14082,9 +14164,9 @@ function AppCore({onRequestAuth}) {
               {icon:'📊',l:'Semana',fn:()=>setShowWeekly(true)},
               {icon:'📤',l:'Compartir',fn:()=>setShowShare(true)},
             ].map(({icon,l,fn})=>(
-              <button key={l} className="tap" onClick={fn} style={{flex:1,padding:'11px 8px',borderRadius:16,border:`1px solid ${C.border}`,background:C.surface,display:'flex',flexDirection:'column',alignItems:'center',gap:4,cursor:'pointer',fontFamily:F}}>
+              <button key={l} className="tap" onClick={fn} style={{flex:1,minWidth:0,padding:'11px 2px',borderRadius:16,border:`1px solid ${C.border}`,background:C.surface,display:'flex',flexDirection:'column',alignItems:'center',gap:4,cursor:'pointer',fontFamily:F}}>
                 <span style={{fontSize:20}}>{icon}</span>
-                <span style={{fontSize:11,fontWeight:600,color:C.textSec}}>{l}</span>
+                <span style={{fontSize:10.5,fontWeight:600,color:C.textSec,maxWidth:'100%',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{l}</span>
               </button>
             ))}
           </div>
@@ -14095,16 +14177,16 @@ function AppCore({onRequestAuth}) {
               <div style={{fontSize:13,fontWeight:700,color:C.text}}>¿Cómo te sientes hoy?</div>
               {moodEntries.length>0&&<div style={{fontSize:10,color:C.textMuted}}>{moodEntries.length} {moodEntries.length===1?'registro':'registros'}</div>}
             </div>
-            <div style={{display:'flex',gap:8,justifyContent:'space-between'}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6}}>
               {MOODS.map(m=>{
                 const last=moodEntries.length>0?moodEntries[moodEntries.length-1]:null;
                 const active=last?.mood===m.l;
                 return(
                   <button key={m.l} className="tap" onClick={()=>{setMoodDraft(m);setMoodNote('');setShowMoodModal(true);haptic('light');}}
-                    style={{flex:1,padding:'8px 4px',borderRadius:14,border:`2px solid ${active?m.color:C.border}`,
-                      background:active?m.color+'18':'transparent',cursor:'pointer',fontFamily:F,display:'flex',flexDirection:'column',alignItems:'center',gap:3}}>
-                    <span style={{fontSize:22}}>{m.e}</span>
-                    <span style={{fontSize:8,color:active?m.color:C.textMuted,fontWeight:active?700:400}}>{m.l}</span>
+                    style={{minWidth:0,padding:'8px 6px',borderRadius:14,border:`2px solid ${active?m.color:C.border}`,
+                      background:active?m.color+'18':'transparent',cursor:'pointer',fontFamily:F,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:2}}>
+                    <span style={{fontSize:20,flexShrink:0}}>{m.e}</span>
+                    <span style={{fontSize:11,color:active?m.color:C.textSec,fontWeight:active?700:500,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{m.l}</span>
                   </button>
                 );
               })}
@@ -14138,7 +14220,7 @@ function AppCore({onRequestAuth}) {
               </div>
               <div style={{background:C.surface,borderRadius:20,padding:'16px',marginBottom:16,border:`1px solid ${C.border}`,textAlign:'left'}}>
                 {[
-                  {n:1,icon:'🔍',t:'Busca un alimento',s:'300+ productos chilenos'},
+                  {n:1,icon:'🔍',t:'Busca un alimento',s:'475+ productos chilenos'},
                   {n:2,icon:'📷',t:'Escanea el código de barra',s:'Cualquier producto empaquetado'},
                   {n:3,icon:'✨',t:'Créalo manualmente',s:'Alimento propio personalizado'},
                 ].map(({n,icon,t,s})=>(
@@ -14155,7 +14237,7 @@ function AppCore({onRequestAuth}) {
                 background:'#D42020',color:'white',border:'none',
                 borderRadius:18,padding:'14px 32px',
                 fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F,
-                boxShadow:'0 8px 20px rgba(0,122,255,0.35)',
+                boxShadow:'0 8px 20px rgba(212,32,32,0.3)',
                 width:'100%',
               }}>➕ Agregar primera comida</button>
             </div>
@@ -14173,7 +14255,7 @@ function AppCore({onRequestAuth}) {
                       {sinCalorias?(
                         <div style={{display:'flex',gap:4,marginTop:3}}>
                           {[{icon:'💪',v:mc.prot,m:metas.prot},{icon:'⚡',v:mc.carbs,m:metas.carbs},{icon:'🥑',v:mc.grasas,m:metas.grasas}].map(({icon,v,m})=>(
-                            <div key={icon} style={{fontSize:9,padding:'1px 5px',borderRadius:8,background:v/m>0.35?'#34C75918':'#F2F2F7',color:v/m>0.35?'#1a7a36':C.textSec}}>{icon}</div>
+                            <div key={icon} style={{fontSize:9,padding:'1px 5px',borderRadius:8,background:v/m>0.35?'#34C75918':C.surfaceAlt,color:v/m>0.35?(dark?'#5DD975':'#1a7a36'):C.textSec}}>{icon}</div>
                           ))}
                         </div>
                       ):(
@@ -14208,8 +14290,8 @@ function AppCore({onRequestAuth}) {
                           </div>
                         </div>
                         <div style={{display:'flex',alignItems:'center',gap:4,flexShrink:0}}>
-                          <button className="tap" onClick={()=>setEditingItem(editingItem===item.uid?null:item.uid)} style={{
-                            width:28,height:28,borderRadius:8,border:`1px solid ${editingItem===item.uid?'#D42020':C.border}`,
+                          <button className="tap" aria-label={`Editar ${item.nombre}`} aria-expanded={editingItem===item.uid} onClick={()=>setEditingItem(editingItem===item.uid?null:item.uid)} style={{
+                            width:32,height:32,borderRadius:8,border:`1px solid ${editingItem===item.uid?'#D42020':C.border}`,
                             background:editingItem===item.uid?'#D4202018':C.surfaceAlt,
                             fontSize:13,cursor:'pointer',color:editingItem===item.uid?'#D42020':C.textMuted,
                             display:'flex',alignItems:'center',justifyContent:'center',
@@ -14220,25 +14302,25 @@ function AppCore({onRequestAuth}) {
                       {/* Inline editor */}
                       {editingItem===item.uid&&(
                         <div style={{padding:'10px 14px 14px',borderTop:`1px solid ${C.border}`,background:C.surfaceAlt,animation:'fadeUp .2s ease'}}>
-                          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+                          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10}}>
                             <div>
                               <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.4,marginBottom:5}}>Gramos</div>
                               <div style={{display:'flex',alignItems:'center',gap:6}}>
-                                <button onClick={()=>setItemGrams(item.uid,Math.max(1,(item.grams||item.porcion||100)-10))} style={{width:28,height:28,borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,fontSize:14,cursor:'pointer',color:C.textSec,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
-                                <input type="number" value={item.grams||item.porcion||100}
-                                  onChange={e=>setItemGrams(item.uid,+e.target.value||1)}
+                                <button onClick={()=>setItemGrams(item.uid,Math.max(1,(item.grams||item.porcion||100)-10))} style={{width:28,height:28,flexShrink:0,borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,fontSize:14,cursor:'pointer',color:C.textSec,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+                                <NumInput aria-label="Gramos" value={item.grams||item.porcion||100} min={1} max={5000}
+                                  onCommit={v=>setItemGrams(item.uid,v)}
                                   style={{flex:1,padding:'6px 8px',border:`1.5px solid #D42020`,borderRadius:10,fontSize:14,fontWeight:700,color:C.text,background:C.surface,outline:'none',fontFamily:F,textAlign:'center'}}/>
-                                <button onClick={()=>setItemGrams(item.uid,(item.grams||item.porcion||100)+10)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#D42020',fontSize:14,cursor:'pointer',color:'white',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+                                <button onClick={()=>setItemGrams(item.uid,(item.grams||item.porcion||100)+10)} style={{width:28,height:28,flexShrink:0,borderRadius:8,border:'none',background:'#D42020',fontSize:14,cursor:'pointer',color:'white',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
                               </div>
                             </div>
                             <div>
                               <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.4,marginBottom:5}}>Cantidad</div>
                               <div style={{display:'flex',alignItems:'center',gap:6}}>
-                                <button onClick={()=>setItemQty(item.uid,item.qty-1)} style={{width:28,height:28,borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,fontSize:14,cursor:'pointer',color:C.textSec,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
-                                <input type="number" value={item.qty}
-                                  onChange={e=>setItemQty(item.uid,+e.target.value||0)}
+                                <button onClick={()=>setItemQty(item.uid,item.qty-1)} style={{width:28,height:28,flexShrink:0,borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,fontSize:14,cursor:'pointer',color:C.textSec,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+                                <NumInput decimals aria-label="Cantidad" value={item.qty} min={0.25} max={99}
+                                  onCommit={v=>setItemQty(item.uid,v)}
                                   style={{flex:1,padding:'6px 8px',border:`1.5px solid #D42020`,borderRadius:10,fontSize:14,fontWeight:700,color:C.text,background:C.surface,outline:'none',fontFamily:F,textAlign:'center'}}/>
-                                <button onClick={()=>setItemQty(item.uid,item.qty+1)} style={{width:28,height:28,borderRadius:8,border:'none',background:'#D42020',fontSize:14,cursor:'pointer',color:'white',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+                                <button onClick={()=>setItemQty(item.uid,item.qty+1)} style={{width:28,height:28,flexShrink:0,borderRadius:8,border:'none',background:'#D42020',fontSize:14,cursor:'pointer',color:'white',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
                               </div>
                             </div>
                           </div>
@@ -14331,7 +14413,7 @@ function AppCore({onRequestAuth}) {
                   }
                 </div>
                 {/* Botón editar foto */}
-                <label style={{
+                <label aria-label="Cambiar foto de perfil" style={{
                   position:'absolute',bottom:-4,right:-4,
                   width:26,height:26,borderRadius:8,
                   background:'#D42020',border:'2px solid white',
@@ -14371,7 +14453,7 @@ function AppCore({onRequestAuth}) {
                   }}/>
                 </label>
                 {/* Botón cambiar emoji avatar (si no hay foto) */}
-                {!photoUrl&&<button className="tap" onClick={()=>setShowAvatarPicker(true)} style={{
+                {!photoUrl&&<button className="tap" aria-label="Elegir avatar" onClick={()=>setShowAvatarPicker(true)} style={{
                   position:'absolute',bottom:-4,left:-4,
                   width:26,height:26,borderRadius:8,
                   background:C.surfaceAlt,border:`2px solid ${C.border}`,
@@ -14379,7 +14461,7 @@ function AppCore({onRequestAuth}) {
                   display:'flex',alignItems:'center',justifyContent:'center',
                 }}>😊</button>}
                 {/* Botón borrar foto */}
-                {photoUrl&&<button className="tap" onClick={()=>{setPhotoUrl('');LS.set('photoUrl','');haptic('light');}} style={{
+                {photoUrl&&<button className="tap" aria-label="Quitar foto" onClick={()=>{setPhotoUrl('');LS.set('photoUrl','');haptic('light');}} style={{
                   position:'absolute',bottom:-4,left:-4,
                   width:26,height:26,borderRadius:8,
                   background:C.surfaceAlt,border:`2px solid ${C.border}`,
@@ -14397,18 +14479,18 @@ function AppCore({onRequestAuth}) {
                   </div>
                 ):(
                   <div>
-                    <div style={{fontSize:18,fontWeight:800,color:C.text,letterSpacing:'-.3px'}}>{nombre}</div>
-                    <button className="tap" onClick={()=>{setTempName(nombre);setEditName(true);}} style={{background:'none',border:'none',fontSize:12,color:'#D42020',cursor:'pointer',fontFamily:F,fontWeight:600,padding:'2px 0',marginTop:2}}>✏️ Editar nombre</button>
+                    <div style={{fontSize:18,fontWeight:800,color:nombre?C.text:C.textSec,letterSpacing:'-.3px'}}>{nombre||'Tu nombre'}</div>
+                    <button className="tap" onClick={()=>{setTempName(nombre);setEditName(true);}} style={{background:'none',border:'none',fontSize:12,color:'#D42020',cursor:'pointer',fontFamily:F,fontWeight:600,padding:'6px 0',marginTop:0}}>✏️ {nombre?'Editar nombre':'Agregar nombre'}</button>
                   </div>
                 )}
               </div>
             </div>
             <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:12}}>Datos físicos</div>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:10}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10,marginBottom:10}}>
               {[{l:'Peso (kg)',k:'peso'},{l:'Altura (cm)',k:'altura'},{l:'Edad',k:'edad'}].map(({l,k})=>(
                 <div key={k}>
                   <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.5,marginBottom:6,fontFamily:F}}>{l}</div>
-                  <input type="number" value={perfil[k]} onChange={e=>setPerfil({...perfil,[k]:+e.target.value})}
+                  <input type="number" inputMode="decimal" aria-label={l} value={perfil[k]} onFocus={e=>e.target.select()} onChange={e=>setPerfil({...perfil,[k]:e.target.value===''?'':+e.target.value})}
                     style={{width:'100%',padding:'11px 14px',border:`1.5px solid ${C.border}`,borderRadius:13,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
                 </div>
               ))}
@@ -14559,7 +14641,7 @@ function AppCore({onRequestAuth}) {
           <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
             <div style={{fontSize:15,fontWeight:800,color:C.text,marginBottom:14}}>⚖️ Registro de peso</div>
             <div style={{display:'flex',gap:8,marginBottom:14}}>
-              <input type="number" value={newWeight} onChange={e=>setNewWeight(e.target.value)} placeholder="Ej: 72.5"
+              <input type="number" inputMode="decimal" aria-label="Peso de hoy en kg" value={newWeight} onChange={e=>setNewWeight(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')addWeight();}} placeholder="Ej: 72.5"
                 style={{flex:1,padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
               <button className="tap" onClick={addWeight} style={{padding:'12px 18px',borderRadius:14,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F,whiteSpace:'nowrap'}}>Registrar</button>
             </div>
@@ -14570,7 +14652,7 @@ function AppCore({onRequestAuth}) {
                     <div key={i} style={{flexShrink:0,background:C.surfaceAlt,borderRadius:14,padding:'10px 12px',textAlign:'center',minWidth:60,border:`1.5px solid ${i===0?C.primary:C.border}`}}>
                       <div style={{fontSize:16,fontWeight:800,color:i===0?C.primary:C.text,lineHeight:1}}>{w.val}</div>
                       <div style={{fontSize:8,color:C.textMuted,fontWeight:600,marginTop:3}}>kg</div>
-                      <div style={{fontSize:8,color:C.textMuted,marginTop:1}}>{w.date.slice(5)}</div>
+                      <div style={{fontSize:9,color:C.textSec,marginTop:1}}>{(()=>{const [y,m,d]=w.date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-CL',{day:'numeric',month:'short'});})()}</div>
                     </div>
                   ))}
                 </div>
@@ -14587,7 +14669,7 @@ function AppCore({onRequestAuth}) {
           </div>
           <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
             <div style={{fontSize:15,fontWeight:800,color:C.text,marginBottom:14}}>🎯 Mi objetivo</div>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:16}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:16}}>
               {[{k:'bajar',icon:'🔥',l:'Bajar peso',sub:'−500 kcal',c:C.red},{k:'mantener',icon:'⚖️',l:'Mantener',sub:'= TDEE',c:C.blue},{k:'recomp',icon:'💪',l:'Recomp.',sub:'Alta prot.',c:C.purple},{k:'subir',icon:'📈',l:'Ganar masa',sub:'+300 kcal',c:C.green}].map(({k,icon,l,sub,c})=>(
                 <button key={k} className="tap" onClick={()=>setObj(k)} style={{padding:'14px 10px',borderRadius:18,border:`2px solid ${obj===k?c:C.border}`,background:obj===k?`${c}14`:C.surfaceAlt,cursor:'pointer',fontFamily:F,textAlign:'center',boxShadow:obj===k?`0 4px 16px ${c}25`:'none',transition:'all .2s'}}>
                   <div style={{fontSize:26,marginBottom:4}}>{icon}</div>
@@ -14604,12 +14686,12 @@ function AppCore({onRequestAuth}) {
                   {customMetas&&<button className="tap" onClick={()=>{setCustomMetas(null);haptic('light');}} style={{fontSize:10,color:'#FF3B30',background:'none',border:'none',cursor:'pointer',fontFamily:F,fontWeight:600}}>Auto</button>}
                 </div>
               </div>
-              <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:6}}>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6}}>
                 {[{l:'Calorías',k:'cal',u:'kcal',col:'#1C1C1E'},{l:'Proteínas',k:'prot',u:'g',col:C.red},{l:'Carbos',k:'carbs',u:'g',col:C.amber},{l:'Grasas',k:'grasas',u:'g',col:C.purple}].map(({l,k,u,col})=>(
                   <div key={k} style={{background:col,borderRadius:14,padding:'10px 6px',textAlign:'center'}}>
-                    <input type="number"
-                      value={metas[k]}
-                      onChange={e=>setCustomMetas({...metas,[k]:Math.max(0,+e.target.value||0)})}
+                    <NumInput aria-label={`Meta de ${l.toLowerCase()} (${u})`}
+                      value={metas[k]} min={0} max={k==='cal'?10000:1000}
+                      onCommit={v=>setCustomMetas({...metas,[k]:v})}
                       style={{width:'100%',background:'none',border:'none',color:'white',fontSize:16,fontWeight:800,lineHeight:1,textAlign:'center',outline:'none',fontFamily:F,padding:0}}
                     />
                     <div style={{color:'rgba(255,255,255,0.45)',fontSize:8,margin:'2px 0'}}>{u}</div>
@@ -14625,7 +14707,7 @@ function AppCore({onRequestAuth}) {
                 <div style={{fontSize:11,color:C.textSec,marginBottom:12,lineHeight:1.5}}>
                   ¿Qué tan rápido quieres alcanzar tu meta? Esto ajusta tus calorías diarias automáticamente.
                 </div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                   {Object.entries(RITMOS).map(([k,r])=>(
                     <button key={k} onClick={()=>setRitmo(k)} style={{
                       padding:'12px 10px',borderRadius:16,
@@ -14654,7 +14736,7 @@ function AppCore({onRequestAuth}) {
                 <div style={{fontSize:11,color:C.textSec,marginBottom:12,lineHeight:1.5}}>
                   Los sábados y domingos tus metas calóricas se relajan automáticamente al ritmo "Tranquilo". Para que puedas disfrutar sin culpa.
                 </div>
-                <div onClick={()=>{haptic('light');setModoFinde(v=>!v);}} style={{
+                <div role="switch" aria-checked={modoFinde} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setModoFinde(v=>!v);}}} onClick={()=>{haptic('light');setModoFinde(v=>!v);}} style={{
                   display:'flex',alignItems:'center',justifyContent:'space-between',
                   padding:'12px 16px',borderRadius:16,border:`1.5px solid ${modoFinde?'#5856D6':C.border}`,
                   background:modoFinde?'rgba(88,86,214,0.08)':C.surface,cursor:'pointer',
@@ -14666,7 +14748,7 @@ function AppCore({onRequestAuth}) {
                       <div style={{fontSize:11,color:C.textSec}}>{esFinde?'Hoy aplica ✅':'Aplica sáb y dom'}</div>
                     </div>
                   </div>
-                  <div style={{width:48,height:28,borderRadius:14,background:modoFinde?'#5856D6':'#D4202030',position:'relative',transition:'background .2s'}}>
+                  <div style={{width:48,height:28,borderRadius:14,background:modoFinde?'#5856D6':C.border,position:'relative',transition:'background .2s'}}>
                     <div style={{position:'absolute',top:3,left:modoFinde?22:4,width:22,height:22,borderRadius:11,background:'white',transition:'left .2s',boxShadow:'0 1px 4px rgba(0,0,0,0.2)'}}/>
                   </div>
                 </div>
@@ -14718,13 +14800,13 @@ function AppCore({onRequestAuth}) {
             <div style={{marginBottom:16}}>
               <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:4}}>🌱 Modo vegano</div>
               <div style={{fontSize:11,color:C.textSec,marginBottom:12,lineHeight:1.5}}>Filtra los productos no-veganos en el buscador y muestra el estado vegano de cada alimento.</div>
-              <div style={{background:veganMode?'#34C75910':'#F2F2F7',borderRadius:18,padding:'14px 16px',border:`1.5px solid ${veganMode?'#34C75940':C.border}`,display:'flex',alignItems:'center',gap:14,transition:'all .25s ease'}}>
+              <div style={{background:veganMode?'#34C75910':C.surfaceAlt,borderRadius:18,padding:'14px 16px',border:`1.5px solid ${veganMode?'#34C75940':C.border}`,display:'flex',alignItems:'center',gap:14,transition:'all .25s ease'}}>
                 <div style={{width:46,height:46,borderRadius:14,background:veganMode?'#34C75918':C.border,display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0,transition:'background .2s'}}>🌱</div>
                 <div style={{flex:1}}>
                   <div style={{fontSize:14,fontWeight:700,color:C.text,lineHeight:1.2}}>{veganMode?'Modo vegano activo':'Modo vegano desactivado'}</div>
                   <div style={{fontSize:11,color:C.textSec,marginTop:2,lineHeight:1.4}}>{veganMode?'Solo ves productos 100% veganos en el buscador':'Activar para filtrar productos con origen animal'}</div>
                 </div>
-                <button className="tap" onClick={()=>{haptic('light');setVeganMode(v=>!v);}} style={{flexShrink:0,width:51,height:31,borderRadius:16,border:'none',cursor:'pointer',background:veganMode?'#34C759':'#C7C7CC',position:'relative',transition:'background .25s ease',padding:0}} aria-label="Activar modo vegano">
+                <button className="tap" onClick={()=>{haptic('light');setVeganMode(v=>!v);}} style={{flexShrink:0,width:51,height:31,borderRadius:16,border:'none',cursor:'pointer',background:veganMode?'#34C759':'#C7C7CC',position:'relative',transition:'background .25s ease',padding:0}} role="switch" aria-checked={veganMode} aria-label="Modo vegano">
                   <div style={{position:'absolute',top:3,left:veganMode?23:3,width:25,height:25,borderRadius:13,background:'white',boxShadow:'0 2px 6px rgba(0,0,0,0.20)',transition:'left .22s cubic-bezier(.34,1.56,.64,1)'}}/>
                 </button>
               </div>
@@ -14736,7 +14818,7 @@ function AppCore({onRequestAuth}) {
                 <div style={{fontSize:14,fontWeight:700,color:C.text,lineHeight:1.2}}>{sinCalorias?'Modo sin calorías activo':'Modo sin calorías'}</div>
                 <div style={{fontSize:11,color:C.textSec,marginTop:2}}>Semáforos y frases en vez de números</div>
               </div>
-              <button className="tap" onClick={()=>{haptic('light');setSinCalorias(v=>!v);}} style={{width:44,height:26,borderRadius:13,border:'none',cursor:'pointer',padding:0,background:sinCalorias?'#34C759':C.border,position:'relative',transition:'background .2s',flexShrink:0}}>
+              <button className="tap" role="switch" aria-checked={sinCalorias} aria-label="Modo sin calorías" onClick={()=>{haptic('light');setSinCalorias(v=>!v);}} style={{width:44,height:26,borderRadius:13,border:'none',cursor:'pointer',padding:0,background:sinCalorias?'#34C759':C.border,position:'relative',transition:'background .2s',flexShrink:0}}>
                 <div style={{position:'absolute',top:3,left:sinCalorias?20:3,width:20,height:20,borderRadius:10,background:'white',transition:'left .2s',boxShadow:'0 1px 4px rgba(0,0,0,0.2)'}}/>
               </button>
             </div>
@@ -14894,19 +14976,20 @@ function AppCore({onRequestAuth}) {
                 <div style={{fontSize:13,fontWeight:700,color:C.text}}>Recordatorios</div>
                 <div style={{fontSize:11,color:C.textSec,marginTop:1}}>Aviso para registrar comidas</div>
               </div>
-              <button className="tap" onClick={()=>{setNotifEnabled(!notifEnabled);haptic('medium');}} style={{width:50,height:28,borderRadius:14,border:'none',cursor:'pointer',background:notifEnabled?'#34C759':'rgba(120,120,128,0.2)',position:'relative',transition:'background .25s'}}>
+              <button className="tap" role="switch" aria-checked={notifEnabled} aria-label="Notificaciones" onClick={()=>{setNotifEnabled(!notifEnabled);haptic('medium');}} style={{width:50,height:28,borderRadius:14,border:'none',cursor:'pointer',background:notifEnabled?'#34C759':'rgba(120,120,128,0.2)',position:'relative',transition:'background .25s'}}>
                 <div style={{position:'absolute',top:3,left:notifEnabled?24:3,width:22,height:22,borderRadius:11,background:'white',boxShadow:'0 2px 6px rgba(0,0,0,0.25)',transition:'left .25s cubic-bezier(.34,1.56,.64,1)'}}/>
               </button>
             </div>
-            <button className="tap" onClick={()=>{if(window.confirm('¿Reiniciar toda la configuración? Se borrarán todos tus datos.')){localStorage.clear();window.location.reload();}}} style={{width:'100%',padding:'12px',borderRadius:14,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.textMuted,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F}}>
-              🔄 Reiniciar configuración
+            <button className="tap" onClick={()=>{if(window.confirm('¿Reiniciar toda la configuración? Se borrarán todos tus datos.')){localStorage.clear();window.location.reload();}}} style={{width:'100%',padding:'12px',borderRadius:14,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:'#FF3B30',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F}}>
+              🔄 Borrar los datos de este celular
             </button>
           </div>
           <div style={{display:'flex',gap:14,justifyContent:'center',padding:'8px 0 4px'}}>
-            <button onClick={()=>setShowLegal('privacy')} style={{background:'none',border:'none',fontSize:11,color:C.textMuted,cursor:'pointer',fontFamily:F}}>Política de privacidad</button>
+            <button onClick={()=>setShowLegal('privacy')} style={{background:'none',border:'none',fontSize:11,color:C.textSec,padding:'8px 4px',cursor:'pointer',fontFamily:F}}>Política de privacidad</button>
             <span style={{color:C.textMuted,fontSize:11}}>·</span>
-            <button onClick={()=>setShowLegal('terms')} style={{background:'none',border:'none',fontSize:11,color:C.textMuted,cursor:'pointer',fontFamily:F}}>Términos de servicio</button>
+            <button onClick={()=>setShowLegal('terms')} style={{background:'none',border:'none',fontSize:11,color:C.textSec,padding:'8px 4px',cursor:'pointer',fontFamily:F}}>Términos de servicio</button>
           </div>
+          <div style={{textAlign:'center',fontSize:10,color:C.textSec,paddingBottom:4}}>Calorú v{typeof __APP_VERSION__!=='undefined'?__APP_VERSION__:''} · hecha en Chile 🇨🇱</div>
           {supabaseUser&&(
             <div style={{marginTop:16,padding:'0 16px'}}>
               <button className="tap" onClick={async()=>{
@@ -14987,7 +15070,7 @@ function AppCore({onRequestAuth}) {
           <div style={{fontSize:11,fontWeight:600,color:C.textSec,textTransform:'uppercase',letterSpacing:.5,padding:'0 4px',marginBottom:8}}>Esta semana</div>
           <div style={{background:C.surface,borderRadius:22,padding:'16px',marginBottom:14,border:`1px solid ${C.border}`}}>
             <WeekChart data={weekData} meta={metas.cal} C={C} F={F}/>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr 1fr',gap:6,marginTop:12}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6,marginTop:12}}>
               {[
                 {l:'Días',    v:`${weekData.filter(d=>d.cal>0).length}/7`,          c:'#D42020'},
                 {l:'En meta', v:`${weekData.filter(d=>d.cal>0&&d.cal<=metas.cal).length}`,c:'#34C759'},
@@ -15005,7 +15088,7 @@ function AppCore({onRequestAuth}) {
           {/* ── SECCIÓN 3: Acceso rápido (Free) ── */}
           <div style={{fontSize:11,fontWeight:600,color:C.textSec,textTransform:'uppercase',letterSpacing:.5,padding:'0 4px',marginBottom:8}}>Acceso rápido</div>
           <div style={{background:C.surface,borderRadius:22,padding:'12px',marginBottom:14,border:`1px solid ${C.border}`}}>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8}}>
               {[
                 {icon:'📅',l:'Historial',    fn:()=>setShowHistory(true),         col:'#D42020'},
                 {icon:'📊',l:'Semana',       fn:()=>setShowWeekly(true),          col:'#34C759'},
@@ -15042,13 +15125,13 @@ function AppCore({onRequestAuth}) {
           {/* Modal Herramientas Pro */}
           {showHerramientasPro&&(
             <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:50,display:'flex',alignItems:'flex-end'}} onClick={()=>setShowHerramientasPro(false)}>
-              <div style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px 40px',width:'100%',height:'72vh',display:'flex',flexDirection:'column',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
+              <div style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,margin:'0 auto',height:'72vh',display:'flex',flexDirection:'column',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12,flexShrink:0}}>
                   <div style={{fontSize:16,fontWeight:800,color:C.text}}>⚙️ Herramientas Pro</div>
                   <button onClick={()=>setShowHerramientasPro(false)} style={{background:'none',border:'none',fontSize:22,color:C.textMuted,cursor:'pointer',padding:4,fontFamily:F}}>✕</button>
                 </div>
                 <div style={{overflowY:'auto',flex:1}}>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                   {[
                     {icon:'🇨🇱',l:'Recetas IA',      sub:'Cocina chilena',       fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowRecetasIA(true);},       col:'#D42020'},
                     {icon:'🛒',l:'Lista Compras',    sub:'Inteligente IA',       fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowListaComprasIA(true);},   col:'#34C759'},
@@ -15102,7 +15185,7 @@ function AppCore({onRequestAuth}) {
                   <div style={{fontSize:15,fontWeight:700,color:C.text}}>🏆 Logros</div>
                   <div style={{fontSize:11,color:'#34C759',fontWeight:700}}>{completed.length}/{allLogros.length} completados</div>
                 </div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                   {visible.map(({icon,l,desc,done})=>(
                     <div key={l} style={{padding:'12px',borderRadius:16,background:done?'#34C75910':C.surfaceAlt,border:`1px solid ${done?'#34C75940':C.border}`,opacity:done?1:0.6}}>
                       <div style={{fontSize:22,marginBottom:4}}>{icon}</div>
@@ -15172,7 +15255,7 @@ function AppCore({onRequestAuth}) {
       {/* ══ MOOD MODAL ══ */}
       {showMoodModal&&moodDraft&&(
         <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.55)',zIndex:60,display:'flex',alignItems:'flex-end'}} onClick={()=>setShowMoodModal(false)}>
-          <div style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'20px 20px 36px',width:'100%',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
+          <div style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'20px 20px calc(24px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,margin:'0 auto',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
               <div style={{fontSize:17,fontWeight:800,color:C.text}}>{moodDraft.e} {moodDraft.l}</div>
               <button onClick={()=>setShowMoodModal(false)} style={{background:'none',border:'none',fontSize:22,color:C.textMuted,cursor:'pointer',padding:4,fontFamily:F}}>✕</button>
@@ -15211,11 +15294,11 @@ function AppCore({onRequestAuth}) {
 
       {/* ══ TOAST ══ */}
       {toast&&(
-        <div style={{
-          position:'fixed',bottom:100,left:'50%',transform:'translateX(-50%)',
+        <div role="status" aria-live="polite" style={{
+          position:'fixed',bottom:'calc(100px + env(safe-area-inset-bottom, 0px))',left:'50%',transform:'translateX(-50%)',
           background:'#1C1C1E',color:'#FFFFFF',
-          padding:'12px 22px',borderRadius:20,fontSize:13,fontWeight:700,
-          fontFamily:F,zIndex:40,whiteSpace:'nowrap',
+          padding:'12px 20px',borderRadius:20,fontSize:13,fontWeight:700,lineHeight:1.4,
+          fontFamily:F,zIndex:10050,width:'max-content',maxWidth:'calc(100vw - 32px)',textAlign:'center',boxSizing:'border-box',
           boxShadow:'0 8px 24px rgba(0,0,0,0.35)',
           animation:'fadeUp .3s ease',
         }}>{toast}</div>
@@ -15223,9 +15306,9 @@ function AppCore({onRequestAuth}) {
 
       {/* ══ NUTRIBOT FLOTANTE ══ */}
       {tab===0&&(
-        <button className="tap float-in" onClick={()=>{ if(!isPro&&!supabaseUser){setToast('🤖 Crea tu cuenta gratis para hablar con Nutri IA');onRequestAuth&&onRequestAuth('register');return;} setShowAI(true); }}
+        <button className="tap float-in" aria-label="Abrir Nutri IA" onClick={()=>{ if(!isPro&&!supabaseUser){setToast('🤖 Crea tu cuenta gratis para hablar con Nutri IA');onRequestAuth&&onRequestAuth('register');return;} setShowAI(true); }}
           style={{
-            position:'fixed', bottom:'calc(90px + env(safe-area-inset-bottom, 0px))', right:16,
+            position:'fixed', bottom:'calc(90px + env(safe-area-inset-bottom, 0px))', right:'max(16px, calc(50vw - 264px))',
             zIndex:25, background:'none', border:'none', cursor:'pointer', padding:0,
             WebkitTapHighlightColor:'transparent',
           }}>
@@ -15235,14 +15318,14 @@ function AppCore({onRequestAuth}) {
             background:'#D42020', color:'white',
             fontSize:8, fontWeight:800, borderRadius:8, padding:'2px 5px',
             fontFamily:F, letterSpacing:.3, boxShadow:'0 2px 6px rgba(212,32,32,0.4)',
-          }}>{isPro?'IA':'PRO'}</div>
+          }}>IA</div>
         </button>
       )}
 
       {/* ══ BOTTOM NAV ══ */}
-      <div style={{position:'fixed',bottom:0,left:0,right:0,zIndex:30,background:C.navBg,backdropFilter:'blur(16px)',borderTop:`1px solid ${C.border}`,padding:'8px 8px calc(18px + env(safe-area-inset-bottom))',display:'flex',transition:'background .3s'}}>
+      <nav aria-label="Navegación principal" style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:560,margin:'0 auto',zIndex:30,background:C.navBg,backdropFilter:'blur(16px)',borderTop:`1px solid ${C.border}`,padding:'8px 8px max(18px, env(safe-area-inset-bottom, 0px))',display:'flex',transition:'background .3s'}}>
         {[{icon:'🏠',lbl:'Inicio'},{icon:'➕',lbl:'Agregar'},{icon:'📋',lbl:'Mi Día'},{icon:'📊',lbl:'Stats'},{icon:'👤',lbl:'Perfil'}].map(({icon,lbl},i)=>(
-          <button key={i} className="nav-btn tap" onClick={()=>goTab(i)} style={{
+          <button key={i} className="nav-btn tap" aria-label={lbl} aria-current={tab===i?'page':undefined} onClick={()=>goTab(i)} style={{
             flex:1,border:'none',background:'none',cursor:'pointer',fontFamily:F,
             display:'flex',flexDirection:'column',alignItems:'center',gap:3,padding:'5px 0',
           }}>
@@ -15257,13 +15340,13 @@ function AppCore({onRequestAuth}) {
             <div style={{
               fontSize:10,
               fontWeight:tab===i?700:400,
-              color:tab===i?accent:C.textMuted,
+              color:tab===i?accent:C.textSec,
               transition:'all .2s ease',
               letterSpacing:'-.2px',
             }}>{lbl}</div>
           </button>
         ))}
-      </div>
+      </nav>
 
     </div>
   );
