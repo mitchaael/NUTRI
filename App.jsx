@@ -2139,10 +2139,10 @@ function OutfitPicker({C, F, current='auto', onPick, onClose}){
       backdropFilter:'blur(4px)',display:'flex',alignItems:'flex-end',justifyContent:'center',
       animation:'slideUp .2s ease',
     }}>
-      <div onClick={e=>e.stopPropagation()} style={{
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{
         width:'100%',maxWidth:480,background:C.bg,borderRadius:'26px 26px 0 0',
         padding:'18px 18px calc(24px + env(safe-area-inset-bottom))',
-        maxHeight:'82vh',overflowY:'auto',animation:'modalIn .3s cubic-bezier(.16,1,.3,1)',
+        maxHeight:'calc(var(--vh, 1vh) * 82)',overflowY:'auto',animation:'modalIn .3s cubic-bezier(.16,1,.3,1)',
       }}>
         <div style={{width:38,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:4}}>
@@ -2840,7 +2840,7 @@ function ExerciseSheet({C, F, perfil, onAdd, onClose}) {
   const [selCat,setSelCat] = useState('Cardio');
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:60,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'88vh',overflowY:'auto'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 88)',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>💪 Registrar ejercicio</div>
         {/* Cat filter */}
@@ -2901,7 +2901,7 @@ function CustomFoodSheet({C, F, onSave, onClose}) {
   const valid = food.nombre.trim().length>0 && food.cal>0;
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:60,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'92vh',overflowY:'auto'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 92)',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:16}}>✨ Crear alimento propio</div>
         {/* Emoji picker */}
@@ -3163,7 +3163,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
   /* ── UI ── */
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.88)',zIndex:70,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease'}}>
 
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
@@ -3323,7 +3323,7 @@ function RecipeBuilder({C, F, allFoods, onSave, onClose}) {
 
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:65,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'92vh',overflowY:'auto'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 92)',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>👨‍🍳 Crear receta propia</div>
 
@@ -3570,7 +3570,7 @@ function WeeklyPlanner({C, F, allFoods, onClose, onApplyToday}) {
       {pickSlot&&(
         <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.5)',display:'flex',alignItems:'flex-end',zIndex:10}}>
           <div onClick={()=>{setPickSlot(null);setSearch('');}} style={{position:'absolute',inset:0}}/>
-          <div style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',zIndex:1,maxHeight:'60vh',overflowY:'auto'}}>
+          <div data-sheet="prev" style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',zIndex:1,maxHeight:'calc(var(--vh, 1vh) * 60)',overflowY:'auto'}}>
             <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:12}}>Agregar a {pickSlot.meal}</div>
             <input value={search} onChange={e=>setSearch(e.target.value)} autoFocus placeholder="Buscar alimento..."
               style={{width:'100%',padding:'11px 14px',border:`1px solid ${C.border}`,borderRadius:13,fontSize:14,fontFamily:F,color:C.text,background:C.surfaceAlt,outline:'none',marginBottom:8}}/>
@@ -3636,11 +3636,11 @@ function MacroDetailSheet({macro, log, metas, C, F, onClose}) {
         style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.45)',backdropFilter:'blur(2px)'}}
       />
       {/* Sheet */}
-      <div style={{
+      <div data-sheet="prev" style={{
         position:'relative',
         background:C.bg,
         borderRadius:'24px 24px 0 0',
-        maxHeight:'88vh',
+        maxHeight:'calc(var(--vh, 1vh) * 88)',
         display:'flex',flexDirection:'column',
         animation:'fadeUp .28s cubic-bezier(.34,1.56,.64,1)',
         overflow:'hidden',
@@ -4040,7 +4040,7 @@ function ShareAchievementModal({C, F, achievement, onClose}) {
 
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.85)',zIndex:9999,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'flex-end',paddingBottom:'env(safe-area-inset-bottom)'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:420,background:C.surface,borderRadius:'26px 26px 0 0',padding:'20px 20px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .35s ease'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:420,background:C.surface,borderRadius:'26px 26px 0 0',padding:'20px 20px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .35s ease'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 18px'}}/>
         <div style={{fontSize:18,fontWeight:800,color:C.text,marginBottom:4,textAlign:'center'}}>🎉 ¡Nuevo logro!</div>
         <div style={{fontSize:12,color:C.textSec,textAlign:'center',marginBottom:16}}>Compártelo con tus amigos</div>
@@ -4174,7 +4174,7 @@ function ShareCard({C, F, nombre, tot, metas, obj, streak, exercises, onClose, x
 
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:90,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>📤 Compartir progreso</div>
         <div style={{borderRadius:18,overflow:'hidden',marginBottom:14,border:`1px solid ${C.border}`}}>
@@ -4850,8 +4850,8 @@ function FoodPhotoScanner({C, F, nombre, meal, onAdd, onClose, userAllergens=[],
       zIndex:75, display:'flex', flexDirection:'column',
       alignItems:'center', justifyContent:'flex-end',
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
-        width:'100%', maxHeight:'92vh', background:C.surface,
+      <div data-sheet="parent" onClick={e => e.stopPropagation()} style={{
+        width:'100%', maxHeight:'calc(var(--vh, 1vh) * 92)', background:C.surface,
         borderRadius:'26px 26px 0 0', padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',
         animation:'slideUp .3s ease', overflowY:'auto',
       }}>
@@ -5772,7 +5772,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
 
   return(
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:9999,display:'flex',alignItems:'flex-end'}}>
-      <div style={{background:C2.surface,borderRadius:'24px 24px 0 0',width:'100%',maxHeight:'92vh',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      <div style={{background:C2.surface,borderRadius:'24px 24px 0 0',width:'100%',maxHeight:'calc(var(--vh, 1vh) * 92)',display:'flex',flexDirection:'column',overflow:'hidden'}}>
         {/* Header con progreso */}
         <div style={{padding:'14px 20px 0',flexShrink:0}}>
           <div style={{display:'flex',justifyContent:'center',marginBottom:12}}>
@@ -6097,7 +6097,7 @@ function DetallePacienteModal({C, F, dark, plan, onClose, onDelete, onEdit}) {
 
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:9999,display:'flex',alignItems:'flex-end'}}>
-      <div style={{background:dark?'#1C1C1E':C.surface,borderRadius:'24px 24px 0 0',width:'100%',maxHeight:'85vh',overflow:'auto',padding:'20px 20px 40px',paddingBottom:'calc(40px + env(safe-area-inset-bottom))'}}>
+      <div style={{background:dark?'#1C1C1E':C.surface,borderRadius:'24px 24px 0 0',width:'100%',maxHeight:'calc(var(--vh, 1vh) * 85)',overflow:'auto',padding:'20px 20px 40px',paddingBottom:'calc(40px + env(safe-area-inset-bottom))'}}>
         <div style={{display:'flex',justifyContent:'center',marginBottom:12}}>
           <div style={{width:36,height:4,borderRadius:2,background:dark?'rgba(255,255,255,0.2)':'rgba(0,0,0,0.15)'}}/>
         </div>
@@ -6931,7 +6931,7 @@ function RestaurantEstimator({C,F,meal,onAdd,onClose,accent}){
 
   return(
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:65,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',maxHeight:'88vh',overflowY:'auto',animation:'slideUp .3s ease'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',maxHeight:'calc(var(--vh, 1vh) * 88)',overflowY:'auto',animation:'slideUp .3s ease'}}>
         <div style={{width:36,height:4,borderRadius:2,background:C.border,margin:'0 auto 14px'}}/>
         <div style={{fontSize:16,fontWeight:700,color:C.text,marginBottom:4}}>🍽️ Estimador rápido</div>
         <div style={{fontSize:11,color:C.textSec,marginBottom:12}}>Para cuando comes fuera y no hay etiqueta</div>
@@ -7303,9 +7303,9 @@ function ModalDetalle({food, meal, C, F, onClose, onAdd, onFav, isFav, veganMode
 
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:50,display:'flex',alignItems:'flex-end'}}>
-      <div onClick={e=>e.stopPropagation()} style={{
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{
         width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',
-        padding:'20px 20px calc(24px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'90vh',overflowY:'auto',
+        padding:'20px 20px calc(24px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 90)',overflowY:'auto',
       }}>
         {/* Handle */}
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 18px'}}/>
@@ -7642,10 +7642,10 @@ caloru.app@gmail.com
   return (
     <div style={{position:'fixed',inset:0,zIndex:300,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
       <div onClick={onClose} style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.5)'}}/>
-      <div style={{
+      <div data-sheet="prev" style={{
         position:'relative',background:'#FFFFFF',
         borderRadius:'24px 24px 0 0',
-        maxHeight:'82vh',display:'flex',flexDirection:'column',
+        maxHeight:'calc(var(--vh, 1vh) * 82)',display:'flex',flexDirection:'column',
         animation:'fadeUp .25s ease',
       }}>
         <div style={{display:'flex',justifyContent:'center',padding:'12px 0 0'}}>
@@ -9621,13 +9621,13 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:9999,display:'flex',alignItems:'flex-end',justifyContent:'center'}}
       onClick={onClose}>
       {localToast&&<div style={{position:'fixed',top:60,left:'50%',transform:'translateX(-50%)',background:'#333',color:'white',padding:'10px 20px',borderRadius:12,fontSize:13,zIndex:10001,maxWidth:300,textAlign:'center'}}>{localToast}</div>}
-      <div onClick={e=>e.stopPropagation()} style={{
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{
         background:C.surface,
         borderRadius:'24px 24px 0 0',
         width:'100%',
         maxWidth:480,
         fontFamily:F,
-        maxHeight:'88vh',
+        maxHeight:'calc(var(--vh, 1vh) * 88)',
         display:'flex',
         flexDirection:'column',
         paddingBottom:'env(safe-area-inset-bottom)',
@@ -9648,7 +9648,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
         {/* Lista scrolleable */}
         <div style={{flex:1,overflowY:'auto',padding:'0 20px',WebkitOverflowScrolling:'touch'}}>
           <div style={{background:dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.04)',borderRadius:16,padding:'10px 14px',marginBottom:16}}>
-            {['🤖 Asistente IA nutricional','📸 Escáner de platos con IA','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🇨🇱 Recetas chilenas con IA','🍂 Recetas de temporada económicas','🛒 Lista de compras inteligente','📅 Plan semanal automático','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'].map((f,i,arr)=>(
+            {['🍳 NUEVO · Cocina: recetas a tu gusto + lista de compras automática','🤖 Asistente IA nutricional','📸 Escáner de platos con IA','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🍂 Recetas de temporada económicas','📅 Plan semanal automático','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'].map((f,i,arr)=>(
               <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 0',borderBottom:i<arr.length-1?`1px solid ${C.border}`:'none'}}>
                 <span style={{fontSize:15}}>{f.split(' ')[0]}</span>
                 <span style={{fontSize:13,color:C.text,fontWeight:500}}>{f.split(' ').slice(1).join(' ')}</span>
@@ -10925,7 +10925,7 @@ function FirstLogSheet({C, F, nombre, meal, tot, metaCal, onAdd, onSearch, onClo
   const add = (f) => { onAdd(f); setAdded(a=>[...a,f.id]); haptic('add'); };
   return (
     <div style={{position:'fixed',inset:0,zIndex:10002,background:'rgba(0,0,0,0.55)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
-      <div style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'24px 18px calc(20px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',maxHeight:'90vh',overflowY:'auto'}}>
+      <div style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'24px 18px calc(20px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 90)',overflowY:'auto'}}>
         {added.length===0 ? (<>
           <div style={{fontSize:40,marginBottom:6}}>{MI[meal]||'🍽️'}</div>
           <div style={{fontSize:20,fontWeight:800,color:C.text,letterSpacing:'-.3px',marginBottom:4}}>¡Listo{nombre?`, ${nombre.split(' ')[0]}`:''}! Partamos con tu {meal.toLowerCase()}</div>
@@ -10999,7 +10999,7 @@ function TextFoodSheet({C, F, meal, initial='', supabaseUser, onAdd, onClose, on
   const totalSel = items.reduce((t,f,i)=>sel[i]?t+(f.cal||0):t,0);
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:75,background:'rgba(0,0,0,0.6)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'20px 18px calc(20px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',maxHeight:'90vh',overflowY:'auto'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'20px 18px calc(20px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 90)',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 14px'}}/>
         <div style={{fontSize:18,fontWeight:800,color:C.text,marginBottom:4}}>✍️ Escribe lo que comiste</div>
         <div style={{fontSize:12,color:C.textSec,marginBottom:12}}>La IA lo separa y calcula las calorías. Se anota en {meal.toLowerCase()}.</div>
@@ -11054,7 +11054,7 @@ function ReviewAskModal({C, F, onClose}) {
   const btn = (bg, color='white') => ({width:'100%',padding:'14px',borderRadius:16,border:bg==='transparent'?`1px solid ${C.border}`:'none',background:bg,color,fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F,marginBottom:8});
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:10003,background:'rgba(0,0,0,0.55)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
-      <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'26px 22px calc(22px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',textAlign:'center'}}>
+      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'26px 22px calc(22px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',textAlign:'center'}}>
         {paso==='ask'&&(<>
           <div style={{fontSize:44,marginBottom:8}}>🔥</div>
           <div style={{fontSize:19,fontWeight:800,color:C.text,marginBottom:6}}>¡Llevas 3 días seguidos!</div>
@@ -11141,6 +11141,434 @@ function InviteCard({C, F, onInvite, onDismiss}) {
       </div>
       <button className="tap" onClick={onInvite} style={{padding:'9px 12px',borderRadius:12,border:'none',background:'#D42020',color:'white',fontSize:12,fontWeight:800,cursor:'pointer',fontFamily:F,flexShrink:0}}>Invitar</button>
       <button className="tap" aria-label="Ocultar" onClick={onDismiss} style={{border:'none',background:'transparent',color:C.textMuted,fontSize:15,cursor:'pointer',padding:'0 2px'}}>✕</button>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   COCINA — recetas a tu gusto + lista de compras (Pro)
+   Se arma con lo que la persona come de verdad (últimos 14 días),
+   sus favoritos y lo que Nutri IA recuerda de sus gustos.
+═══════════════════════════════════════════════════════ */
+const COCINA_CATS = [
+  {k:'Verduras y frutas', e:'🥬', re:/verdur|fruta|palta|tomate|lechuga|cebolla|zanahoria|papa|zapallo|manzana|plátano|platano|naranja|limón|limon|ajo|pimentón|pimenton|espinaca|brócoli|brocoli|choclo|porotos verdes|apio|pepino|frutilla|uva|kiwi|pera|durazno|cilantro|perejil|champiñ/i},
+  {k:'Carnes, pescados y huevos', e:'🍗', re:/pollo|carne|vacuno|cerdo|pavo|pescado|salmón|salmon|atún|atun|jurel|merluza|huevo|jamón|jamon|longaniza|vienesa|chorizo|camarón|camaron|mariscos|reineta|posta|lomo|filete/i},
+  {k:'Lácteos', e:'🥛', re:/leche|yogur|queso|quesillo|mantequilla|crema|kéfir|kefir|manjar|soprole|colún|colun/i},
+  {k:'Panadería', e:'🍞', re:/pan\b|marraqueta|hallulla|tortilla|pita|integral|molde|dobladita|amasado|tostada|galleta/i},
+  {k:'Despensa', e:'🥫', re:/arroz|fideo|pasta|lenteja|garbanzo|poroto|avena|harina|aceite|sal\b|azúcar|azucar|vinagre|salsa|conserva|quinoa|maní|mani|almendra|nuez|semilla|merkén|merken|comino|orégano|oregano|caldo|mostaza|mayo|ketchup|chía|chia|cereal|granola/i},
+  {k:'Bebidas', e:'🧃', re:/jugo|bebida|agua mineral|café|cafe|té\b|te\b|néctar|nectar|kombucha/i},
+];
+const cocinaKey = (t) => String(t||'').toLowerCase().replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+const cocinaCat = (txt) => (COCINA_CATS.find(c=>c.re.test(txt))||{k:'Otros',e:'🛒'});
+
+/* Junta productos nuevos con la lista sin duplicar: "Pechuga de pollo" y "Pechuga de pollo (400 g)"
+   son lo mismo; si el nuevo trae cantidad, reemplaza el texto del que no la tenía. */
+function mezclarLista(lista, nuevos, origen) {
+  const out = lista.map(i=>({...i})); let n = 0;
+  for (const it of nuevos) {
+    const txt = String(it.txt||'').trim().slice(0,80); if (!txt) continue;
+    const k = cocinaKey(txt);
+    const ex = out.find(i=>cocinaKey(i.txt)===k);
+    if (ex) { if (!ex.done && /\(/.test(txt) && !/\(/.test(ex.txt)) ex.txt = txt; continue; }
+    const cat = COCINA_CATS.some(c=>c.k===it.cat) ? it.cat : cocinaCat(txt).k;
+    out.push({id:Date.now()+Math.random(), txt, cat, done:false, origen}); n++;
+  }
+  return {lista:out, n};
+}
+
+/* Lo que más come la persona: últimos 14 días de registro, ponderado por cantidad. */
+function useConsumoReciente(log) {
+  return React.useMemo(()=>{
+    const m = new Map();
+    const hoy = todayKey();
+    for (let i=0;i<14;i++) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const k = dateToKey(d);
+      const dia = k===hoy ? log : (LS.get('log_'+k, []) || []);
+      for (const it of dia) {
+        if (!it || !it.nombre) continue;
+        const key = it.nombre.trim().toLowerCase();
+        const prev = m.get(key) || {nombre:it.nombre, emoji:it.emoji||'🍽️', cat:it.cat||'', veces:0, dias:new Set()};
+        prev.veces += Number(it.qty)||1; prev.dias.add(k);
+        m.set(key, prev);
+      }
+    }
+    return [...m.values()]
+      .map(x=>({...x, dias:x.dias.size}))
+      .sort((a,b)=> (b.dias*2+b.veces) - (a.dias*2+a.veces));
+  }, [log]);
+}
+
+/* Nombre corto para chips: "Pechuga de pollo Ariztía" → "Pechuga de pollo" */
+const nombreCorto = (n) => String(n||'').replace(/\s+(Artesanal|Natural|Soprole|Colún|Colun|Ariztía|Ariztia|Danone|Nestlé|Nestle|Líder|Lider|Jumbo|Bimbo|Ideal|Carozzi|Lucchetti|Super Pollo|Watt's|Watts|Unimarc)\b.*$/i,'').trim();
+
+function CocinaTab({C, F, dark, isPro, nombre, obj, metas, tot, meal, log, favorites=[], iaMemoria, userAllergens=[], veganMode=false, onPaywall, onAddFood, onOpenPlan, onOpenTemporada, onOpenFeria, setToast}) {
+  const consumo = useConsumoReciente(log);
+  const top = consumo.slice(0, 12);
+
+  // Gustos: se siembran con lo que recuerda la IA + lo que más come, y la persona los edita
+  const [gustos, setGustosRaw] = useState(()=>{
+    const g = LS.get('cocina_gustos', null);
+    if (g) return g;
+    const base = [...(iaMemoria?.gustos||[]), ...top.slice(0,5).map(t=>nombreCorto(t.nombre)), ...favorites.slice(0,3).map(f=>nombreCorto(f.nombre))];
+    return { gustos:[...new Set(base.filter(Boolean))].slice(0,10), evitar:[...new Set((iaMemoria?.disgustos||[]).filter(Boolean))].slice(0,8) };
+  });
+  const setGustos = (g) => { setGustosRaw(g); LS.set('cocina_gustos', g); };
+  const [nuevoGusto, setNuevoGusto] = useState('');
+  const [modoGusto, setModoGusto] = useState('gustos'); // gustos | evitar
+
+  // Recetas sugeridas (se guardan del día) y guardadas
+  const [momento, setMomento] = useState(meal || 'Almuerzo');
+  const [estilo, setEstilo] = useState('rapida');
+  const [refri, setRefri] = useState('');
+  const [recetas, setRecetasRaw] = useState(()=>{ const r=LS.get('cocina_sugeridas',null); return r&&r.dia===todayKey()?r.items:[]; });
+  const setRecetas = (items) => { setRecetasRaw(items); LS.set('cocina_sugeridas',{dia:todayKey(),items}); };
+  const [guardadas, setGuardadasRaw] = useState(()=>LS.get('cocina_guardadas',[]));
+  const setGuardadas = (g) => { setGuardadasRaw(g); LS.set('cocina_guardadas', g); };
+  const [abierta, setAbierta] = useState(null);
+  const [cargandoRec, setCargandoRec] = useState(false);
+  const [errRec, setErrRec] = useState('');
+
+  // Lista de compras persistente
+  const [lista, setListaRaw] = useState(()=>LS.get('cocina_lista',[]));
+  const setLista = (l) => { setListaRaw(l); LS.set('cocina_lista', l); };
+  const [nuevoItem, setNuevoItem] = useState('');
+  const [cargandoLista, setCargandoLista] = useState(false);
+  const [errLista, setErrLista] = useState('');
+  const [listaInfo, setListaInfo] = useState(()=>LS.get('cocina_lista_info',null));
+
+  const pendientes = lista.filter(i=>!i.done).length;
+  const quedan = Math.max(0, Math.round((metas?.cal||0) - (tot?.cal||0)));
+  const objTexto = {bajar:'bajar de peso',mantener:'mantener su peso',subir:'ganar masa muscular'}[obj]||'comer más sano';
+  const restricciones = [
+    userAllergens.length ? `Alergias/intolerancias (excluir siempre): ${userAllergens.join(', ')}.` : '',
+    veganMode ? 'Es VEGANA: nada de origen animal (ni lácteos, huevo o miel).' : '',
+    gustos.evitar.length ? `No le gusta / evitar: ${gustos.evitar.join(', ')}.` : '',
+  ].filter(Boolean).join(' ');
+
+  const pedirIA = async (prompt, system) => {
+    const data = await callEdgeFn({ mode:'chat', system, messages:[{role:'user', content:prompt}] });
+    const text = data.text || data.content?.[0]?.text || '';
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('La IA no respondió en el formato esperado. Intenta de nuevo.');
+    return JSON.parse(m[0]);
+  };
+  const msgError = (e) => {
+    const t = String(e?.message||'');
+    if (/autoriz|sesión|sesion|401/i.test(t)) return 'Inicia sesión para usar la IA de Cocina.';
+    if (/abort/i.test(t)) return 'La IA se demoró demasiado. Intenta de nuevo.';
+    return t || 'No se pudo conectar con la IA. Intenta de nuevo.';
+  };
+
+  const ESTILOS = [
+    {k:'rapida', l:'⚡ Rápida', p:'que se prepare en 20 minutos o menos'},
+    {k:'proteina', l:'💪 Alta en proteína', p:'alta en proteína (25 g o más por porción)'},
+    {k:'economica', l:'💸 Económica', p:'económica, con ingredientes baratos de feria o supermercado'},
+    {k:'mealprep', l:'📦 Para la semana', p:'ideal para cocinar una vez y comer varios días (meal prep)'},
+    {k:'liviana', l:'🥗 Liviana', p:'liviana y baja en calorías'},
+  ];
+
+  const generarRecetas = async () => {
+    if (!isPro) { onPaywall(); return; }
+    setCargandoRec(true); setErrRec('');
+    try {
+      const est = ESTILOS.find(e=>e.k===estilo);
+      const prompt = `Crea 3 recetas chilenas caseras para ${momento.toLowerCase()} pensadas para esta persona${nombre?` (${nombre.split(' ')[0]})`:''}, que quiere ${objTexto}.
+Lo que más come estas semanas: ${top.slice(0,10).map(t=>`${nombreCorto(t.nombre)} (${t.dias} días)`).join(', ') || 'sin registros aún'}.
+Le gusta: ${gustos.gustos.join(', ') || 'comida chilena casera'}.
+${restricciones}
+${refri.trim() ? `Tiene en el refri/despensa: ${refri.trim().slice(0,200)}. Úsalo lo más posible.` : ''}
+Hoy le quedan ${quedan} kcal. Estilo pedido: ${est?.p}.
+Usa sus gustos y lo que ya come como base, pero propone algo distinto a lo de siempre. Ingredientes fáciles de encontrar en Chile (Lider, Jumbo, Santa Isabel, feria).
+Responde SOLO con este JSON:
+{"recetas":[{"nombre":"","emoji":"","tiempo":"X min","porciones":2,"porcion_g":350,"calorias":0,"prot":0,"carbs":0,"grasas":0,"por_que":"una frase: por qué calza con sus gustos","ingredientes":[{"item":"","cantidad":""}],"pasos":["",""]}]}
+Calorías y macros son POR PORCIÓN.`;
+      const r = await pedirIA(prompt, 'Eres chef y nutricionista chileno. Cocinas rico, simple y con productos reales de Chile. Tus macros son realistas y por porción.');
+      const items = (r.recetas||[]).slice(0,3).map((x,i)=>({...x, id:'r'+Date.now()+i}));
+      if (!items.length) throw new Error('No llegaron recetas. Intenta de nuevo.');
+      setRecetas(items); setAbierta(items[0].id);
+      track('cocina_recetas',{estilo, momento});
+    } catch(e) { setErrRec(msgError(e)); }
+    setCargandoRec(false);
+  };
+
+  const agregarALista = (items, origen) => {
+    const actual = mezclarLista(lista, items.map(t=>({txt:t})), origen);
+    setLista(actual.lista);
+    return actual.n;
+  };
+
+  const recetaALista = (r) => {
+    if (!isPro) { onPaywall(); return; }
+    const n = agregarALista((r.ingredientes||[]).map(i=>`${i.item}${i.cantidad?` (${i.cantidad})`:''}`), r.nombre);
+    setToast(n ? `🛒 ${n} ingredientes a tu lista` : 'Esos ingredientes ya estaban en tu lista');
+    haptic('add');
+  };
+  const registrarReceta = (r) => {
+    if (!isPro) { onPaywall(); return; }
+    onAddFood({ id:'receta_'+(r.nombre||'').toLowerCase().replace(/[^a-z0-9]+/g,'_'), nombre:r.nombre, marca:'Receta Calorú', cat:'Recetas',
+      porcion:r.porcion_g||300, cal:Math.round(r.calorias||0), prot:Math.round(r.prot||0), carbs:Math.round(r.carbs||0), grasas:Math.round(r.grasas||0),
+      fibra:0, azucar:0, sodio:0, emoji:r.emoji||'🍳', origen:'cocina' });
+    setToast(`✓ ${r.nombre} registrada en ${meal}`);
+  };
+  const toggleGuardar = (r) => {
+    if (!isPro) { onPaywall(); return; }
+    const esta = guardadas.find(g=>g.nombre===r.nombre);
+    setGuardadas(esta ? guardadas.filter(g=>g.nombre!==r.nombre) : [{...r, guardadaEl:todayKey()}, ...guardadas].slice(0,40));
+    setToast(esta ? 'Receta quitada de guardadas' : '⭐ Receta guardada');
+  };
+
+  const listaConIA = async () => {
+    if (!isPro) { onPaywall(); return; }
+    setCargandoLista(true); setErrLista('');
+    try {
+      const prompt = `Arma la lista de compras de la semana para una persona en Chile que quiere ${objTexto}.
+Lo que come de verdad (últimos 14 días, nombre y días que lo comió): ${top.filter(t=>t.cat!=='Recetas').map(t=>`${nombreCorto(t.nombre)} (${t.dias})`).join(', ') || 'sin registros aún'}.
+Le gusta: ${gustos.gustos.join(', ') || 'comida chilena casera'}.
+Recetas que guardó: ${guardadas.slice(0,5).map(g=>g.nombre).join(', ') || 'ninguna'}.
+${restricciones}
+Repón lo que come seguido, agrega 3 a 5 cosas que mejoren su dieta y que calcen con sus gustos, y cantidades para 7 días para 1 persona.
+Responde SOLO con JSON: {"items":[{"txt":"producto con cantidad","cat":"Verduras y frutas|Carnes, pescados y huevos|Lácteos|Panadería|Despensa|Bebidas|Otros"}],"presupuesto":"rango en CLP","tip":"un consejo corto para comprar"}`;
+      const r = await pedirIA(prompt, 'Eres nutricionista chileno. Haces listas de compras realistas con productos y marcas que se encuentran en Chile.');
+      const {lista:actual, n} = mezclarLista(lista, r.items||[], 'ia');
+      setLista(actual);
+      const info = {presupuesto:r.presupuesto||'', tip:r.tip||'', dia:todayKey()}; setListaInfo(info); LS.set('cocina_lista_info', info);
+      setToast(`🛒 ${n} productos agregados a tu lista`);
+      track('cocina_lista_ia',{n});
+    } catch(e) { setErrLista(msgError(e)); }
+    setCargandoLista(false);
+  };
+  const listaDeLoQueComo = () => {
+    if (!isPro) { onPaywall(); return; }
+    const n = agregarALista(top.filter(t=>t.cat!=='Recetas').slice(0,10).map(t=>nombreCorto(t.nombre)), 'consumo');
+    setToast(n ? `🛒 ${n} productos que comes seguido` : 'Ya tienes todo eso en la lista');
+  };
+  const compartirLista = async () => {
+    const porCat = {};
+    lista.filter(i=>!i.done).forEach(i=>{ (porCat[i.cat]=porCat[i.cat]||[]).push(i.txt); });
+    const txt = '🛒 Mi lista de compras — Calorú\n\n' + Object.entries(porCat).map(([c,items])=>`${(COCINA_CATS.find(x=>x.k===c)||{e:'🛒'}).e} ${c}\n${items.map(t=>'• '+t).join('\n')}`).join('\n\n') + '\n\ncaloru.cl';
+    try {
+      if (navigator.share) { await navigator.share({text:txt}); return; }
+      await navigator.clipboard.writeText(txt); setToast('📋 Lista copiada, pégala donde quieras');
+    } catch {}
+  };
+
+  const card = {background:C.surface, borderRadius:22, padding:16, marginBottom:14, border:`1px solid ${C.border}`};
+  const h2 = {fontSize:16, fontWeight:800, color:C.text, letterSpacing:'-.3px'};
+  const sub = {fontSize:12, color:C.textSec, lineHeight:1.45};
+  const chip = (on) => ({flexShrink:0, padding:'7px 12px', borderRadius:20, border:`1.5px solid ${on?'#D42020':C.border}`, background:on?'#D4202014':C.surfaceAlt, color:on?'#D42020':C.text, fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:F, whiteSpace:'nowrap'});
+  const btn = (primary) => ({padding:'11px 14px', borderRadius:14, border:primary?'none':`1px solid ${C.border}`, background:primary?'#D42020':C.surfaceAlt, color:primary?'white':C.text, fontSize:13, fontWeight:800, cursor:'pointer', fontFamily:F});
+  const lock = isPro ? null : <span aria-label="Solo Pro" style={{fontSize:10,fontWeight:800,background:'#FFD70030',color:dark?'#FFD700':'#8A6D00',borderRadius:8,padding:'3px 7px',marginLeft:6,verticalAlign:'middle'}}>🔒 PRO</span>;
+
+  const listaPorCat = COCINA_CATS.concat([{k:'Otros',e:'🛒'}]).map(c=>({...c, items:lista.filter(i=>i.cat===c.k)})).filter(c=>c.items.length);
+
+  return (
+    <div>
+      {/* Encabezado */}
+      <div style={{padding:'4px 4px 14px'}}>
+        <div style={{fontSize:26,fontWeight:900,color:C.text,letterSpacing:'-.8px'}}>🍳 Cocina</div>
+        <div style={sub}>Recetas con lo que te gusta y tu lista de compras, armadas con lo que comes de verdad.</div>
+      </div>
+
+      {/* Banner Novedad Pro (no Pro) */}
+      {!isPro && <CocinaPromo C={C} F={F} top={top} onPaywall={onPaywall} big/>}
+
+      {/* Tus gustos */}
+      <div style={card}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:4}}>
+          <div style={h2}>❤️ Tus gustos{lock}</div>
+        </div>
+        <div style={{...sub,marginBottom:12}}>{top.length ? 'Los sacamos de lo que más registras. Ajústalos y las recetas cambian.' : 'Registra unos días de comidas y aquí aparecerá lo que más comes.'}</div>
+        {top.length>0 && (<>
+          <div style={{fontSize:11,fontWeight:700,color:C.textMuted,textTransform:'uppercase',letterSpacing:.5,marginBottom:6}}>Lo que más comes</div>
+          <div style={{display:'flex',gap:6,overflowX:'auto',scrollbarWidth:'none',paddingBottom:4,marginBottom:10}}>
+            {top.slice(0,10).map(t=>(
+              <span key={t.nombre} style={{...chip(false),cursor:'default',fontWeight:600}}>{t.emoji} {nombreCorto(t.nombre)} <span style={{color:C.textMuted,fontWeight:500}}>· {t.dias}d</span></span>
+            ))}
+          </div>
+        </>)}
+        {isPro ? (<>
+          <div style={{display:'flex',gap:6,marginBottom:8}}>
+            <button className="tap" onClick={()=>setModoGusto('gustos')} style={chip(modoGusto==='gustos')}>👍 Me gusta ({gustos.gustos.length})</button>
+            <button className="tap" onClick={()=>setModoGusto('evitar')} style={chip(modoGusto==='evitar')}>🚫 Evitar ({gustos.evitar.length})</button>
+          </div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:10}}>
+            {gustos[modoGusto].map(g=>(
+              <button key={g} className="tap" aria-label={`Quitar ${g}`} onClick={()=>setGustos({...gustos,[modoGusto]:gustos[modoGusto].filter(x=>x!==g)})} style={{...chip(modoGusto==='gustos'),borderColor:modoGusto==='gustos'?'#34C759':'#FF9500',background:modoGusto==='gustos'?'#34C75914':'#FF950014',color:C.text}}>{g} ✕</button>
+            ))}
+            {!gustos[modoGusto].length && <span style={{...sub}}>Aún nada por aquí.</span>}
+          </div>
+          <form onSubmit={e=>{e.preventDefault(); const t=nuevoGusto.trim().slice(0,30); if(!t) return; if(!gustos[modoGusto].includes(t)) setGustos({...gustos,[modoGusto]:[...gustos[modoGusto],t].slice(0,20)}); setNuevoGusto('');}} style={{display:'flex',gap:8}}>
+            <input value={nuevoGusto} onChange={e=>setNuevoGusto(e.target.value)} placeholder={modoGusto==='gustos'?'Ej: pastel de choclo, merkén…':'Ej: cilantro, picante…'} aria-label={modoGusto==='gustos'?'Agregar algo que te gusta':'Agregar algo que quieres evitar'} style={{flex:1,minWidth:0,padding:'11px 12px',borderRadius:12,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:16,fontFamily:F}}/>
+            <button type="submit" className="tap" style={btn(true)}>Agregar</button>
+          </form>
+        </>) : (
+          <button className="tap" onClick={onPaywall} style={{...btn(false),width:'100%'}}>🔒 Editar mis gustos con Pro</button>
+        )}
+      </div>
+
+      {/* Recetas para ti */}
+      <div style={card}>
+        <div style={h2}>🍲 Recetas para ti{lock}</div>
+        <div style={{...sub,marginBottom:12}}>Hechas con tus gustos{quedan?` y las ${quedan.toLocaleString('es-CL')} kcal que te quedan hoy`:''}.</div>
+        <div style={{display:'flex',gap:6,overflowX:'auto',scrollbarWidth:'none',paddingBottom:4,marginBottom:8}}>
+          {['Desayuno','Almuerzo','Once','Cena','Snack'].map(m=>(
+            <button key={m} className="tap" onClick={()=>setMomento(m)} style={chip(momento===m)}>{m}</button>
+          ))}
+        </div>
+        <div style={{display:'flex',gap:6,overflowX:'auto',scrollbarWidth:'none',paddingBottom:4,marginBottom:10}}>
+          {ESTILOS.map(e=>(
+            <button key={e.k} className="tap" onClick={()=>setEstilo(e.k)} style={chip(estilo===e.k)}>{e.l}</button>
+          ))}
+        </div>
+        {isPro && <input value={refri} onChange={e=>setRefri(e.target.value)} placeholder="¿Qué tienes en el refri? (opcional)" aria-label="Ingredientes que tienes en casa" style={{width:'100%',boxSizing:'border-box',padding:'11px 12px',borderRadius:12,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:16,fontFamily:F,marginBottom:10}}/>}
+        <button className="tap" onClick={generarRecetas} disabled={cargandoRec} style={{...btn(true),width:'100%',padding:'14px',fontSize:14,opacity:cargandoRec?.7:1}}>
+          {cargandoRec ? '👨‍🍳 Cocinando ideas…' : !isPro ? '🔒 Ver mis recetas con Pro' : recetas.length ? '🔄 Otras 3 recetas' : '✨ Crear 3 recetas para mí'}
+        </button>
+        {errRec && <div role="alert" style={{marginTop:10,fontSize:12,color:'#D42020',lineHeight:1.4}}>{errRec}</div>}
+
+        {recetas.map(r=>{
+          const open = abierta===r.id; const guardada = guardadas.some(g=>g.nombre===r.nombre);
+          return (
+            <div key={r.id} style={{marginTop:12,borderRadius:18,border:`1px solid ${C.border}`,background:C.surfaceAlt,overflow:'hidden'}}>
+              <button className="tap" onClick={()=>setAbierta(open?null:r.id)} aria-expanded={open} style={{width:'100%',display:'flex',gap:12,alignItems:'center',padding:'12px 14px',border:'none',background:'none',cursor:'pointer',textAlign:'left',fontFamily:F}}>
+                <span style={{fontSize:30,flexShrink:0}}>{r.emoji||'🍳'}</span>
+                <span style={{flex:1,minWidth:0}}>
+                  <span style={{display:'block',fontSize:14,fontWeight:800,color:C.text,lineHeight:1.25}}>{r.nombre}</span>
+                  <span style={{display:'block',fontSize:11,color:C.textSec,marginTop:2}}>⏱ {r.tiempo} · {Math.round(r.calorias||0)} kcal · {Math.round(r.prot||0)}g prot</span>
+                </span>
+                <span style={{color:C.textMuted,fontSize:14,transform:open?'rotate(180deg)':'none',transition:'transform .2s'}}>▾</span>
+              </button>
+              {open && (
+                <div style={{padding:'0 14px 14px'}}>
+                  {r.por_que && <div style={{fontSize:12,color:C.text,background:'#34C75914',borderRadius:10,padding:'8px 10px',marginBottom:10,lineHeight:1.4}}>💡 {r.por_que}</div>}
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6,marginBottom:12}}>
+                    {[['kcal',r.calorias,'#D42020'],['Prot',r.prot,'#FF6B35'],['Carbs',r.carbs,'#FFB800'],['Grasas',r.grasas,'#AF52DE']].map(([l,v,c])=>(
+                      <div key={l} style={{background:C.surface,borderRadius:12,padding:'8px 4px',textAlign:'center'}}>
+                        <div style={{fontSize:15,fontWeight:900,color:c}}>{Math.round(v||0)}{l==='kcal'?'':'g'}</div>
+                        <div style={{fontSize:10,color:C.textSec}}>{l}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{fontSize:12,fontWeight:800,color:C.text,marginBottom:6}}>Ingredientes · {r.porciones||1} {Number(r.porciones)===1?'porción':'porciones'}</div>
+                  <ul style={{margin:'0 0 12px',paddingLeft:18,fontSize:12.5,color:C.text,lineHeight:1.6}}>
+                    {(r.ingredientes||[]).map((i,k)=><li key={k}>{i.item}{i.cantidad?<span style={{color:C.textSec}}> — {i.cantidad}</span>:null}</li>)}
+                  </ul>
+                  <div style={{fontSize:12,fontWeight:800,color:C.text,marginBottom:6}}>Preparación</div>
+                  <ol style={{margin:'0 0 14px',paddingLeft:18,fontSize:12.5,color:C.text,lineHeight:1.6}}>
+                    {(r.pasos||[]).map((p,k)=><li key={k} style={{marginBottom:4}}>{p}</li>)}
+                  </ol>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6}}>
+                    <button className="tap" onClick={()=>recetaALista(r)} style={{...btn(true),padding:'10px 6px',fontSize:12}}>🛒 A la lista</button>
+                    <button className="tap" onClick={()=>registrarReceta(r)} style={{...btn(false),padding:'10px 6px',fontSize:12}}>✓ Registrar</button>
+                    <button className="tap" onClick={()=>toggleGuardar(r)} aria-pressed={guardada} style={{...btn(false),padding:'10px 6px',fontSize:12}}>{guardada?'⭐ Guardada':'☆ Guardar'}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {isPro && guardadas.length>0 && (
+          <div style={{marginTop:14}}>
+            <div style={{fontSize:11,fontWeight:700,color:C.textMuted,textTransform:'uppercase',letterSpacing:.5,marginBottom:6}}>⭐ Tus recetas guardadas</div>
+            <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none',paddingBottom:4}}>
+              {guardadas.map(g=>(
+                <button key={g.nombre} className="tap" onClick={()=>{ const ya=recetas.find(r=>r.nombre===g.nombre); if(ya){setAbierta(ya.id);return;} const r={...g,id:'g'+Date.now()}; setRecetas([r,...recetas].slice(0,6)); setAbierta(r.id); }} style={{flexShrink:0,width:132,textAlign:'left',padding:10,borderRadius:14,border:`1px solid ${C.border}`,background:C.surfaceAlt,cursor:'pointer',fontFamily:F}}>
+                  <div style={{fontSize:22}}>{g.emoji||'🍳'}</div>
+                  <div style={{fontSize:12,fontWeight:700,color:C.text,lineHeight:1.25,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{g.nombre}</div>
+                  <div style={{fontSize:10.5,color:C.textSec,marginTop:2}}>{Math.round(g.calorias||0)} kcal</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Lista de compras */}
+      <div style={card}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:4}}>
+          <div style={h2}>🛒 Lista de compras{lock}</div>
+          {isPro && lista.length>0 && <span style={{fontSize:12,fontWeight:700,color:C.textSec,flexShrink:0}}>{pendientes} por comprar</span>}
+        </div>
+        <div style={{...sub,marginBottom:12}}>Se arma con lo que comes, tus gustos y tus recetas guardadas. Se guarda en tu celular.</div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:12}}>
+          <button className="tap" onClick={listaConIA} disabled={cargandoLista} style={{...btn(true),opacity:cargandoLista?.7:1}}>{cargandoLista?'Armando…':isPro?'✨ Armar mi semana':'🔒 Armar mi semana'}</button>
+          <button className="tap" onClick={listaDeLoQueComo} style={btn(false)}>{isPro?'🔁 Lo que más como':'🔒 Lo que más como'}</button>
+        </div>
+        {errLista && <div role="alert" style={{marginBottom:10,fontSize:12,color:'#D42020',lineHeight:1.4}}>{errLista}</div>}
+        {isPro && (<>
+          <form onSubmit={e=>{e.preventDefault(); const n=agregarALista([nuevoItem.slice(0,60)],'manual'); if(n) haptic('add'); setNuevoItem('');}} style={{display:'flex',gap:8,marginBottom:12}}>
+            <input value={nuevoItem} onChange={e=>setNuevoItem(e.target.value)} placeholder="Agregar producto…" aria-label="Agregar producto a la lista" style={{flex:1,minWidth:0,padding:'11px 12px',borderRadius:12,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:16,fontFamily:F}}/>
+            <button type="submit" className="tap" aria-label="Agregar" style={{...btn(false),padding:'11px 16px'}}>＋</button>
+          </form>
+          {listaPorCat.length===0 && <div style={{textAlign:'center',padding:'14px 8px',...sub}}>Tu lista está vacía. Toca <b>Armar mi semana</b> o manda los ingredientes de una receta.</div>}
+          {listaPorCat.map(c=>(
+            <div key={c.k} style={{marginBottom:10}}>
+              <div style={{fontSize:11,fontWeight:800,color:C.textSec,textTransform:'uppercase',letterSpacing:.5,marginBottom:4}}>{c.e} {c.k}</div>
+              {c.items.map(i=>(
+                <div key={i.id} style={{display:'flex',alignItems:'center',gap:10,padding:'9px 2px',borderBottom:`1px solid ${C.border}`}}>
+                  <button className="tap" role="checkbox" aria-checked={i.done} aria-label={i.txt} onClick={()=>{ setLista(lista.map(x=>x.id===i.id?{...x,done:!x.done}:x)); haptic('light'); }} style={{width:24,height:24,borderRadius:8,flexShrink:0,border:`2px solid ${i.done?'#34C759':C.border}`,background:i.done?'#34C759':'transparent',color:'white',fontSize:14,fontWeight:900,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',padding:0}}>{i.done?'✓':''}</button>
+                  <span style={{flex:1,minWidth:0,fontSize:13.5,color:i.done?C.textMuted:C.text,textDecoration:i.done?'line-through':'none',overflowWrap:'anywhere'}}>{i.txt}</span>
+                  <button className="tap" aria-label={`Quitar ${i.txt}`} onClick={()=>setLista(lista.filter(x=>x.id!==i.id))} style={{border:'none',background:'none',color:C.textMuted,fontSize:16,cursor:'pointer',padding:'4px 6px',flexShrink:0}}>✕</button>
+                </div>
+              ))}
+            </div>
+          ))}
+          {listaInfo && (listaInfo.presupuesto||listaInfo.tip) && lista.length>0 && (
+            <div style={{fontSize:12,color:C.text,background:C.surfaceAlt,borderRadius:12,padding:'10px 12px',lineHeight:1.45,marginBottom:10}}>
+              {listaInfo.presupuesto && <div>💰 Presupuesto estimado: <b>{listaInfo.presupuesto}</b></div>}
+              {listaInfo.tip && <div style={{marginTop:listaInfo.presupuesto?4:0}}>💡 {listaInfo.tip}</div>}
+            </div>
+          )}
+          {lista.length>0 && (
+            <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+              <button className="tap" onClick={compartirLista} style={btn(false)}>📤 Compartir</button>
+              <button className="tap" onClick={()=>{ const n=lista.filter(i=>i.done).length; if(!n){setToast('Marca lo que ya compraste y lo limpias aquí');return;} setLista(lista.filter(i=>!i.done)); setToast(`🧹 ${n} comprados quitados`); }} style={btn(false)}>🧹 Quitar comprados</button>
+            </div>
+          )}
+        </>)}
+      </div>
+
+      {/* Más para cocinar */}
+      <div style={{fontSize:11,fontWeight:600,color:C.textSec,textTransform:'uppercase',letterSpacing:.5,padding:'0 4px',marginBottom:8}}>Más para planificar</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginBottom:14}}>
+        {[
+          {icon:'📅',l:'Plan semanal',s:'Menú 7 días',fn:()=>isPro?onOpenPlan():onPaywall(),pro:true},
+          {icon:'🍂',l:'Temporada',s:'Recetas baratas',fn:()=>isPro?onOpenTemporada():onPaywall(),pro:true},
+          {icon:'🧺',l:'Modo Feria',s:'Gratis',fn:onOpenFeria,pro:false},
+        ].map(x=>(
+          <button key={x.l} className="tap" onClick={x.fn} style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:18,padding:'12px 6px',cursor:'pointer',fontFamily:F,display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>
+            <span style={{fontSize:24}}>{x.icon}</span>
+            <span style={{fontSize:12,fontWeight:800,color:C.text}}>{x.l}</span>
+            <span style={{fontSize:10,color:C.textSec}}>{x.pro&&!isPro?'🔒 Pro':x.s}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Banner grande "Novedad Pro" de Cocina — se usa en Inicio y en la pestaña Cocina */
+function CocinaPromo({C, F, top=[], onPaywall, onOpen, big=false}) {
+  const gustos = top.slice(0,3).map(t=>nombreCorto(t.nombre).toLowerCase());
+  return (
+    <div style={{position:'relative',overflow:'hidden',borderRadius:24,marginBottom:14,padding:big?'20px 18px 18px':'18px 16px 16px',background:'linear-gradient(140deg,#1a0606 0%,#5c0f0f 45%,#D42020 100%)',color:'white',boxShadow:'0 10px 30px rgba(212,32,32,.28)'}}>
+      <div aria-hidden="true" style={{position:'absolute',right:-18,top:-14,fontSize:big?120:96,opacity:.16,transform:'rotate(-12deg)'}}>🍳</div>
+      <div style={{display:'inline-flex',alignItems:'center',gap:6,background:'#FFD700',color:'#1a0606',borderRadius:20,padding:'4px 10px',fontSize:10.5,fontWeight:900,letterSpacing:.6,marginBottom:10}}>✨ NOVEDAD PRO</div>
+      <div style={{fontSize:big?23:20,fontWeight:900,letterSpacing:'-.6px',lineHeight:1.12,marginBottom:6,maxWidth:300}}>Tu cocina personal: recetas a tu gusto y tu lista del súper</div>
+      <div style={{fontSize:12.5,color:'rgba(255,255,255,.82)',lineHeight:1.45,marginBottom:12,maxWidth:320}}>
+        {gustos.length ? <>Ya sabemos que te gusta {gustos.join(', ')}. Calorú te propone recetas con eso y arma tu lista de compras de la semana.</> : <>Calorú aprende lo que comes y te propone recetas con lo que te gusta, más tu lista de compras de la semana.</>}
+      </div>
+      <div style={{display:'grid',gap:6,marginBottom:14}}>
+        {['🍲 3 recetas para ti cuando quieras, con tus kcal del día','🛒 Lista de compras automática con lo que comes','🧊 "¿Qué tengo en el refri?" → receta al tiro'].map(t=>(
+          <div key={t} style={{fontSize:12.5,fontWeight:600,color:'white'}}>{t}</div>
+        ))}
+      </div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <button className="tap" onClick={onPaywall} style={{background:'white',color:'#D42020',border:'none',borderRadius:14,padding:'12px 18px',fontSize:14,fontWeight:900,cursor:'pointer',fontFamily:F,boxShadow:'0 6px 18px rgba(0,0,0,.25)'}}>Desbloquear con Pro →</button>
+        {onOpen && <button className="tap" onClick={onOpen} style={{background:'rgba(255,255,255,.14)',color:'white',border:'1px solid rgba(255,255,255,.3)',borderRadius:14,padding:'12px 14px',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F}}>Ver Cocina</button>}
+      </div>
     </div>
   );
 }
@@ -11323,7 +11751,8 @@ function AppCore({onRequestAuth}) {
   });
   const [tab,setTab]           = useState(0);
   const [prevTab,setPrevTab]   = useState(0);
-  const tabAnim = tab===prevTab?'anim':tab>prevTab?'anim-right':'anim-left';
+  const TAB_POS = {0:0,1:1,2:2,5:3,3:4,4:5};
+  const tabAnim = tab===prevTab?'anim':TAB_POS[tab]>TAB_POS[prevTab]?'anim-right':'anim-left';
   const mainRef = useRef(null);
   const goTab = (i) => {
     if(i===tab){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch{} }
@@ -11337,6 +11766,7 @@ function AppCore({onRequestAuth}) {
   const [agua,setAgua]         = useState(()=>LS.get('agua_'+todayKey(),0));
   const [waterGoal,setWaterGoal] = useState(()=>LS.get('waterGoal',8));
   const [meal,setMeal]         = useState(()=>mealPorHora()); // la comida según la hora, no siempre Desayuno
+  const consumoTop = useConsumoReciente(log); // lo que más come (14 días) — Cocina y su banner
   const [q,setQ]               = useState('');
   const [cat,setCat]           = useState('Todas');
   const [recent,setRecent]     = useState(()=>LS.get('recentFoods',[]));
@@ -11603,6 +12033,9 @@ function AppCore({onRequestAuth}) {
       @keyframes ringPulse{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.3)}}
 @keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+      :root{--vh:1vh} @supports (height:1dvh){:root{--vh:1dvh}}
+      body:has([data-sheet]){overflow:hidden}
+      [data-sheet]{overscroll-behavior:contain}
       @keyframes slideUp{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
       @keyframes slideInRight{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
       @keyframes slideInLeft{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:translateX(0)}}
@@ -12878,7 +13311,7 @@ function AppCore({onRequestAuth}) {
         onClose={()=>{setShowFirstLog(false);track('first_log_sheet',{accion:log.length?'listo':'despues'});}}/>}
       {showReminderAsk&&(
         <div onClick={()=>setShowReminderAsk(false)} style={{position:'fixed',inset:0,zIndex:10003,background:'rgba(0,0,0,0.55)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
-          <div onClick={e=>e.stopPropagation()} style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'26px 22px calc(22px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,textAlign:'center',fontFamily:F,animation:'fadeUp .3s ease'}}>
+          <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'26px 22px calc(22px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,textAlign:'center',fontFamily:F,animation:'fadeUp .3s ease'}}>
             <div style={{fontSize:44,marginBottom:8}}>🔔</div>
             <div style={{fontSize:19,fontWeight:800,color:C.text,letterSpacing:'-.3px',marginBottom:6}}>¿Te aviso para no perder tu registro?</div>
             <div style={{fontSize:13,color:C.textSec,lineHeight:1.55,marginBottom:20}}>
@@ -12907,11 +13340,11 @@ function AppCore({onRequestAuth}) {
       {showAvatarPicker&&(
         <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
           <div onClick={()=>setShowAvatarPicker(false)} style={{position:'absolute',inset:0,background:'rgba(0,0,0,0.5)',backdropFilter:'blur(3px)'}}/>
-          <div style={{
+          <div data-sheet="prev" style={{
             position:'relative',background:C.bg,
             borderRadius:'24px 24px 0 0',
             padding:'0 0 calc(24px + env(safe-area-inset-bottom, 0px))',
-            maxHeight:'85vh',overflowY:'auto',
+            maxHeight:'calc(var(--vh, 1vh) * 85)',overflowY:'auto',
             animation:'fadeUp .28s cubic-bezier(.34,1.56,.64,1)',
           }}>
             {/* Handle */}
@@ -13219,7 +13652,7 @@ function AppCore({onRequestAuth}) {
             ];
             const b = banners[bannerIdx];
             return(
-              <div style={{background:b.bg,borderRadius:20,padding:'14px 16px',marginBottom:12,position:'relative',overflow:'hidden'}}>
+              <div onTouchStart={e=>{const p=e.touches[0];e.currentTarget.dataset.x0=p.clientX;e.currentTarget.dataset.y0=p.clientY;}} onTouchEnd={e=>{const el=e.currentTarget;const p=e.changedTouches[0];const dx=p.clientX-(+el.dataset.x0||p.clientX),dy=p.clientY-(+el.dataset.y0||p.clientY);if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5){const n=banners.length;setBannerIdx((bannerIdx+(dx<0?1:-1)+n)%n);}}} style={{background:b.bg,borderRadius:20,padding:'14px 16px',marginBottom:12,position:'relative',overflow:'hidden',touchAction:'pan-y'}}>
                 <div style={{fontSize:9,color:'rgba(255,255,255,0.7)',fontWeight:700,letterSpacing:1.2,marginBottom:4,textTransform:'uppercase'}}>{b.tag}</div>
                 <div style={{fontSize:15,fontWeight:800,color:'white',lineHeight:1.2,marginBottom:4}}>{b.titulo}</div>
                 <div style={{fontSize:11,color:'rgba(255,255,255,0.75)',marginBottom:10,lineHeight:1.4}}>{b.sub}</div>
@@ -13229,12 +13662,26 @@ function AppCore({onRequestAuth}) {
                   </button>
                   <div style={{display:'flex',gap:4}}>
                     {banners.map((_,i)=>(
-                      <div key={i} onClick={()=>setBannerIdx(i)} style={{width:i===bannerIdx?16:5,height:5,borderRadius:3,background:i===bannerIdx?'white':'rgba(255,255,255,0.4)',transition:'all .3s',cursor:'pointer'}}/>
+                      <button key={i} aria-label={'Banner '+(i+1)+' de '+banners.length} aria-current={i===bannerIdx} onClick={()=>setBannerIdx(i)} style={{border:'none',background:'none',padding:'10px 6px',margin:'-10px -2px',cursor:'pointer',display:'flex',alignItems:'center'}}><span style={{display:'block',width:i===bannerIdx?16:6,height:6,borderRadius:3,background:i===bannerIdx?'white':'rgba(255,255,255,0.45)',transition:'all .3s'}}/></button>
                     ))}
                   </div>
                 </div>
               </div>
             );
+          })()}
+
+          {/* Cocina: banner Novedad Pro (no Pro) / resumen (Pro) */}
+          {!isPro ? (<CocinaPromo C={C} F={F} top={consumoTop} onPaywall={()=>{track('cocina_paywall',{desde:'inicio'});setShowPaywall(true);}} onOpen={()=>goTab(5)}/>) : (()=>{
+            const pend=(LS.get('cocina_lista',[])||[]).filter(i=>!i.done).length;
+            return (<button className="tap" onClick={()=>goTab(5)} style={{width:'100%',textAlign:'left',display:'flex',alignItems:'center',gap:12,background:'linear-gradient(140deg,#1a0606,#7a1414 55%,#D42020)',border:'none',borderRadius:22,padding:'16px',marginBottom:12,cursor:'pointer',fontFamily:F,color:'white'}}>
+              <span style={{fontSize:34,flexShrink:0}}>🍳</span>
+              <span style={{flex:1,minWidth:0}}>
+                <span style={{display:'block',fontSize:10,fontWeight:800,letterSpacing:1,color:'#FFD700'}}>TU COCINA</span>
+                <span style={{display:'block',fontSize:15.5,fontWeight:800,lineHeight:1.2}}>{consumoTop.length?`Recetas con ${nombreCorto(consumoTop[0].nombre).toLowerCase()} y lo que te gusta`:'Recetas a tu gusto y tu lista del súper'}</span>
+                <span style={{display:'block',fontSize:11.5,color:'rgba(255,255,255,.8)',marginTop:2}}>{pend?`🛒 ${pend} cosas por comprar`:'🛒 Arma tu lista de la semana'}</span>
+              </span>
+              <span style={{background:'white',color:'#D42020',borderRadius:11,padding:'8px 12px',fontSize:12,fontWeight:800,flexShrink:0}}>Abrir →</span>
+            </button>);
           })()}
 
           {/* Card plan del nutricionista */}
@@ -15018,6 +15465,12 @@ function AppCore({onRequestAuth}) {
         {/* ══════════════════════════════════
             TAB 4 — ESTADÍSTICAS
         ══════════════════════════════════ */}
+        {tab===5&&<div className={tabAnim}>
+          <CocinaTab C={C} F={F} dark={dark} isPro={isPro} nombre={nombre} obj={obj} metas={metas} tot={tot} meal={meal} log={log} favorites={favorites} iaMemoria={iaMemoria} userAllergens={userAllergens} veganMode={veganMode}
+            onPaywall={()=>{track('cocina_paywall',{desde:'cocina'});setShowPaywall(true);}} onAddFood={addFood} setToast={setToast}
+            onOpenPlan={()=>setShowPlanSemanal(true)} onOpenTemporada={()=>setShowRecetasTemporada(true)} onOpenFeria={()=>setShowModFeria(true)}/>
+        </div>}
+
         {tab===3&&<div className={tabAnim}>
           {/* Estado vacío */}
           {weekData.filter(d=>d.cal>0).length===0?(
@@ -15094,7 +15547,7 @@ function AppCore({onRequestAuth}) {
                 {icon:'📊',l:'Semana',       fn:()=>setShowWeekly(true),          col:'#34C759'},
                 {icon:'📤',l:'Compartir',    fn:()=>setShowShare(true),           col:'#AF52DE'},
                 {icon:'🔔',l:'Recordatorios',fn:()=>setShowRecordatorios(true),   col:'#FF9500'},
-                {icon:'🌡️',l:'¿Qué como?',  fn:()=>setShowQueComer(true),        col:'#007AFF'},
+                {icon:'🌡️',l:'¿Qué como?',  fn:()=>{ if(!supabaseUser){ setToast('🍽️ Crea tu cuenta gratis para que la IA te sugiera qué comer'); onRequestAuth&&onRequestAuth('register'); return; } setShowQueComer(true); }, col:'#007AFF'},
                 {icon:'🏅',l:'Desafíos',     fn:()=>setShowDesafiosComunidad(true),col:'#FFD700'},
               ].map(({icon,l,fn,col})=>(
                 <button key={l} className="tap" onClick={fn} style={{background:C.surfaceAlt,border:`1px solid ${C.border}`,borderRadius:14,padding:'10px 6px',display:'flex',flexDirection:'column',alignItems:'center',gap:5,cursor:'pointer',fontFamily:F}}>
@@ -15125,7 +15578,7 @@ function AppCore({onRequestAuth}) {
           {/* Modal Herramientas Pro */}
           {showHerramientasPro&&(
             <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:50,display:'flex',alignItems:'flex-end'}} onClick={()=>setShowHerramientasPro(false)}>
-              <div style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,margin:'0 auto',height:'72vh',display:'flex',flexDirection:'column',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
+              <div data-sheet="parent" style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'16px 16px calc(28px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,margin:'0 auto',height:'calc(var(--vh, 1vh) * 72)',display:'flex',flexDirection:'column',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12,flexShrink:0}}>
                   <div style={{fontSize:16,fontWeight:800,color:C.text}}>⚙️ Herramientas Pro</div>
                   <button onClick={()=>setShowHerramientasPro(false)} style={{background:'none',border:'none',fontSize:22,color:C.textMuted,cursor:'pointer',padding:4,fontFamily:F}}>✕</button>
@@ -15133,8 +15586,8 @@ function AppCore({onRequestAuth}) {
                 <div style={{overflowY:'auto',flex:1}}>
                 <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                   {[
-                    {icon:'🇨🇱',l:'Recetas IA',      sub:'Cocina chilena',       fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowRecetasIA(true);},       col:'#D42020'},
-                    {icon:'🛒',l:'Lista Compras',    sub:'Inteligente IA',       fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowListaComprasIA(true);},   col:'#34C759'},
+                    {icon:'🇨🇱',l:'Recetas IA',      sub:'Cocina chilena',       fn:()=>{setShowHerramientasPro(false);goTab(5);},       col:'#D42020'},
+                    {icon:'🛒',l:'Lista Compras',    sub:'Inteligente IA',       fn:()=>{setShowHerramientasPro(false);goTab(5);},   col:'#34C759'},
                     {icon:'📅',l:'Plan Semanal',     sub:'Menú 7 días IA',       fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPlanSemanal(true);},      col:'#5856D6'},
                     {icon:'📉',l:'Predicción Peso',  sub:'Ver mi progreso',      fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPredicionPeso(true);},    col:'#D42020'},
                     {icon:'🧬',l:'Plan Adaptativo',  sub:'Ajuste semanal IA',    fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPlanAdaptativo(true);},   col:'#5856D6'},
@@ -15255,7 +15708,7 @@ function AppCore({onRequestAuth}) {
       {/* ══ MOOD MODAL ══ */}
       {showMoodModal&&moodDraft&&(
         <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.55)',zIndex:60,display:'flex',alignItems:'flex-end'}} onClick={()=>setShowMoodModal(false)}>
-          <div style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'20px 20px calc(24px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,margin:'0 auto',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
+          <div data-sheet="parent" style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'20px 20px calc(24px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,margin:'0 auto',boxSizing:'border-box'}} onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
               <div style={{fontSize:17,fontWeight:800,color:C.text}}>{moodDraft.e} {moodDraft.l}</div>
               <button onClick={()=>setShowMoodModal(false)} style={{background:'none',border:'none',fontSize:22,color:C.textMuted,cursor:'pointer',padding:4,fontFamily:F}}>✕</button>
@@ -15324,7 +15777,7 @@ function AppCore({onRequestAuth}) {
 
       {/* ══ BOTTOM NAV ══ */}
       <nav aria-label="Navegación principal" style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:560,margin:'0 auto',zIndex:30,background:C.navBg,backdropFilter:'blur(16px)',borderTop:`1px solid ${C.border}`,padding:'8px 8px max(18px, env(safe-area-inset-bottom, 0px))',display:'flex',transition:'background .3s'}}>
-        {[{icon:'🏠',lbl:'Inicio'},{icon:'➕',lbl:'Agregar'},{icon:'📋',lbl:'Mi Día'},{icon:'📊',lbl:'Stats'},{icon:'👤',lbl:'Perfil'}].map(({icon,lbl},i)=>(
+        {[{icon:'🏠',lbl:'Inicio',i:0},{icon:'➕',lbl:'Agregar',i:1},{icon:'📋',lbl:'Mi Día',i:2},{icon:'🍳',lbl:'Cocina',i:5,nuevo:!isPro},{icon:'📊',lbl:'Stats',i:3},{icon:'👤',lbl:'Perfil',i:4}].map(({icon,lbl,i,nuevo})=>(
           <button key={i} className="nav-btn tap" aria-label={lbl} aria-current={tab===i?'page':undefined} onClick={()=>goTab(i)} style={{
             flex:1,border:'none',background:'none',cursor:'pointer',fontFamily:F,
             display:'flex',flexDirection:'column',alignItems:'center',gap:3,padding:'5px 0',
@@ -15336,7 +15789,8 @@ function AppCore({onRequestAuth}) {
               fontSize:20,
               transform:tab===i?'scale(1.15)':'scale(1)',
               transition:'all .28s cubic-bezier(.34,1.56,.64,1)',
-            }}>{icon}</div>
+            position:'relative',maxWidth:'100%',
+            }}>{icon}{nuevo&&tab!==i&&<span aria-hidden="true" style={{position:'absolute',top:-3,right:-2,background:'#D42020',color:'white',fontSize:7.5,fontWeight:900,borderRadius:6,padding:'1px 4px',letterSpacing:.3,border:'1.5px solid white'}}>NUEVO</span>}</div>
             <div style={{
               fontSize:10,
               fontWeight:tab===i?700:400,
@@ -15352,7 +15806,74 @@ function AppCore({onRequestAuth}) {
   );
 }
 
+// Deslizar hacia abajo para cerrar cualquier ficha flotante marcada con data-sheet.
+// data-sheet="parent": el fondo que cierra es el padre; "prev": el hermano anterior.
+// Solo arrastra si el contenido de la ficha ya está arriba del todo, así no pelea con el scroll.
+function useSheetSwipe(){
+  useEffect(()=>{
+    let s=null;
+    const scrolledInside=(el,sheet)=>{
+      for(let n=el;n;n=n.parentElement){
+        if(n.scrollTop>0 && n.scrollHeight>n.clientHeight+1){ const oy=getComputedStyle(n).overflowY; if(oy==='auto'||oy==='scroll') return true; }
+        if(n===sheet) break;
+      }
+      return false;
+    };
+    const onStart=e=>{
+      if(e.touches.length!==1){ s=null; return; }
+      const t=e.target; const sheet=t&&t.closest&&t.closest('[data-sheet]');
+      if(!sheet || t.closest('input,textarea,select,[contenteditable="true"]')) return;
+      const p=e.touches[0];
+      s={sheet,x0:p.clientX,y0:p.clientY,t0:Date.now(),dy:0,active:false};
+    };
+    const onMove=e=>{
+      if(!s) return;
+      const p=e.touches[0]; const dx=p.clientX-s.x0, dy=p.clientY-s.y0;
+      if(!s.active){
+        if(Math.abs(dx)>8 && Math.abs(dx)>Math.abs(dy)){ s=null; return; }
+        if(dy<-6){ s=null; return; }
+        if(dy<8) return;
+        if(scrolledInside(e.target,s.sheet)){ s=null; return; }
+        s.active=true; s.y0=p.clientY; s.t0=Date.now();
+        s.sheet.style.animation='none'; s.sheet.style.transition='none';
+      }
+      s.dy=Math.max(0,p.clientY-s.y0);
+      s.sheet.style.transform=`translateY(${s.dy}px)`;
+      if(e.cancelable) e.preventDefault();
+    };
+    const onEnd=()=>{
+      if(!s) return; const {sheet,dy,t0,active}=s; s=null;
+      if(!active) return;
+      const v=dy/Math.max(1,Date.now()-t0);
+      const close = dy>Math.min(140,sheet.offsetHeight*0.3) || (v>0.5 && dy>40);
+      sheet.style.transition='transform .22s ease-out';
+      if(close){
+        sheet.style.transform='translateY(110%)';
+        setTimeout(()=>{
+          const bd = sheet.dataset.sheet==='prev' ? sheet.previousElementSibling : sheet.parentElement;
+          if(bd && document.body.contains(sheet)) bd.click();
+          // Si la ficha no se cerró (fondo sin acción), la devolvemos a su lugar
+          setTimeout(()=>{ if(document.body.contains(sheet)){ sheet.style.transform=''; } },120);
+        },200);
+      } else {
+        sheet.style.transform='';
+      }
+    };
+    document.addEventListener('touchstart',onStart,{passive:true});
+    document.addEventListener('touchmove',onMove,{passive:false});
+    document.addEventListener('touchend',onEnd);
+    document.addEventListener('touchcancel',onEnd);
+    return ()=>{
+      document.removeEventListener('touchstart',onStart);
+      document.removeEventListener('touchmove',onMove);
+      document.removeEventListener('touchend',onEnd);
+      document.removeEventListener('touchcancel',onEnd);
+    };
+  },[]);
+}
+
 export default function App() {
+  useSheetSwipe();
   const [authReady, setAuthReady] = useState(false);
   const [showAuth, setShowAuth]   = useState(false);
   const [authMode, setAuthMode]   = useState('login');

@@ -24,6 +24,11 @@
 
 | 10b | Campos numéricos (gramos, cantidad, metas, minutos de ejercicio, alimento propio, porción de foto IA) | **No se podía dejar el campo vacío para escribir desde cero**: al borrar se reponía un 1 o un 0 al tiro. En Mi Día, borrar la **Cantidad eliminaba el alimento**. | Nuevo componente `NumInput`: deja el campo vacío mientras escribes, solo guarda números válidos, al salir del campo vuelve al último valor si quedó vacío, acepta coma decimal y Enter, y abre el teclado numérico. |
 | 10c | Panel nutricionista → plan | Los campos de macros **perdían el foco con cada dígito** (el componente se re-creaba en cada render) y no se podían dejar sin meta. | Se llaman como función y el campo vacío queda "sin meta". |
+| 10d | Fichas flotantes (detalle de alimento, ejercicio, alimento propio, avatar, etc.) | Tenían la barrita de arrastre pero **no se podían deslizar hacia abajo para cerrar**; en iPhone el gesto no hacía nada (reportado en video). | Gesto global deslizar-para-cerrar en las 20 fichas (`data-sheet` + `useSheetSwipe`): sigue al dedo, cierra si se arrastra >30% o rápido, vuelve si no; no interfiere con el scroll interno ni con inputs. |
+| 10e | Banner rotativo del Inicio | Tenía puntitos de carrusel pero **no se podía deslizar** y los puntos medían 5px (imposibles de tocar). | Deslizar izquierda/derecha cambia de banner; los puntos son botones de ~22×26px con aria-label. |
+| 10f | Altura de las fichas en iPhone | Las fichas usaban `maxHeight:90vh`; en Safari/Instagram `vh` es más alto que la pantalla visible, así que el borde superior de una ficha larga podía quedar escondido arriba. | Las 17 alturas en `vh` usan `--vh` (= `1dvh` donde existe, `1vh` si no). |
+| 10g | Fondo detrás de las fichas | Al arrastrar sobre una ficha se movía la página de atrás. | `body:has([data-sheet]){overflow:hidden}` + `overscroll-behavior:contain`; la posición se mantiene al cerrar. |
+| 10h | Stats → ¿Qué como? (sin cuenta) | El invitado veía "No se pudo generar sugerencia. Intenta de nuevo." (la IA responde 401 sin sesión): reintentar nunca funcionaba. | Si no hay sesión, invita a crear cuenta gratis, igual que el escáner de fotos. |
 
 ### Visuales / móvil
 | # | Sección | Problema | Arreglo |
@@ -96,3 +101,23 @@
 6. **Hay muchos `window.confirm` y `prompt` nativos** (reiniciar día, cerrar sesión, eliminar cuenta). Funcionan, pero desentonan con el diseño, y en algunas TWA los `prompt` se bloquean.
 7. **Flujos con IA (foto, texto, Nutri IA) y pagos:** no se probaron llamando a los servicios reales, porque requieren cuenta y gastan cupo o dinero.
 8. La bandera 🇨🇱 se ve como "CL" en Windows. En Android e iOS se ve bien, así que no requiere cambios.
+
+## Nueva función: 🍳 Cocina (pestaña propia, Pro)
+
+Las recetas IA y la lista de compras IA existían, pero estaban escondidas en Stats → Herramientas Pro y la lista solo miraba lo comido *hoy*. Ahora tienen su propia pestaña, **Cocina**, entre Mi Día y Stats (id interno 5, para no mover los índices existentes).
+
+| Parte | Qué hace |
+|---|---|
+| **Tus gustos** | Muestra lo que más come la persona (últimos 14 días, por días y cantidad). Chips editables de *Me gusta* / *Evitar*, sembrados con la memoria de Nutri IA, lo más comido y favoritos. |
+| **Recetas para ti** | 3 recetas IA según gustos, lo que come, lo que evita, alergias, vegano, objetivo y kcal que quedan hoy. Filtros por comida y estilo (rápida, proteína, económica, para la semana, liviana) + "¿Qué tienes en el refri?". Cada receta: 🛒 a la lista, ✓ registrar en el día, ☆ guardar. |
+| **Lista de compras** | Persistente en el celular. ✨ *Armar mi semana* (IA, con lo que come + gustos + recetas guardadas, presupuesto y tip), 🔁 *Lo que más como* (sin IA), agregar a mano, marcar comprado, quitar comprados, compartir. No duplica ("Pechuga de pollo" = "Pechuga de pollo (400 g)"). |
+| **Más para planificar** | Plan semanal y Recetas de temporada (Pro) y Modo Feria (sigue gratis). |
+
+**Pro / no Pro** (sin tocar la lógica de pagos):
+- Todo Cocina es Pro. Quien no es Pro ve un banner grande **"✨ Novedad Pro"** arriba en Cocina **y en el Inicio**, personalizado con lo que más come ("Ya sabemos que te gusta marraqueta, palta…"), y cada acción abre el paywall.
+- La pestaña muestra la etiqueta **NUEVO** para quien no es Pro.
+- Para Pro, el Inicio muestra una tarjeta "Tu cocina" con lo pendiente por comprar.
+- En Herramientas Pro, "Recetas IA" y "Lista Compras" ahora llevan a Cocina. En el paywall, Cocina queda primera en la lista de beneficios.
+- Eventos: `cocina_paywall` (desde inicio/cocina), `cocina_recetas`, `cocina_lista_ia`.
+
+**Probado**: vista gratis (banner en Inicio y Cocina, candados → paywall, Feria abre), vista Pro forzada temporalmente en dev (lista, dedup, recetas → lista/registrar/guardar, error amable sin sesión), claro/oscuro, 390px, build de producción en `vite preview` sin errores. **No probado**: la respuesta real de la IA con una cuenta Pro (requiere sesión Pro).
