@@ -4,8 +4,17 @@ import { supabase, syncProfile, syncSettings, syncDay, syncWeight, restoreFromSu
 /* ═══════════════════════════════════════════════════════
    ANALYTICS — eventos de conversión a GA4 (y Meta Pixel cuando esté listo)
 ═══════════════════════════════════════════════════════ */
+// Plataforma desde donde se usa la app: twa (app de Play), pwa_ios, pwa_android o web
+function trackPlatform() {
+  try {
+    if (document.referrer.startsWith('android-app://') || sessionStorage.getItem('caloru_twa') === '1') { sessionStorage.setItem('caloru_twa', '1'); return 'twa'; }
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (standalone) return /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'pwa_ios' : 'pwa_android';
+  } catch (_) {}
+  return 'web';
+}
 function track(event, params = {}) {
-  try { window.gtag && window.gtag('event', event, params); } catch (_) {}
+  try { window.gtag && window.gtag('event', event, { platform: trackPlatform(), ...params }); } catch (_) {}
   // Meta Pixel: añadir aquí window.fbq && fbq('track', ...) cuando tengamos el ID
 }
 
@@ -6571,7 +6580,7 @@ function DailyChallengeCard({C, F, log, agua}) {
 }
 
 
-function AIAssistant({C, F, nombre, tot, metas, obj, log, streak, onClose, userAllergens=[], veganMode=false, iaMemoria={gustos:[],disgustos:[],patrones:[]}, onIaMemoriaUpdate=null, isPro=false, meseta=null, onAddFood=null, meal='Desayuno', condicion='ninguna', condiciones=null, perfil={}, agua=0, exercises=[], saludScore=0, nutriPlan=null, botOutfit='chef'}) {
+function AIAssistant({C, F, nombre, tot, metas, obj, log, streak, onClose, userAllergens=[], veganMode=false, iaMemoria={gustos:[],disgustos:[],patrones:[]}, onIaMemoriaUpdate=null, isPro=false, onPaywall=null, meseta=null, onAddFood=null, meal='Desayuno', condicion='ninguna', condiciones=null, perfil={}, agua=0, exercises=[], saludScore=0, nutriPlan=null, botOutfit='chef'}) {
   // Normaliza condiciones a array (soporta múltiples)
   const conds = Array.isArray(condiciones)&&condiciones.length ? condiciones : (condicion&&condicion!=='ninguna'?[condicion]:[]);
   const chatKey = 'nutri_chat_' + new Date().toISOString().split('T')[0];
@@ -6735,9 +6744,10 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
       setMsgs(prev=>[...prev, {role:'assistant', content:reply}]);
     } catch(e) {
       const limite = /límite|máximo/i.test(e?.message||'');
-      setMsgs(prev=>[...prev, {role:'assistant', content: limite
-        ? `⏳ ${e.message}\n\nCon **Calorú Pro** puedes conversar conmigo todo lo que quieras, además de fotos con IA ilimitadas. ✨`
-        : '❌ Error de conexión. Verifica tu internet.'}]);
+      const limiteFree = limite && !isPro;
+      setMsgs(prev=>[...prev, {role:'assistant', limite: limiteFree, content: limiteFree
+        ? `⏳ Llegaste a tu consulta gratis de hoy.\n\nCon **Calorú Pro** conversas conmigo hasta 60 veces al día y tienes 15 fotos con IA. ✨`
+        : limite ? `⏳ ${e.message}` : '❌ Error de conexión. Verifica tu internet.'}]);
       if(limite) track('ai_limit_hit',{modo:'chat'});
     }
     setLoading(false);
@@ -6835,6 +6845,7 @@ Ajusta al tamaño. Nombre descriptivo ("Empanada de pino horneada", "Arroz con p
               border:m.role==='assistant'?`1px solid ${C.border}`:'none',
             }}>
               {renderText(m.content)}
+              {m.limite&&onPaywall&&<button className="tap" onClick={()=>onPaywall('ai_chat')} style={{display:'block',marginTop:10,width:'100%',padding:'10px',borderRadius:12,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:800,cursor:'pointer',fontFamily:F}}>⭐ Ver Calorú Pro</button>}
             </div>
           </div>
         ))}
@@ -7703,7 +7714,7 @@ function AuthScreen({ onAuth, initialMode = 'login' }) {
       if (mode === 'register') {
         const { error: e } = await supabase.auth.signUp({ email, password: pass });
         if (e) throw e;
-        track('sign_up', { method: 'email' });
+        track('sign_up', { method: 'email', from_guest: !!LS.get('onboarded', false), motivo: LS.get('guestAskMotivo', '') || 'directo' });
       } else {
         const { error: e } = await supabase.auth.signInWithPassword({ email, password: pass });
         if (e) throw e;
@@ -9553,12 +9564,28 @@ async function comprarConPlay(plan) {
   return true;
 }
 
-function PaywallModal({C, F, dark, onClose, supabaseUser}) {
+// Mensaje del paywall según desde dónde se abrió (el titular habla de lo que la persona estaba haciendo)
+const PAYWALL_CTX = {
+  ai_photo:        { emoji:'📸', titulo:'Ya usaste tu foto IA de hoy', sub:'Con Pro analizas hasta 15 platos al día con una foto.', b:['📸 15 fotos con IA al día','✍️ 40 registros por texto al día','🍳 Cocina: recetas a tu gusto + lista del súper'] },
+  ai_text:         { emoji:'✍️', titulo:'Ya usaste tu registro por texto de hoy', sub:'Con Pro escribes lo que comiste y la IA lo anota, hasta 40 veces al día.', b:['✍️ 40 registros por texto al día','📸 15 fotos con IA al día','🤖 Nutri IA con memoria de tus gustos'] },
+  ai_chat:         { emoji:'🤖', titulo:'Llegaste al límite de Nutri IA por hoy', sub:'Con Pro conversas con Nutri IA hasta 60 veces al día.', b:['🤖 Nutri IA con memoria de tus gustos','📸 15 fotos con IA al día','📅 Plan semanal automático'] },
+  cocina:          { emoji:'🍳', titulo:'Tu cocina personal', sub:'Recetas con lo que te gusta y las calorías que te quedan, y tu lista del súper armada sola.', b:['🍳 Recetas a tu gusto, con tus calorías de hoy','🛒 Lista de compras ordenada por pasillo','📅 Plan semanal automático'] },
+  micronutrientes: { emoji:'📊', titulo:'Mira más allá de las calorías', sub:'Vitaminas, minerales, fibra y sodio de todo lo que comes.', b:['📊 Micronutrientes detallados','🏥 Modo diabetes / hipertensión','📅 Historial de 90 días'] },
+  herramienta:     { emoji:'🧰', titulo:'Esta herramienta es de Calorú Pro', sub:'Desbloquea todas las herramientas con un solo plan.', b:['📅 Plan semanal automático','📉 Predicción de peso','🧬 Plan nutricional adaptativo'] },
+  trial:           { emoji:'⭐', titulo:'Quédate con Calorú Pro', sub:'Sigue usando todo lo que ya probaste en tu mes gratis.', b:['🍳 Cocina: recetas + lista del súper','📸 15 fotos con IA al día','🤖 Nutri IA con memoria'] },
+  general:         { emoji:'⭐', titulo:'Calorú Pro', sub:'Más IA, tu cocina personal y todas las herramientas.', b:['🍳 NUEVO · Cocina: recetas + lista del súper','📸 15 fotos con IA al día','🤖 Nutri IA con memoria de tus gustos'] },
+};
+const PRO_FEATURES = ['🍳 NUEVO · Cocina: recetas a tu gusto + lista de compras automática','🤖 Asistente IA nutricional','📸 Escáner de platos con IA','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🍂 Recetas de temporada económicas','📅 Plan semanal automático','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'];
+
+function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRequestAuth}) {
   const [loading, setLoading] = useState(false);
   const [localToast, setLocalToast] = useState('');
+  const [plan, setPlan] = useState('yearly'); // el anual va preseleccionado
+  const [verTodo, setVerTodo] = useState(false);
   const showToast = (msg) => { setLocalToast(msg); setTimeout(()=>setLocalToast(''),3500); };
-
+  const ctx = PAYWALL_CTX[source] || PAYWALL_CTX.general;
   const isTWA = puedePagarConPlay();
+  useEffect(()=>{ track('paywall_view', { source, logged_in: !!supabaseUser }); },[]);
   // En la app de Play, mostrar el precio real (moneda local) que entrega Google Play
   const [playPrices, setPlayPrices] = useState({});
   useEffect(()=>{
@@ -9588,7 +9615,14 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
   };
 
   const handleSubscribe = async (plan) => {
-    if (!supabaseUser) { showToast('Debes iniciar sesión para suscribirte.'); return; }
+    if (!supabaseUser) {
+      track('paywall_need_account', { source, plan });
+      LS.set('guestAskMotivo', 'paywall');
+      if (onRequestAuth) { onClose(); onRequestAuth('register'); }
+      else showToast('Crea tu cuenta gratis para suscribirte.');
+      return;
+    }
+    track('checkout_start', { plan, source, canal: isTWA ? 'play' : 'mercadopago' });
     setLoading(true);
     try {
       // En Android TWA → Google Play Billing
@@ -9617,17 +9651,34 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
     setLoading(false);
   };
 
+  const elegir = (p) => { if (p !== plan) track('plan_select', { plan: p, source }); setPlan(p); haptic('light'); };
+  const precioMensual = isTWA ? (playPrices.monthly || '$3.900') : '$3.900';
+  const precioAnual = isTWA ? (playPrices.yearly || '$24.900') : '$24.900';
+  const card = (activo) => ({
+    position:'relative', textAlign:'left', padding:'12px 14px', borderRadius:16, cursor:'pointer', fontFamily:F,
+    border:`2px solid ${activo ? '#D42020' : C.border}`, background: activo ? (dark ? 'rgba(212,32,32,0.14)' : 'rgba(212,32,32,0.06)') : 'transparent',
+    display:'flex', alignItems:'center', gap:12, width:'100%', color:C.text,
+  });
+  const radio = (activo) => (
+    <span aria-hidden="true" style={{width:20,height:20,borderRadius:'50%',flexShrink:0,border:`2px solid ${activo?'#D42020':C.textMuted}`,display:'flex',alignItems:'center',justifyContent:'center'}}>
+      {activo && <span style={{width:10,height:10,borderRadius:'50%',background:'#D42020'}}/>}
+    </span>
+  );
+  const ctaTexto = !supabaseUser ? 'Crear cuenta gratis y seguir'
+    : plan==='yearly' ? (isTWA ? 'Probar 7 días gratis' : `Suscribirme por ${precioAnual} al año`)
+    : `Suscribirme por ${precioMensual} al mes`;
+
   return (
     <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:9999,display:'flex',alignItems:'flex-end',justifyContent:'center'}}
       onClick={onClose}>
       {localToast&&<div style={{position:'fixed',top:60,left:'50%',transform:'translateX(-50%)',background:'#333',color:'white',padding:'10px 20px',borderRadius:12,fontSize:13,zIndex:10001,maxWidth:300,textAlign:'center'}}>{localToast}</div>}
-      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{
+      <div data-sheet="parent" role="dialog" aria-label={ctx.titulo} onClick={e=>e.stopPropagation()} style={{
         background:C.surface,
         borderRadius:'24px 24px 0 0',
         width:'100%',
         maxWidth:480,
         fontFamily:F,
-        maxHeight:'calc(var(--vh, 1vh) * 88)',
+        maxHeight:'calc(var(--vh, 1vh) * 90)',
         display:'flex',
         flexDirection:'column',
         paddingBottom:'env(safe-area-inset-bottom)',
@@ -9637,48 +9688,106 @@ function PaywallModal({C, F, dark, onClose, supabaseUser}) {
           <div style={{width:36,height:4,borderRadius:2,background:dark?'rgba(255,255,255,0.2)':'rgba(0,0,0,0.15)'}}/>
         </div>
 
-        {/* Cabecera fija */}
-        <div style={{textAlign:'center',padding:'8px 20px 14px'}}>
-          <div style={{fontSize:38,marginBottom:6}}>⭐</div>
-          <div style={{fontSize:22,fontWeight:800,color:C.text,marginBottom:4}}>Calorú Pro</div>
-          <div style={{fontSize:13,color:C.textSec}}>Desbloquea todas las funciones premium</div>
-          <div style={{fontSize:11,color:C.textSec,marginTop:8,background:dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)',borderRadius:10,padding:'6px 10px',display:'inline-block'}}>Sin Pro tienes 1 foto, 1 consulta a Nutri IA y 1 registro por texto al día</div>
-        </div>
+        <div style={{flex:1,overflowY:'auto',padding:'6px 20px 0',WebkitOverflowScrolling:'touch'}}>
+          {/* Titular según el contexto */}
+          <div style={{textAlign:'center',marginBottom:14}}>
+            <div style={{fontSize:36,marginBottom:4}}>{ctx.emoji}</div>
+            <div style={{fontSize:21,fontWeight:800,color:C.text,lineHeight:1.2,marginBottom:6}}>{ctx.titulo}</div>
+            <div style={{fontSize:13,color:C.textSec,lineHeight:1.45}}>{ctx.sub}</div>
+          </div>
 
-        {/* Lista scrolleable */}
-        <div style={{flex:1,overflowY:'auto',padding:'0 20px',WebkitOverflowScrolling:'touch'}}>
-          <div style={{background:dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.04)',borderRadius:16,padding:'10px 14px',marginBottom:16}}>
-            {['🍳 NUEVO · Cocina: recetas a tu gusto + lista de compras automática','🤖 Asistente IA nutricional','📸 Escáner de platos con IA','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🍂 Recetas de temporada económicas','📅 Plan semanal automático','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'].map((f,i,arr)=>(
-              <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 0',borderBottom:i<arr.length-1?`1px solid ${C.border}`:'none'}}>
-                <span style={{fontSize:15}}>{f.split(' ')[0]}</span>
-                <span style={{fontSize:13,color:C.text,fontWeight:500}}>{f.split(' ').slice(1).join(' ')}</span>
+          {/* 3 beneficios */}
+          <div style={{background:dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.04)',borderRadius:16,padding:'6px 14px',marginBottom:8}}>
+            {(verTodo ? PRO_FEATURES : ctx.b).map((f,i,arr)=>(
+              <div key={f} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderBottom:i<arr.length-1?`1px solid ${C.border}`:'none'}}>
+                <span style={{fontSize:16}}>{f.split(' ')[0]}</span>
+                <span style={{fontSize:13,color:C.text,fontWeight:600}}>{f.split(' ').slice(1).join(' ')}</span>
               </div>
             ))}
           </div>
+          {!verTodo && <button className="tap" onClick={()=>setVerTodo(true)} style={{display:'block',margin:'0 auto 14px',background:'none',border:'none',color:C.textSec,fontSize:12,fontWeight:700,fontFamily:F,cursor:'pointer',padding:'6px 10px',textDecoration:'underline'}}>Ver todo lo que incluye Pro ({PRO_FEATURES.length})</button>}
+          {verTodo && <div style={{height:14}}/>}
+
+          {/* Planes: anual preseleccionado */}
+          <div role="radiogroup" aria-label="Elige tu plan" style={{display:'flex',flexDirection:'column',gap:10,marginBottom:8}}>
+            <button role="radio" aria-checked={plan==='yearly'} onClick={()=>elegir('yearly')} style={card(plan==='yearly')}>
+              <span style={{position:'absolute',top:-9,right:12,background:'#FFD700',color:'#000',fontSize:9.5,fontWeight:800,padding:'2px 8px',borderRadius:8}}>MÁS ELEGIDO · AHORRA 47%</span>
+              {radio(plan==='yearly')}
+              <span style={{flex:1}}>
+                <span style={{display:'block',fontSize:14,fontWeight:800}}>Anual</span>
+                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{isTWA ? '7 días gratis · luego ' + precioAnual + ' al año' : precioAnual + ' al año'}</span>
+              </span>
+              <span style={{textAlign:'right'}}>
+                <span style={{display:'block',fontSize:16,fontWeight:900}}>{isTWA && playPrices.yearly ? precioAnual : '$2.075'}</span>
+                <span style={{display:'block',fontSize:10,color:C.textSec}}>{isTWA && playPrices.yearly ? 'al año' : 'al mes'}</span>
+              </span>
+            </button>
+            <button role="radio" aria-checked={plan==='monthly'} onClick={()=>elegir('monthly')} style={card(plan==='monthly')}>
+              {radio(plan==='monthly')}
+              <span style={{flex:1}}>
+                <span style={{display:'block',fontSize:14,fontWeight:800}}>Mensual</span>
+                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>Cancela cuando quieras</span>
+              </span>
+              <span style={{textAlign:'right'}}>
+                <span style={{display:'block',fontSize:16,fontWeight:900}}>{precioMensual}</span>
+                <span style={{display:'block',fontSize:10,color:C.textSec}}>al mes</span>
+              </span>
+            </button>
+          </div>
+          {isTWA&&plan==='yearly'&&<div style={{fontSize:10.5,color:C.textMuted,textAlign:'center',lineHeight:1.4,margin:'4px 0 6px'}}>7 días gratis si nunca has tenido Pro. Después se cobra el año completo; cancela antes desde Google Play y no pagas nada.</div>}
         </div>
 
         {/* Botones fijos abajo */}
         <div style={{padding:'12px 20px 16px',borderTop:`1px solid ${C.border}`}}>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginBottom:10}}>
-            <button onClick={()=>handleSubscribe('monthly')} disabled={loading} style={{padding:'14px 10px',borderRadius:16,border:'2px solid #D42020',background:'transparent',color:dark?'#FF6B6B':'#D42020',fontFamily:F,cursor:loading?'wait':'pointer',fontWeight:700,fontSize:13,opacity:loading?0.6:1}}>
-              <div style={{fontSize:18,marginBottom:2}}>📅</div>
-              <div>Mensual</div>
-              <div style={{fontSize:16,fontWeight:800,marginTop:2}}>{isTWA?(playPrices.monthly||'$3.900 CLP'):'$3.900 CLP'}</div>
-              <div style={{fontSize:10,color:C.textSec,marginTop:1}}>/ mes</div>
-            </button>
-            <button onClick={()=>handleSubscribe('yearly')} disabled={loading} style={{padding:'14px 10px',borderRadius:16,border:'2px solid #D42020',background:'#D42020',color:'white',fontFamily:F,cursor:loading?'wait':'pointer',fontWeight:700,fontSize:13,position:'relative',opacity:loading?0.6:1}}>
-              <div style={{position:'absolute',top:-10,left:'50%',transform:'translateX(-50%)',background:'#FFD700',color:'#000',fontSize:9,fontWeight:800,padding:'2px 8px',borderRadius:8,whiteSpace:'nowrap'}}>AHORRA 47%</div>
-              <div style={{fontSize:18,marginBottom:2}}>🗓️</div>
-              <div>Anual</div>
-              <div style={{fontSize:16,fontWeight:800,marginTop:2}}>{isTWA?(playPrices.yearly||'$24.900 CLP'):'$24.900 CLP'}</div>
-              <div style={{fontSize:10,opacity:0.8,marginTop:1}}>{isTWA?'7 días gratis · luego / año':'/ año · ≈ $2.075 al mes'}</div>
-            </button>
-          </div>
-          {isTWA&&<div style={{fontSize:10,color:C.textMuted,textAlign:'center',lineHeight:1.4,marginBottom:10}}>Plan anual: 7 días gratis si nunca has tenido Pro. Después se cobra el año completo; cancela antes desde Google Play y no pagas nada.</div>}
-          {loading&&<div role="status" style={{fontSize:12,color:C.textSec,textAlign:'center',marginBottom:10}}>Abriendo el pago seguro…</div>}
-          <button onClick={onClose} style={{width:'100%',padding:'13px',borderRadius:14,border:`1px solid ${C.border}`,background:'transparent',color:C.textSec,fontFamily:F,cursor:'pointer',fontSize:14,fontWeight:600}}>
+          <button className="tap" onClick={()=>handleSubscribe(plan)} disabled={loading} style={{width:'100%',padding:'15px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontFamily:F,cursor:loading?'wait':'pointer',fontWeight:800,fontSize:15,marginBottom:8,opacity:loading?0.6:1,boxShadow:'0 6px 18px rgba(212,32,32,0.3)'}}>
+            {loading ? 'Abriendo el pago seguro…' : ctaTexto}
+          </button>
+          <button onClick={onClose} style={{width:'100%',padding:'11px',borderRadius:14,border:'none',background:'transparent',color:C.textSec,fontFamily:F,cursor:'pointer',fontSize:13.5,fontWeight:600}}>
             Ahora no
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Hoja que invita al invitado a crear su cuenta justo cuando quiere usar algo que la necesita */
+const GUEST_ASK = {
+  photo:   { emoji:'📸', titulo:'Analiza tu plato con una foto', sub:'La IA reconoce lo que hay en el plato y te calcula calorías y macros.' },
+  text:    { emoji:'✍️', titulo:'Escribe lo que comiste y listo', sub:'"Dos marraquetas con palta y un café": la IA lo separa y lo anota por ti.' },
+  chat:    { emoji:'🤖', titulo:'Habla con Nutri IA', sub:'Pregúntale qué comer, cómo llegar a tu proteína o qué pedir afuera.' },
+  quecomo: { emoji:'🍽️', titulo:'Que la IA te diga qué comer', sub:'Te sugiere opciones con las calorías y macros que te quedan hoy.' },
+  invite:  { emoji:'🎁', titulo:'Invita amigos y gana Pro', sub:'Con tu cuenta tienes un link propio para invitar y sumar días Pro.' },
+  logs3:   { emoji:'🔥', titulo:'¡Vas súper bien!', sub:'Ya llevas varios registros. Crea tu cuenta para no perderlos.' },
+};
+function GuestAccountSheet({C, F, dark, motivo, onRegister, onLogin, onClose}) {
+  const g = GUEST_ASK[motivo] || GUEST_ASK.logs3;
+  const beneficios = [
+    ['🔒','Tus registros y tu racha quedan guardados, aunque cambies de celular'],
+    ['🤖','Gratis cada día: 1 foto, 1 texto y 1 consulta con IA'],
+    ['⏱️','Es gratis y toma menos de un minuto'],
+  ];
+  return (
+    <div onClick={onClose} style={{position:'fixed',inset:0,zIndex:9998,background:'rgba(0,0,0,0.6)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
+      <div data-sheet="parent" role="dialog" aria-label={g.titulo} onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,background:C.surface,borderRadius:'24px 24px 0 0',padding:'14px 20px calc(18px + env(safe-area-inset-bottom))',animation:'slideUp .3s ease',fontFamily:F,maxHeight:'calc(var(--vh, 1vh) * 90)',overflowY:'auto'}}>
+        <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 14px'}}/>
+        <div style={{textAlign:'center',marginBottom:14}}>
+          <div style={{fontSize:40,marginBottom:6}}>{g.emoji}</div>
+          <div style={{fontSize:20,fontWeight:800,color:C.text,lineHeight:1.25,marginBottom:6}}>{g.titulo}</div>
+          <div style={{fontSize:13,color:C.textSec,lineHeight:1.45}}>{g.sub}</div>
+        </div>
+        <div style={{background:dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.04)',borderRadius:16,padding:'4px 14px',marginBottom:16}}>
+          {beneficios.map(([e,t],i)=>(
+            <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'9px 0',borderBottom:i<beneficios.length-1?`1px solid ${C.border}`:'none'}}>
+              <span style={{fontSize:16}}>{e}</span>
+              <span style={{fontSize:13,color:C.text,fontWeight:600,lineHeight:1.35}}>{t}</span>
+            </div>
+          ))}
+        </div>
+        <button className="tap" onClick={onRegister} style={{width:'100%',padding:'15px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F,marginBottom:8,boxShadow:'0 6px 18px rgba(212,32,32,0.3)'}}>Crear mi cuenta gratis</button>
+        <div style={{display:'flex',gap:8}}>
+          <button className="tap" onClick={onLogin} style={{flex:1,padding:'11px',borderRadius:14,border:`1px solid ${C.border}`,background:'transparent',color:C.text,fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F}}>Ya tengo cuenta</button>
+          <button className="tap" onClick={onClose} style={{flex:1,padding:'11px',borderRadius:14,border:'none',background:'transparent',color:C.textSec,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:F}}>Ahora no</button>
         </div>
       </div>
     </div>
@@ -10965,7 +11074,7 @@ function FirstLogSheet({C, F, nombre, meal, tot, metaCal, onAdd, onSearch, onClo
    REGISTRO POR TEXTO CON IA — "dos marraquetas con palta y un café"
    Sirve sobre todo cuando el alimento no está en la base (usuarios de otros países).
 ═══════════════════════════════════════════════════════ */
-function TextFoodSheet({C, F, meal, initial='', supabaseUser, onAdd, onClose, onNeedAccount}) {
+function TextFoodSheet({C, F, meal, initial='', supabaseUser, onAdd, onClose, onNeedAccount, onPaywall}) {
   const [texto, setTexto] = useState(initial);
   const [status, setStatus] = useState('idle'); // idle | loading | results | error
   const [items, setItems] = useState([]);
@@ -11013,6 +11122,7 @@ function TextFoodSheet({C, F, meal, initial='', supabaseUser, onAdd, onClose, on
             placeholder="Ej: dos marraquetas con palta y un café con leche"
             style={{width:'100%',boxSizing:'border-box',padding:'12px 14px',borderRadius:14,border:`1.5px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:14,fontFamily:F,resize:'none',outline:'none',marginBottom:10}}/>
           {status==='error'&&<div style={{fontSize:12,color:'#FF3B30',marginBottom:10}}>{error}</div>}
+          {status==='error'&&/límite gratis/i.test(error)&&onPaywall&&<button className="tap" onClick={()=>{track('ai_limit_hit',{modo:'text'});onPaywall('ai_text');}} style={{width:'100%',padding:'12px',borderRadius:14,border:'1.5px solid #D42020',background:'transparent',color:'#D42020',fontSize:14,fontWeight:800,cursor:'pointer',fontFamily:F,marginBottom:10}}>⭐ Ver Calorú Pro</button>}
           <button className="tap" disabled={status==='loading'||texto.trim().length<2} onClick={calcular} style={{width:'100%',padding:'14px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F,opacity:(status==='loading'||texto.trim().length<2)?0.6:1}}>
             {status==='loading'?'✨ Calculando…':'✨ Calcular con IA'}
           </button>
@@ -11585,7 +11695,12 @@ function AppCore({onRequestAuth}) {
   // (el trial activa isPro más abajo, una vez calculado trialActive)
   const [proSource, setProSource] = useState('');
   const [subscriptionStatus, setSubscriptionStatus] = useState(''); // '' | 'free' | 'pro' | 'nutricionista'
+  // showPaywall guarda desde dónde se abrió (ai_photo, cocina…) para mostrar el mensaje que corresponde
   const [showPaywall, setShowPaywall] = useState(false);
+  const openPaywall = (source='general') => setShowPaywall(source);
+  // Invitado: hoja "crea tu cuenta" justo cuando quiere usar algo que la necesita
+  const [guestAsk, setGuestAsk] = useState(null);
+  const askAccount = (motivo) => { track('guest_prompt', { motivo }); LS.set('guestAskMotivo', motivo); setGuestAsk(motivo); haptic('light'); };
   const [showMicronutrientes, setShowMicronutrientes] = useState(false);
   const [showRecetasIA, setShowRecetasIA] = useState(false);
   const [showListaComprasIA, setShowListaComprasIA] = useState(false);
@@ -11956,7 +12071,7 @@ function AppCore({onRequestAuth}) {
   },[supabaseUser?.id, streak.days]);
   const [inviteHidden,setInviteHidden] = useState(()=>LS.get('inviteHidden',false));
   const invitarAmigo = async () => {
-    if(!supabaseUser){ setToast('🎁 Crea tu cuenta gratis para invitar y ganar Pro'); onRequestAuth&&onRequestAuth('register'); return; }
+    if(!supabaseUser){ askAccount('invite'); return; }
     const text = `Estoy usando Calorú para contar calorías con comida chilena real 🥗 Pruébala gratis: ${shareLink('invitar')}`;
     track('invite_share',{origen:'tarjeta'});
     try { if (navigator.share) { await navigator.share({ title:'Calorú', text }); return; } } catch (_) { return; }
@@ -11993,14 +12108,14 @@ function AppCore({onRequestAuth}) {
   const openPhotoScanner = () => {
     if(!isPro){
       // La IA necesita cuenta
-      if(!supabaseUser){ setToast('📸 Crea tu cuenta gratis para analizar tu plato con IA'); onRequestAuth&&onRequestAuth('register'); return; }
+      if(!supabaseUser){ askAccount('photo'); return; }
       const hoy = todayKey();
       if(LS.get('freePhotoDay','')!==hoy){
         LS.set('freePhotoDay',hoy);
         setToast('📸 Usando tu foto gratis de hoy');
       } else {
         const c = LS.get('photoCredits',0)||0;
-        if(c<=0){ track('ai_limit_hit',{modo:'photo'}); setShowPaywall(true); return; }
+        if(c<=0){ track('ai_limit_hit',{modo:'photo'}); openPaywall('ai_photo'); return; }
         LS.set('photoCredits',c-1);
         setToast(`📸 Usando un análisis de regalo (te quedan ${c-1})`);
       }
@@ -12690,6 +12805,7 @@ function AppCore({onRequestAuth}) {
       if(!shown[key]){
         setShowMilestone(key);
         LS.set('milestones_shown',{...shown,[key]:true});
+        track(key.startsWith('streak')?'streak_milestone':'milestone',{hito:key});
         return true;
       }
       return false;
@@ -12958,6 +13074,8 @@ function AppCore({onRequestAuth}) {
     });
     setRecent(prev=>{const f=prev.filter(x=>x.id!==a.id);return [a,...f].slice(0,8);});
     if(!LS.get('firstLog',null)){ LS.set('firstLog',todayKey()); track('first_log',{origen:a.origen||a.cat||'base'}); }
+    // Invitado: al tercer registro, invitar a guardar su progreso con una cuenta (una sola vez)
+    if(!supabaseUser && !LS.get('guestAsk3',false)){ const nLogs=(LS.get('guestLogs',0)||0)+1; LS.set('guestLogs',nLogs); if(nLogs>=3){ LS.set('guestAsk3',true); setTimeout(()=>askAccount('logs3'),1400); } }
     /* Auto-save scanned/manual products to "Agregados por ti" */
     if((a.cat==='Escaneado'||a.barcode||a.marca==='Manual'||a.marca==='Estimado')){
       setCustomFoods(prev=>{
@@ -13074,6 +13192,7 @@ function AppCore({onRequestAuth}) {
     if(cm){setComuna(cm);LS.set('comuna',cm);}
     setOnboarded(true); LS.set('onboarded',true);
     track('onboarding_complete', {account_type:at||'personal', objetivo:o, con_cuenta:!!supabaseUser, referido:LS.get('referredBy','')||'ninguno'});
+    if(!supabaseUser) track('guest_start', {account_type:at||'personal', objetivo:o});
     if((at||'personal')==='personal' && log.length===0){ setMeal(mealPorHora()); setShowFirstLog(true); }
     LS.set('nombre',n); LS.set('perfil',p); LS.set('obj',o);
     LS.set('accountType',at||'personal');
@@ -13275,7 +13394,7 @@ function AppCore({onRequestAuth}) {
         </div>
       )}
 
-      {showAI&&<AIAssistant C={C} F={F} nombre={nombre} tot={tot} metas={metas} obj={obj} log={log} streak={streak} userAllergens={userAllergens} veganMode={veganMode} iaMemoria={iaMemoria} onIaMemoriaUpdate={setIaMemoria} isPro={isPro} meseta={detectarMeseta} onClose={()=>setShowAI(false)} onAddFood={(food)=>addFood(food)} meal={meal} condicion={perfil.condicion||'ninguna'} condiciones={condiciones} perfil={perfil} agua={agua} exercises={exercises} saludScore={saludScore} nutriPlan={nutriPlan} botOutfit={nutribotOutfit}/>}
+      {showAI&&<AIAssistant C={C} F={F} nombre={nombre} tot={tot} metas={metas} obj={obj} log={log} streak={streak} userAllergens={userAllergens} veganMode={veganMode} iaMemoria={iaMemoria} onIaMemoriaUpdate={setIaMemoria} isPro={isPro} onPaywall={(src)=>{setShowAI(false);openPaywall(src);}} meseta={detectarMeseta} onClose={()=>setShowAI(false)} onAddFood={(food)=>addFood(food)} meal={meal} condicion={perfil.condicion||'ninguna'} condiciones={condiciones} perfil={perfil} agua={agua} exercises={exercises} saludScore={saludScore} nutriPlan={nutriPlan} botOutfit={nutribotOutfit}/>}
       {showOutfitPicker&&<OutfitPicker C={C} F={F} current={botOutfitChoice}
         onPick={(id)=>{setBotOutfitChoice(id);LS.set('botOutfit',id);}}
         onClose={()=>setShowOutfitPicker(false)}/>}
@@ -13284,7 +13403,11 @@ function AppCore({onRequestAuth}) {
         onLogChange={(key,newLog)=>{ if(key===todayKey()) setLog(newLog); }}/>}
       {showMiPauta&&<MiPautaModal C={C} F={F} dark={dark} nutriPlan={nutriPlan} tot={tot} metas={metas} onClose={()=>setShowMiPauta(false)}/>}
       {showChatPac&&nutriPlan?.nutricionista_id&&supabaseUser&&<ChatNutri C={C} F={F} dark={dark} nutricionista_id={nutriPlan.nutricionista_id} paciente_id={supabaseUser.id} sender="paciente" titulo={nutriPlan.nutricionista_nombre||'Tu nutricionista'} onClose={()=>setShowChatPac(false)}/>}
-      {showPaywall&&<PaywallModal C={C} F={F} dark={dark} onClose={()=>setShowPaywall(false)} supabaseUser={supabaseUser}/>}
+      {showPaywall&&<PaywallModal C={C} F={F} dark={dark} onClose={()=>setShowPaywall(false)} supabaseUser={supabaseUser} source={typeof showPaywall==='string'?showPaywall:'general'} onRequestAuth={onRequestAuth}/>}
+      {guestAsk&&!supabaseUser&&<GuestAccountSheet C={C} F={F} dark={dark} motivo={guestAsk}
+        onRegister={()=>{track('guest_prompt_accept',{motivo:guestAsk});setGuestAsk(null);onRequestAuth&&onRequestAuth('register');}}
+        onLogin={()=>{track('guest_prompt_login',{motivo:guestAsk});setGuestAsk(null);onRequestAuth&&onRequestAuth('login');}}
+        onClose={()=>{track('guest_prompt_dismiss',{motivo:guestAsk});setGuestAsk(null);}}/>}
       {showMicronutrientes&&<MicronutrientesModal C={C} F={F} log={log} onClose={()=>setShowMicronutrientes(false)}/>}
       {showRecetasIA&&<RecetasIAModal C={C} F={F} dark={dark} nombre={nombre} perfil={perfil} obj={obj} userAllergens={userAllergens} veganMode={veganMode} onClose={()=>setShowRecetasIA(false)}/>}
       {showListaComprasIA&&<ListaComprasIAModal C={C} F={F} dark={dark} log={log} userAllergens={userAllergens} veganMode={veganMode} onClose={()=>setShowListaComprasIA(false)}/>}
@@ -13303,7 +13426,8 @@ function AppCore({onRequestAuth}) {
       {showWelcomeBack&&<WelcomeBack C={C} F={F} nombre={nombre} streak={streak} daysAway={daysAway} onClose={()=>setShowWelcomeBack(false)}/>}
       {showTextLog!==null&&<TextFoodSheet C={C} F={F} meal={meal} initial={showTextLog} supabaseUser={supabaseUser}
         onAdd={(f)=>addFood(f)} onClose={()=>setShowTextLog(null)}
-        onNeedAccount={()=>{setShowTextLog(null);track('text_log_need_account');onRequestAuth&&onRequestAuth('register');}}/>}
+        onNeedAccount={()=>{setShowTextLog(null);track('text_log_need_account');askAccount('text');}}
+        onPaywall={(src)=>{setShowTextLog(null);openPaywall(src);}}/>}
       {showReviewAsk&&<ReviewAskModal C={C} F={F} onClose={()=>setShowReviewAsk(false)}/>}
       {showFirstLog&&<FirstLogSheet C={C} F={F} nombre={nombre} meal={meal} tot={tot} metaCal={metas.cal}
         onAdd={(f)=>addFood(f)}
@@ -13519,7 +13643,7 @@ function AppCore({onRequestAuth}) {
               </div>}
             </div>
             <div style={{display:'flex',gap:6}}>
-              <button className="tap" aria-label="Abrir Nutri IA" onClick={()=>{ if(!isPro&&!supabaseUser){setToast('🤖 Crea tu cuenta gratis para hablar con Nutri IA');onRequestAuth&&onRequestAuth('register');return;} setShowAI(true); }} style={{
+              <button className="tap" aria-label="Abrir Nutri IA" onClick={()=>{ if(!isPro&&!supabaseUser){askAccount('chat');return;} setShowAI(true); }} style={{
                 width:34,height:34,borderRadius:11,border:`1px solid ${C.border}`,
                 background:'#D4202018',color:'#D42020',fontSize:16,cursor:'pointer',
                 fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,
@@ -13605,7 +13729,7 @@ function AppCore({onRequestAuth}) {
 
           {/* Banner trial: mes Pro gratis */}
           {proSource==='trial'&&trialActive&&(
-            <button className="tap" onClick={()=>{setShowPaywall(true);haptic('light');}} style={{
+            <button className="tap" onClick={()=>{openPaywall('trial');haptic('light');}} style={{
               width:'100%',textAlign:'left',marginBottom:10,padding:'10px 14px',cursor:'pointer',fontFamily:F,
               background:'linear-gradient(135deg,#FFD700,#FFA500)',borderRadius:16,border:'none',
               display:'flex',alignItems:'center',gap:10,
@@ -13671,7 +13795,7 @@ function AppCore({onRequestAuth}) {
           })()}
 
           {/* Cocina: banner Novedad Pro (no Pro) / resumen (Pro) */}
-          {!isPro ? (<CocinaPromo C={C} F={F} top={consumoTop} onPaywall={()=>{track('cocina_paywall',{desde:'inicio'});setShowPaywall(true);}} onOpen={()=>goTab(5)}/>) : (()=>{
+          {!isPro ? (<CocinaPromo C={C} F={F} top={consumoTop} onPaywall={()=>{track('cocina_paywall',{desde:'inicio'});openPaywall('cocina');}} onOpen={()=>goTab(5)}/>) : (()=>{
             const pend=(LS.get('cocina_lista',[])||[]).filter(i=>!i.done).length;
             return (<button className="tap" onClick={()=>goTab(5)} style={{width:'100%',textAlign:'left',display:'flex',alignItems:'center',gap:12,background:'linear-gradient(140deg,#1a0606,#7a1414 55%,#D42020)',border:'none',borderRadius:22,padding:'16px',marginBottom:12,cursor:'pointer',fontFamily:F,color:'white'}}>
               <span style={{fontSize:34,flexShrink:0}}>🍳</span>
@@ -14058,7 +14182,7 @@ function AppCore({onRequestAuth}) {
 
           {/* ── BANNER PRO (solo para usuarios free) ── */}
           {!isPro&&(
-            <button className="tap" onClick={()=>setShowPaywall(true)} style={{
+            <button className="tap" onClick={()=>openPaywall('banner')} style={{
               width:'100%',marginBottom:12,padding:0,border:'none',background:'none',cursor:'pointer',fontFamily:F,
             }}>
               <div style={{
@@ -14091,7 +14215,7 @@ function AppCore({onRequestAuth}) {
           )}
 
           {/* ── BOTÓN MICRONUTRIENTES PRO ── */}
-          <button className="tap" onClick={()=>{ if(!isPro){setShowPaywall(true);return;} setShowMicronutrientes(true); }} style={{
+          <button className="tap" onClick={()=>{ if(!isPro){openPaywall('micronutrientes');return;} setShowMicronutrientes(true); }} style={{
             width:"100%",padding:"12px 16px",borderRadius:16,marginBottom:12,
             border:`1.5px solid ${isPro?"#FFD700":"#D42020"}`,
             background:isPro?"rgba(255,215,0,0.08)":"rgba(212,32,32,0.06)",
@@ -15467,7 +15591,7 @@ function AppCore({onRequestAuth}) {
         ══════════════════════════════════ */}
         {tab===5&&<div className={tabAnim}>
           <CocinaTab C={C} F={F} dark={dark} isPro={isPro} nombre={nombre} obj={obj} metas={metas} tot={tot} meal={meal} log={log} favorites={favorites} iaMemoria={iaMemoria} userAllergens={userAllergens} veganMode={veganMode}
-            onPaywall={()=>{track('cocina_paywall',{desde:'cocina'});setShowPaywall(true);}} onAddFood={addFood} setToast={setToast}
+            onPaywall={()=>{track('cocina_paywall',{desde:'cocina'});openPaywall('cocina');}} onAddFood={addFood} setToast={setToast}
             onOpenPlan={()=>setShowPlanSemanal(true)} onOpenTemporada={()=>setShowRecetasTemporada(true)} onOpenFeria={()=>setShowModFeria(true)}/>
         </div>}
 
@@ -15547,7 +15671,7 @@ function AppCore({onRequestAuth}) {
                 {icon:'📊',l:'Semana',       fn:()=>setShowWeekly(true),          col:'#34C759'},
                 {icon:'📤',l:'Compartir',    fn:()=>setShowShare(true),           col:'#AF52DE'},
                 {icon:'🔔',l:'Recordatorios',fn:()=>setShowRecordatorios(true),   col:'#FF9500'},
-                {icon:'🌡️',l:'¿Qué como?',  fn:()=>{ if(!supabaseUser){ setToast('🍽️ Crea tu cuenta gratis para que la IA te sugiera qué comer'); onRequestAuth&&onRequestAuth('register'); return; } setShowQueComer(true); }, col:'#007AFF'},
+                {icon:'🌡️',l:'¿Qué como?',  fn:()=>{ if(!supabaseUser){ askAccount('quecomo'); return; } setShowQueComer(true); }, col:'#007AFF'},
                 {icon:'🏅',l:'Desafíos',     fn:()=>setShowDesafiosComunidad(true),col:'#FFD700'},
               ].map(({icon,l,fn,col})=>(
                 <button key={l} className="tap" onClick={fn} style={{background:C.surfaceAlt,border:`1px solid ${C.border}`,borderRadius:14,padding:'10px 6px',display:'flex',flexDirection:'column',alignItems:'center',gap:5,cursor:'pointer',fontFamily:F}}>
@@ -15588,14 +15712,14 @@ function AppCore({onRequestAuth}) {
                   {[
                     {icon:'🇨🇱',l:'Recetas IA',      sub:'Cocina chilena',       fn:()=>{setShowHerramientasPro(false);goTab(5);},       col:'#D42020'},
                     {icon:'🛒',l:'Lista Compras',    sub:'Inteligente IA',       fn:()=>{setShowHerramientasPro(false);goTab(5);},   col:'#34C759'},
-                    {icon:'📅',l:'Plan Semanal',     sub:'Menú 7 días IA',       fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPlanSemanal(true);},      col:'#5856D6'},
-                    {icon:'📉',l:'Predicción Peso',  sub:'Ver mi progreso',      fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPredicionPeso(true);},    col:'#D42020'},
-                    {icon:'🧬',l:'Plan Adaptativo',  sub:'Ajuste semanal IA',    fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPlanAdaptativo(true);},   col:'#5856D6'},
-                    {icon:'🏥',l:'Salud Especial',   sub:'Diabetes / Hipert.',   fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowModoSalud(true);},        col:'#5856D6'},
-                    {icon:'📄',l:'Planes PDF',       sub:'Descarga tu plan',     fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowPlanesDescargables(true);},col:'#D42020'},
-                    {icon:'📊',l:'Exportar CSV',     sub:'Últimos 30 días',      fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}exportCSV();},                   col:'#34C759'},
-                    {icon:'👥',l:'Liga Amigos',      sub:'Ranking semanal',      fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowLigaAmigos(true);},       col:'#AF52DE'},
-                    {icon:'🍂',l:'Recetas Temp.',    sub:'Ingredientes oferta',  fn:()=>{setShowHerramientasPro(false);if(!isPro){setShowPaywall(true);return;}setShowRecetasTemporada(true);}, col:'#34C759'},
+                    {icon:'📅',l:'Plan Semanal',     sub:'Menú 7 días IA',       fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPlanSemanal(true);},      col:'#5856D6'},
+                    {icon:'📉',l:'Predicción Peso',  sub:'Ver mi progreso',      fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPredicionPeso(true);},    col:'#D42020'},
+                    {icon:'🧬',l:'Plan Adaptativo',  sub:'Ajuste semanal IA',    fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPlanAdaptativo(true);},   col:'#5856D6'},
+                    {icon:'🏥',l:'Salud Especial',   sub:'Diabetes / Hipert.',   fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowModoSalud(true);},        col:'#5856D6'},
+                    {icon:'📄',l:'Planes PDF',       sub:'Descarga tu plan',     fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPlanesDescargables(true);},col:'#D42020'},
+                    {icon:'📊',l:'Exportar CSV',     sub:'Últimos 30 días',      fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}exportCSV();},                   col:'#34C759'},
+                    {icon:'👥',l:'Liga Amigos',      sub:'Ranking semanal',      fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowLigaAmigos(true);},       col:'#AF52DE'},
+                    {icon:'🍂',l:'Recetas Temp.',    sub:'Ingredientes oferta',  fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowRecetasTemporada(true);}, col:'#34C759'},
                     {icon:'🏆',l:'Reto 21 días',     sub:'Nuevo hábito',         fn:()=>{setShowHerramientasPro(false);setShowChallenge(true);},                                                col:'#FF9500', free:true},
                   ].map(({icon,l,sub,fn,col,free})=>(
                     <button key={l} className="tap" onClick={fn} style={{background:C.surfaceAlt,border:`1px solid ${C.border}`,borderRadius:18,padding:'14px 12px',display:'flex',flexDirection:'column',alignItems:'flex-start',gap:5,cursor:'pointer',fontFamily:F,textAlign:'left'}}>
@@ -15759,7 +15883,7 @@ function AppCore({onRequestAuth}) {
 
       {/* ══ NUTRIBOT FLOTANTE ══ */}
       {tab===0&&(
-        <button className="tap float-in" aria-label="Abrir Nutri IA" onClick={()=>{ if(!isPro&&!supabaseUser){setToast('🤖 Crea tu cuenta gratis para hablar con Nutri IA');onRequestAuth&&onRequestAuth('register');return;} setShowAI(true); }}
+        <button className="tap float-in" aria-label="Abrir Nutri IA" onClick={()=>{ if(!isPro&&!supabaseUser){askAccount('chat');return;} setShowAI(true); }}
           style={{
             position:'fixed', bottom:'calc(90px + env(safe-area-inset-bottom, 0px))', right:'max(16px, calc(50vw - 264px))',
             zIndex:25, background:'none', border:'none', cursor:'pointer', padding:0,
