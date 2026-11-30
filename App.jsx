@@ -9665,7 +9665,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
     </span>
   );
   const ctaTexto = !supabaseUser ? 'Crear cuenta gratis y seguir'
-    : plan==='yearly' ? (isTWA ? 'Probar 7 días gratis' : `Suscribirme por ${precioAnual} al año`)
+    : plan==='yearly' ? (isTWA ? 'Continuar con el plan anual' : `Suscribirme por ${precioAnual} al año`)
     : `Suscribirme por ${precioMensual} al mes`;
 
   return (
@@ -9711,11 +9711,11 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
           {/* Planes: anual preseleccionado */}
           <div role="radiogroup" aria-label="Elige tu plan" style={{display:'flex',flexDirection:'column',gap:10,marginBottom:8}}>
             <button role="radio" aria-checked={plan==='yearly'} onClick={()=>elegir('yearly')} style={card(plan==='yearly')}>
-              <span style={{position:'absolute',top:-9,right:12,background:'#FFD700',color:'#000',fontSize:9.5,fontWeight:800,padding:'2px 8px',borderRadius:8}}>MÁS ELEGIDO · AHORRA 47%</span>
+              <span style={{position:'absolute',top:-9,right:12,background:'#FFD700',color:'#000',fontSize:9.5,fontWeight:800,padding:'2px 8px',borderRadius:8}}>MEJOR PRECIO · AHORRA 47%</span>
               {radio(plan==='yearly')}
               <span style={{flex:1}}>
                 <span style={{display:'block',fontSize:14,fontWeight:800}}>Anual</span>
-                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{isTWA ? '7 días gratis · luego ' + precioAnual + ' al año' : precioAnual + ' al año'}</span>
+                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{isTWA ? '7 días gratis si es tu primera vez · luego ' + precioAnual + ' al año' : precioAnual + ' al año'}</span>
               </span>
               <span style={{textAlign:'right'}}>
                 <span style={{display:'block',fontSize:16,fontWeight:900}}>{isTWA && playPrices.yearly ? precioAnual : '$2.075'}</span>
@@ -9763,7 +9763,7 @@ const GUEST_ASK = {
 function GuestAccountSheet({C, F, dark, motivo, onRegister, onLogin, onClose}) {
   const g = GUEST_ASK[motivo] || GUEST_ASK.logs3;
   const beneficios = [
-    ['🔒','Tus registros y tu racha quedan guardados, aunque cambies de celular'],
+    ['🔒','Tus registros quedan respaldados en la nube, aunque cambies de celular'],
     ['🤖','Gratis cada día: 1 foto, 1 texto y 1 consulta con IA'],
     ['⏱️','Es gratis y toma menos de un minuto'],
   ];
@@ -9789,6 +9789,7 @@ function GuestAccountSheet({C, F, dark, motivo, onRegister, onLogin, onClose}) {
           <button className="tap" onClick={onLogin} style={{flex:1,padding:'11px',borderRadius:14,border:`1px solid ${C.border}`,background:'transparent',color:C.text,fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F}}>Ya tengo cuenta</button>
           <button className="tap" onClick={onClose} style={{flex:1,padding:'11px',borderRadius:14,border:'none',background:'transparent',color:C.textSec,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:F}}>Ahora no</button>
         </div>
+        <div style={{fontSize:11,color:C.textSec,textAlign:'center',lineHeight:1.4,marginTop:8}}>Si entras a una cuenta que ya usas, lo que anotaste como invitado puede no sumarse a ella.</div>
       </div>
     </div>
   );
