@@ -41,17 +41,17 @@ const DB_RAW = [
   {id:15, nombre:"Yogurt griego Danone",          marca:"Danone",       cat:"Lácteos",    porcion:150, cal:135, prot:10,  carbs:13,  grasas:4,   fibra:0, azucar:11, sodio:80,   emoji:"🥣"},
   {id:16, nombre:"Yogurt griego 0% Danone",       marca:"Danone",       cat:"Lácteos",    porcion:150, cal:85,  prot:10,  carbs:13,  grasas:0,   fibra:0, azucar:13, sodio:90,   emoji:"🥣"},
   {id:17, nombre:"Yogurt bebible Soprole",        marca:"Soprole",      cat:"Lácteos",    porcion:200, cal:160, prot:6,   carbs:26,  grasas:3,   fibra:0, azucar:0.5, sodio:25,   emoji:"🥤"},
-  {id:18, nombre:"Kéfir natural Colun",           marca:"Colun",        cat:"Lácteos",    porcion:150, cal:110, prot:7,   carbs:12,  grasas:3.5, fibra:0, azucar:13, sodio:90,   emoji:"🥣"},
-  {id:19, nombre:"Queso gauda Colun",             marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:105, prot:7,   carbs:0.5, grasas:8.5, fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:20, nombre:"Queso chanco Colun",            marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:95,  prot:6,   carbs:1,   grasas:8,   fibra:0, azucar:0.5, sodio:10,   emoji:"🧀", precio:2490, pesoCompra:200},
-  {id:21, nombre:"Queso mantecoso Colun",         marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:100, prot:6,   carbs:1,   grasas:8,   fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:22, nombre:"Queso laminado Soprole",        marca:"Soprole",      cat:"Lácteos",    porcion:25,  cal:80,  prot:5.5, carbs:0.5, grasas:6.5, fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:23, nombre:"Queso crema Philadelphia",      marca:"Kraft",        cat:"Lácteos",    porcion:30,  cal:90,  prot:2,   carbs:1.5, grasas:9,   fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:24, nombre:"Queso crema Soprole",           marca:"Soprole",      cat:"Lácteos",    porcion:30,  cal:85,  prot:2,   carbs:2,   grasas:8,   fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:25, nombre:"Ricotta Soprole",               marca:"Soprole",      cat:"Lácteos",    porcion:50,  cal:80,  prot:5,   carbs:2,   grasas:6,   fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:26, nombre:"Queso brie importado",          marca:"Genérico",     cat:"Lácteos",    porcion:30,  cal:100, prot:6,   carbs:0,   grasas:8.5, fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:27, nombre:"Queso parmesano rallado",       marca:"Genérico",     cat:"Lácteos",    porcion:15,  cal:55,  prot:5,   carbs:0,   grasas:4,   fibra:0, azucar:0.5, sodio:10,   emoji:"🧀"},
-  {id:28, nombre:"Manjar Colun",                  marca:"Colun",        cat:"Lácteos",    porcion:15,  cal:55,  prot:1,   carbs:12,  grasas:0.5, fibra:0, azucar:4.5, sodio:10,   emoji:"🍯"},
+  {id:18, nombre:"Kéfir natural Colun",           marca:"Colun",        cat:"Lácteos",    porcion:150, cal:110, prot:7,   carbs:12,  grasas:3.5, fibra:0, azucar:8, sodio:90,   emoji:"🥣"},
+  {id:19, nombre:"Queso gauda Colun",             marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:105, prot:7,   carbs:0.5, grasas:8.5, fibra:0, azucar:0, sodio:220,   emoji:"🧀"},
+  {id:20, nombre:"Queso chanco Colun",            marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:95,  prot:6,   carbs:1,   grasas:8,   fibra:0, azucar:0, sodio:210,   emoji:"🧀", precio:2490, pesoCompra:200},
+  {id:21, nombre:"Queso mantecoso Colun",         marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:100, prot:6,   carbs:1,   grasas:8,   fibra:0, azucar:0, sodio:200,   emoji:"🧀"},
+  {id:22, nombre:"Queso laminado Soprole",        marca:"Soprole",      cat:"Lácteos",    porcion:25,  cal:80,  prot:5.5, carbs:0.5, grasas:6.5, fibra:0, azucar:0, sodio:200,   emoji:"🧀"},
+  {id:23, nombre:"Queso crema Philadelphia",      marca:"Kraft",        cat:"Lácteos",    porcion:30,  cal:90,  prot:2,   carbs:1.5, grasas:9,   fibra:0, azucar:1, sodio:95,   emoji:"🧀"},
+  {id:24, nombre:"Queso crema Soprole",           marca:"Soprole",      cat:"Lácteos",    porcion:30,  cal:85,  prot:2,   carbs:2,   grasas:8,   fibra:0, azucar:1, sodio:110,   emoji:"🧀"},
+  {id:25, nombre:"Ricotta Soprole",               marca:"Soprole",      cat:"Lácteos",    porcion:50,  cal:80,  prot:5,   carbs:2,   grasas:6,   fibra:0, azucar:0.1, sodio:50,   emoji:"🧀"},
+  {id:26, nombre:"Queso brie importado",          marca:"Genérico",     cat:"Lácteos",    porcion:30,  cal:100, prot:6,   carbs:0,   grasas:8.5, fibra:0, azucar:0, sodio:190,   emoji:"🧀"},
+  {id:27, nombre:"Queso parmesano rallado",       marca:"Genérico",     cat:"Lácteos",    porcion:15,  cal:55,  prot:5,   carbs:0,   grasas:4,   fibra:0, azucar:0, sodio:230,   emoji:"🧀"},
+  {id:28, nombre:"Manjar Colun",                  marca:"Colun",        cat:"Lácteos",    porcion:15,  cal:55,  prot:1,   carbs:12,  grasas:0.5, fibra:0, azucar:11, sodio:25,   emoji:"🍯"},
   {id:29, nombre:"Mantequilla Colun",             marca:"Colun",        cat:"Lácteos",    porcion:10,  cal:72,  prot:0.1, carbs:0,   grasas:8,   fibra:0, azucar:0, sodio:10,   emoji:"🧈"},
   {id:30, nombre:"Margarina Soprole",             marca:"Soprole",      cat:"Lácteos",    porcion:10,  cal:62,  prot:0,   carbs:0,   grasas:7,   fibra:0, azucar:0, sodio:10,   emoji:"🧈"},
   {id:31, nombre:"Crema Soprole",                 marca:"Soprole",      cat:"Lácteos",    porcion:100, cal:330, prot:2.5, carbs:3,   grasas:35,  fibra:0, azucar:3, sodio:10,   emoji:"🫙"},
@@ -70,58 +70,58 @@ const DB_RAW = [
   {id:50, nombre:"Carne molida 80% magra",        marca:"Natural",      cat:"Carnes",     porcion:100, cal:255, prot:17,  carbs:0,   grasas:20,  fibra:0, azucar:0, sodio:45,   emoji:"🥩"},
   {id:51, nombre:"Carne molida 90% magra",        marca:"Natural",      cat:"Carnes",     porcion:100, cal:175, prot:20,  carbs:0,   grasas:10,  fibra:0, azucar:0, sodio:50,   emoji:"🥩", precio:4990, pesoCompra:1000},
   {id:52, nombre:"Cerdo chuleta",                 marca:"Natural",      cat:"Carnes",     porcion:100, cal:195, prot:24,  carbs:0,   grasas:10,  fibra:0, azucar:0, sodio:40,   emoji:"🥩"},
-  {id:53, nombre:"Lomo de cerdo",                 marca:"Natural",      cat:"Carnes",     porcion:100, cal:165, prot:25,  carbs:0,   grasas:6.5, fibra:0, azucar:0, sodio:5,   emoji:"🥩"},
+  {id:53, nombre:"Lomo de cerdo",                 marca:"Natural",      cat:"Carnes",     porcion:100, cal:165, prot:25,  carbs:0,   grasas:6.5, fibra:0, azucar:0, sodio:55,   emoji:"🥩"},
   {id:54, nombre:"Plateada de vacuno",            marca:"Natural",      cat:"Carnes",     porcion:100, cal:290, prot:22,  carbs:0,   grasas:22,  fibra:0, azucar:0, sodio:2,   emoji:"🥩"},
   {id:55, nombre:"Pavo pechuga",                  marca:"Natural",      cat:"Carnes",     porcion:100, cal:105, prot:24,  carbs:0,   grasas:1,   fibra:0, azucar:0, sodio:30,   emoji:"🍗", precio:5490, pesoCompra:1000},
   {id:56, nombre:"Cordero pierna",                marca:"Natural",      cat:"Carnes",     porcion:100, cal:250, prot:25,  carbs:0,   grasas:16,  fibra:0, azucar:0, sodio:2,   emoji:"🥩"},
-  {id:57, nombre:"Hamburguesa vacuno 150g",       marca:"Genérico",     cat:"Carnes",     porcion:150, cal:380, prot:26,  carbs:0,   grasas:30,  fibra:0, azucar:0, sodio:5,   emoji:"🍔"},
-  {id:58, nombre:"Hamburguesa pollo Ariztía 85g", marca:"Ariztía",      cat:"Carnes",     porcion:85,  cal:190, prot:14,  carbs:5,   grasas:13,  fibra:0, azucar:0, sodio:5,   emoji:"🍔"},
+  {id:57, nombre:"Hamburguesa vacuno 150g",       marca:"Genérico",     cat:"Carnes",     porcion:150, cal:380, prot:26,  carbs:0,   grasas:30,  fibra:0, azucar:0, sodio:100,   emoji:"🍔"},
+  {id:58, nombre:"Hamburguesa pollo Ariztía 85g", marca:"Ariztía",      cat:"Carnes",     porcion:85,  cal:190, prot:14,  carbs:5,   grasas:13,  fibra:0, azucar:1, sodio:400,   emoji:"🍔"},
 
   /* ── CECINAS ── */
   {id:60, nombre:"Vienesa San Jorge",             marca:"San Jorge",    cat:"Cecinas",    porcion:40,  cal:130, prot:6,   carbs:2,   grasas:11,  fibra:0, azucar:1, sodio:25,   emoji:"🌭"},
-  {id:61, nombre:"Vienesa Otto Kunkel",           marca:"Otto Kunkel",  cat:"Cecinas",    porcion:40,  cal:135, prot:6,   carbs:2,   grasas:11.5,fibra:0, azucar:12, sodio:100,   emoji:"🌭"},
-  {id:62, nombre:"Jamón de pavo San Jorge",       marca:"San Jorge",    cat:"Cecinas",    porcion:25,  cal:30,  prot:5.5, carbs:0.5, grasas:0.7, fibra:0, azucar:0, sodio:700,   emoji:"🥩"},
-  {id:63, nombre:"Jamón de cerdo San Jorge",      marca:"San Jorge",    cat:"Cecinas",    porcion:25,  cal:50,  prot:5,   carbs:0.5, grasas:3,   fibra:0, azucar:10, sodio:700,   emoji:"🥩"},
+  {id:61, nombre:"Vienesa Otto Kunkel",           marca:"Otto Kunkel",  cat:"Cecinas",    porcion:40,  cal:135, prot:6,   carbs:2,   grasas:11.5,fibra:0, azucar:0.8, sodio:400,   emoji:"🌭"},
+  {id:62, nombre:"Jamón de pavo San Jorge",       marca:"San Jorge",    cat:"Cecinas",    porcion:25,  cal:30,  prot:5.5, carbs:0.5, grasas:0.7, fibra:0, azucar:0.3, sodio:250,   emoji:"🥩"},
+  {id:63, nombre:"Jamón de cerdo San Jorge",      marca:"San Jorge",    cat:"Cecinas",    porcion:25,  cal:50,  prot:5,   carbs:0.5, grasas:3,   fibra:0, azucar:0.3, sodio:280,   emoji:"🥩"},
   {id:64, nombre:"Mortadela San Jorge",           marca:"San Jorge",    cat:"Cecinas",    porcion:25,  cal:70,  prot:4,   carbs:2,   grasas:5.5, fibra:0, azucar:1, sodio:700,   emoji:"🥩"},
-  {id:65, nombre:"Salame Montserrat",             marca:"Montserrat",   cat:"Cecinas",    porcion:30,  cal:110, prot:7,   carbs:0.5, grasas:9,   fibra:0, azucar:0, sodio:700,   emoji:"🥩"},
-  {id:66, nombre:"Jamón serrano Montserrat",      marca:"Montserrat",   cat:"Cecinas",    porcion:25,  cal:55,  prot:7,   carbs:0,   grasas:3,   fibra:0, azucar:0, sodio:700,   emoji:"🥩"},
-  {id:67, nombre:"Paté hígado Montserrat",        marca:"Montserrat",   cat:"Cecinas",    porcion:30,  cal:100, prot:5,   carbs:1,   grasas:9,   fibra:0, azucar:24, sodio:700,   emoji:"🫙"},
+  {id:65, nombre:"Salame Montserrat",             marca:"Montserrat",   cat:"Cecinas",    porcion:30,  cal:110, prot:7,   carbs:0.5, grasas:9,   fibra:0, azucar:0.3, sodio:530,   emoji:"🥩"},
+  {id:66, nombre:"Jamón serrano Montserrat",      marca:"Montserrat",   cat:"Cecinas",    porcion:25,  cal:55,  prot:7,   carbs:0,   grasas:3,   fibra:0, azucar:0, sodio:600,   emoji:"🥩"},
+  {id:67, nombre:"Paté hígado Montserrat",        marca:"Montserrat",   cat:"Cecinas",    porcion:30,  cal:100, prot:5,   carbs:1,   grasas:9,   fibra:0, azucar:0.5, sodio:210,   emoji:"🫙"},
   {id:68, nombre:"Chorizo San Jorge",             marca:"San Jorge",    cat:"Cecinas",    porcion:50,  cal:165, prot:8,   carbs:2,   grasas:14,  fibra:0, azucar:1, sodio:700,   emoji:"🌭"},
-  {id:69, nombre:"Tocino ahumado",                marca:"Genérico",     cat:"Cecinas",    porcion:30,  cal:130, prot:5,   carbs:0.5, grasas:12,  fibra:0, azucar:0, sodio:700,   emoji:"🥓"},
-  {id:70, nombre:"Pepperoni San Jorge",           marca:"San Jorge",    cat:"Cecinas",    porcion:30,  cal:120, prot:6,   carbs:1,   grasas:10,  fibra:0, azucar:0, sodio:700,   emoji:"🥩"},
+  {id:69, nombre:"Tocino ahumado",                marca:"Genérico",     cat:"Cecinas",    porcion:30,  cal:130, prot:5,   carbs:0.5, grasas:12,  fibra:0, azucar:0.3, sodio:450,   emoji:"🥓"},
+  {id:70, nombre:"Pepperoni San Jorge",           marca:"San Jorge",    cat:"Cecinas",    porcion:30,  cal:120, prot:6,   carbs:1,   grasas:10,  fibra:0, azucar:0.5, sodio:520,   emoji:"🥩"},
 
   /* ── PANES ── */
-  {id:80, nombre:"Marraqueta",                    marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:230, prot:7,   carbs:44,  grasas:2.5, fibra:2, azucar:2, sodio:380,   emoji:"🍞", precio:190, pesoCompra:80},
-  {id:81, nombre:"Hallulla",                      marca:"Artesanal",    cat:"Panes",      porcion:70,  cal:200, prot:6,   carbs:38,  grasas:3,   fibra:1.5, azucar:2, sodio:380, emoji:"🫓"},
-  {id:82, nombre:"Pan molde blanco Harry's",      marca:"Harry's",      cat:"Panes",      porcion:30,  cal:75,  prot:2.5, carbs:14,  grasas:1,   fibra:0.5, azucar:2, sodio:380, emoji:"🍞"},
-  {id:83, nombre:"Pan molde integral Harry's",    marca:"Harry's",      cat:"Panes",      porcion:30,  cal:68,  prot:3,   carbs:12,  grasas:0.8, fibra:2, azucar:2, sodio:380,   emoji:"🍞", precio:2290, pesoCompra:500},
-  {id:84, nombre:"Pan molde Bimbo blanco",        marca:"Bimbo",        cat:"Panes",      porcion:30,  cal:72,  prot:2.5, carbs:14,  grasas:0.8, fibra:0.5, azucar:2, sodio:380, emoji:"🍞"},
-  {id:85, nombre:"Pan molde Bimbo integral",      marca:"Bimbo",        cat:"Panes",      porcion:30,  cal:68,  prot:3,   carbs:12,  grasas:1,   fibra:2.5, azucar:2, sodio:380, emoji:"🍞", precio:2090, pesoCompra:480},
-  {id:86, nombre:"Pan de molde sin gluten Schär", marca:"Schär",        cat:"Panes",      porcion:35,  cal:90,  prot:2.5, carbs:17,  grasas:1.5, fibra:1, azucar:2, sodio:380,   emoji:"🍞"},
-  {id:87, nombre:"Pan pita Ideal",                marca:"Ideal",        cat:"Panes",      porcion:60,  cal:155, prot:5,   carbs:30,  grasas:1.5, fibra:1, azucar:2, sodio:380,   emoji:"🫓"},
-  {id:88, nombre:"Pan ciabatta",                  marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:215, prot:7,   carbs:41,  grasas:2,   fibra:1.5, azucar:2, sodio:380, emoji:"🥖"},
-  {id:89, nombre:"Baguette",                      marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:220, prot:7,   carbs:43,  grasas:1.5, fibra:1.5, azucar:2, sodio:380, emoji:"🥖"},
-  {id:90, nombre:"Sopaipilla",                    marca:"Artesanal",    cat:"Panes",      porcion:60,  cal:155, prot:3,   carbs:22,  grasas:6.5, fibra:1, azucar:2, sodio:380,   emoji:"🫓"},
-  {id:91, nombre:"Tostadas de agua Luchetti",     marca:"Luchetti",     cat:"Panes",      porcion:20,  cal:75,  prot:2,   carbs:15,  grasas:0.5, fibra:0.5, azucar:2, sodio:380, emoji:"🍘"},
-  {id:92, nombre:"Galletas de arroz Galletas",    marca:"Genérico",     cat:"Panes",      porcion:20,  cal:72,  prot:1.5, carbs:15,  grasas:0.5, fibra:0.5, azucar:2, sodio:380, emoji:"🍘"},
-  {id:93, nombre:"Pan de centeno",                marca:"Artesanal",    cat:"Panes",      porcion:35,  cal:85,  prot:3,   carbs:16,  grasas:0.8, fibra:2.5, azucar:2, sodio:380, emoji:"🍞"},
+  {id:80, nombre:"Marraqueta",                    marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:230, prot:7,   carbs:44,  grasas:2.5, fibra:2, azucar:1, sodio:480,   emoji:"🍞", precio:190, pesoCompra:80},
+  {id:81, nombre:"Hallulla",                      marca:"Artesanal",    cat:"Panes",      porcion:70,  cal:200, prot:6,   carbs:38,  grasas:3,   fibra:1.5, azucar:1, sodio:420, emoji:"🫓"},
+  {id:82, nombre:"Pan molde blanco Harry's",      marca:"Harry's",      cat:"Panes",      porcion:30,  cal:75,  prot:2.5, carbs:14,  grasas:1,   fibra:0.5, azucar:1.5, sodio:140, emoji:"🍞"},
+  {id:83, nombre:"Pan molde integral Harry's",    marca:"Harry's",      cat:"Panes",      porcion:30,  cal:68,  prot:3,   carbs:12,  grasas:0.8, fibra:2, azucar:1.5, sodio:130,   emoji:"🍞", precio:2290, pesoCompra:500},
+  {id:84, nombre:"Pan molde Bimbo blanco",        marca:"Bimbo",        cat:"Panes",      porcion:30,  cal:72,  prot:2.5, carbs:14,  grasas:0.8, fibra:0.5, azucar:1.8, sodio:140, emoji:"🍞"},
+  {id:85, nombre:"Pan molde Bimbo integral",      marca:"Bimbo",        cat:"Panes",      porcion:30,  cal:68,  prot:3,   carbs:12,  grasas:1,   fibra:2.5, azucar:1.5, sodio:135, emoji:"🍞", precio:2090, pesoCompra:480},
+  {id:86, nombre:"Pan de molde sin gluten Schär", marca:"Schär",        cat:"Panes",      porcion:35,  cal:90,  prot:2.5, carbs:17,  grasas:1.5, fibra:1, azucar:1.5, sodio:170,   emoji:"🍞"},
+  {id:87, nombre:"Pan pita Ideal",                marca:"Ideal",        cat:"Panes",      porcion:60,  cal:155, prot:5,   carbs:30,  grasas:1.5, fibra:1, azucar:1, sodio:320,   emoji:"🫓"},
+  {id:88, nombre:"Pan ciabatta",                  marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:215, prot:7,   carbs:41,  grasas:2,   fibra:1.5, azucar:1, sodio:450, emoji:"🥖"},
+  {id:89, nombre:"Baguette",                      marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:220, prot:7,   carbs:43,  grasas:1.5, fibra:1.5, azucar:2, sodio:480, emoji:"🥖"},
+  {id:90, nombre:"Sopaipilla",                    marca:"Artesanal",    cat:"Panes",      porcion:60,  cal:155, prot:3,   carbs:22,  grasas:6.5, fibra:1, azucar:0.5, sodio:220,   emoji:"🫓"},
+  {id:91, nombre:"Tostadas de agua Luchetti",     marca:"Luchetti",     cat:"Panes",      porcion:20,  cal:75,  prot:2,   carbs:15,  grasas:0.5, fibra:0.5, azucar:0.6, sodio:140, emoji:"🍘"},
+  {id:92, nombre:"Galletas de arroz Galletas",    marca:"Genérico",     cat:"Panes",      porcion:20,  cal:72,  prot:1.5, carbs:15,  grasas:0.5, fibra:0.5, azucar:0.2, sodio:50, emoji:"🍘"},
+  {id:93, nombre:"Pan de centeno",                marca:"Artesanal",    cat:"Panes",      porcion:35,  cal:85,  prot:3,   carbs:16,  grasas:0.8, fibra:2.5, azucar:1.3, sodio:210, emoji:"🍞"},
 
   /* ── CEREALES ── */
   {id:100,nombre:"Avena Quaker tradicional",      marca:"Quaker",       cat:"Cereales",   porcion:45,  cal:170, prot:6,   carbs:30,  grasas:3,   fibra:4, azucar:8, sodio:290,   emoji:"🌾", precio:1590, pesoCompra:1000},
   {id:101,nombre:"Avena instantánea Quaker",      marca:"Quaker",       cat:"Cereales",   porcion:35,  cal:130, prot:4.5, carbs:23,  grasas:2.5, fibra:3, azucar:18, sodio:180,   emoji:"🌾"},
   {id:102,nombre:"Musli Quaker",                  marca:"Quaker",       cat:"Cereales",   porcion:45,  cal:175, prot:4.5, carbs:32,  grasas:3.5, fibra:3.5, azucar:25, sodio:80, emoji:"🥣"},
-  {id:103,nombre:"Granola Quaker miel",           marca:"Quaker",       cat:"Cereales",   porcion:45,  cal:195, prot:4,   carbs:34,  grasas:5,   fibra:3, azucar:1, sodio:5,   emoji:"🥣"},
+  {id:103,nombre:"Granola Quaker miel",           marca:"Quaker",       cat:"Cereales",   porcion:45,  cal:195, prot:4,   carbs:34,  grasas:5,   fibra:3, azucar:12, sodio:60,   emoji:"🥣"},
   {id:104,nombre:"Corn Flakes Nestlé",            marca:"Nestlé",       cat:"Cereales",   porcion:30,  cal:110, prot:2.5, carbs:25,  grasas:0.2, fibra:0.8, azucar:6, sodio:100, emoji:"🥣"},
   {id:105,nombre:"Fitness Nestlé",                marca:"Nestlé",       cat:"Cereales",   porcion:30,  cal:110, prot:3,   carbs:23,  grasas:0.8, fibra:1.5, azucar:22, sodio:200, emoji:"🥣"},
   {id:106,nombre:"Zucaritas Kellogg's",           marca:"Kellogg's",    cat:"Cereales",   porcion:30,  cal:115, prot:1.5, carbs:27,  grasas:0.2, fibra:0.5, azucar:10, sodio:200, emoji:"🐯"},
   {id:107,nombre:"Special K Kellogg's",           marca:"Kellogg's",    cat:"Cereales",   porcion:30,  cal:110, prot:3.5, carbs:22,  grasas:0.5, fibra:1, azucar:20, sodio:200,   emoji:"🥣"},
   {id:108,nombre:"Milo Nestlé polvo",             marca:"Nestlé",       cat:"Cereales",   porcion:20,  cal:80,  prot:3,   carbs:15,  grasas:1.2, fibra:0.5, azucar:15, sodio:200, emoji:"🍫"},
-  {id:109,nombre:"Granola sin azúcar",            marca:"Genérico",     cat:"Cereales",   porcion:45,  cal:185, prot:5,   carbs:28,  grasas:7,   fibra:4, azucar:12, sodio:200,   emoji:"🥣"},
-  {id:110,nombre:"Weetabix",                      marca:"Weetabix",     cat:"Cereales",   porcion:37,  cal:130, prot:4.5, carbs:26,  grasas:0.7, fibra:3.5, azucar:12, sodio:200, emoji:"🥣"},
+  {id:109,nombre:"Granola sin azúcar",            marca:"Genérico",     cat:"Cereales",   porcion:45,  cal:185, prot:5,   carbs:28,  grasas:7,   fibra:4, azucar:3, sodio:10,   emoji:"🥣"},
+  {id:110,nombre:"Weetabix",                      marca:"Weetabix",     cat:"Cereales",   porcion:37,  cal:130, prot:4.5, carbs:26,  grasas:0.7, fibra:3.5, azucar:1.6, sodio:100, emoji:"🥣"},
 
   /* ── SNACKS ── */
-  {id:120,nombre:"Alfajor Costa",                 marca:"Costa",        cat:"Snacks",     porcion:42,  cal:190, prot:2.5, carbs:28,  grasas:8,   fibra:0.5, azucar:2, sodio:380, emoji:"🍪"},
-  {id:121,nombre:"Galletas Tritón Costa",         marca:"Costa",        cat:"Snacks",     porcion:30,  cal:145, prot:1.5, carbs:21,  grasas:6,   fibra:0.5, azucar:2, sodio:450, emoji:"🍪"},
+  {id:120,nombre:"Alfajor Costa",                 marca:"Costa",        cat:"Snacks",     porcion:42,  cal:190, prot:2.5, carbs:28,  grasas:8,   fibra:0.5, azucar:20, sodio:60, emoji:"🍪"},
+  {id:121,nombre:"Galletas Tritón Costa",         marca:"Costa",        cat:"Snacks",     porcion:30,  cal:145, prot:1.5, carbs:21,  grasas:6,   fibra:0.5, azucar:11, sodio:95, emoji:"🍪"},
   {id:122,nombre:"Chocman Costa",                 marca:"Costa",        cat:"Snacks",     porcion:42,  cal:180, prot:2,   carbs:26,  grasas:8,   fibra:0.5, azucar:1.5, sodio:400, emoji:"🍫"},
   {id:123,nombre:"Turrón de Viena Costa",         marca:"Costa",        cat:"Snacks",     porcion:30,  cal:125, prot:1.5, carbs:20,  grasas:4.5, fibra:0.5, azucar:3, sodio:480, emoji:"🍫"},
   {id:124,nombre:"Oreo",                          marca:"Nabisco",      cat:"Snacks",     porcion:34,  cal:160, prot:1.5, carbs:25,  grasas:7,   fibra:0.5, azucar:4, sodio:380, emoji:"🍪"},
@@ -129,22 +129,22 @@ const DB_RAW = [
   {id:126,nombre:"Papas fritas Lays Max",         marca:"Lays",         cat:"Snacks",     porcion:28,  cal:155, prot:2,   carbs:14,  grasas:11,  fibra:1, azucar:2, sodio:250,   emoji:"🥔"},
   {id:127,nombre:"Pringles original",             marca:"Pringles",     cat:"Snacks",     porcion:28,  cal:150, prot:2,   carbs:16,  grasas:9,   fibra:1, azucar:1.5, sodio:250,   emoji:"🥔"},
   {id:128,nombre:"Doritos nacho",                 marca:"Doritos",      cat:"Snacks",     porcion:28,  cal:140, prot:2,   carbs:18,  grasas:7,   fibra:1.5, azucar:5, sodio:250, emoji:"🌽"},
-  {id:129,nombre:"Cheetos",                       marca:"Cheetos",      cat:"Snacks",     porcion:28,  cal:150, prot:2,   carbs:15,  grasas:10,  fibra:0.5, azucar:18, sodio:250, emoji:"🧡"},
-  {id:130,nombre:"Kuchen artesanal",              marca:"Artesanal",    cat:"Snacks",     porcion:80,  cal:340, prot:5,   carbs:42,  grasas:17,  fibra:1, azucar:18, sodio:250,   emoji:"🥧"},
-  {id:131,nombre:"Maní tostado salado",           marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:175, prot:7,   carbs:6,   grasas:14,  fibra:2, azucar:18, sodio:250,   emoji:"🥜"},
-  {id:132,nombre:"Almendras naturales",           marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:175, prot:6,   carbs:6,   grasas:15,  fibra:3.5, azucar:18, sodio:250, emoji:"🥜"},
-  {id:133,nombre:"Nueces",                        marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:195, prot:4.5, carbs:4,   grasas:19,  fibra:2, azucar:18, sodio:250,   emoji:"🥜"},
-  {id:134,nombre:"Pistachos",                     marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:170, prot:6,   carbs:8,   grasas:14,  fibra:3, azucar:18, sodio:250,   emoji:"🥜"},
-  {id:135,nombre:"Pasas",                         marca:"Genérico",     cat:"Snacks",     porcion:40,  cal:120, prot:1,   carbs:32,  grasas:0.2, fibra:1.5, azucar:18, sodio:250, emoji:"🍇"},
-  {id:136,nombre:"Mix de frutos secos",           marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:170, prot:4,   carbs:12,  grasas:13,  fibra:2, azucar:18, sodio:250,   emoji:"🥜"},
-  {id:137,nombre:"Barra cereal Quaker",           marca:"Quaker",       cat:"Snacks",     porcion:35,  cal:130, prot:2,   carbs:25,  grasas:3,   fibra:1.5, azucar:18, sodio:250, emoji:"🍫"},
-  {id:138,nombre:"Galletas María Luchetti",       marca:"Luchetti",     cat:"Snacks",     porcion:30,  cal:125, prot:2,   carbs:22,  grasas:3.5, fibra:0.5, azucar:18, sodio:250, emoji:"🍪"},
-  {id:139,nombre:"Chocolate Sahne-Nuss",          marca:"Sahne-Nuss",   cat:"Snacks",     porcion:40,  cal:215, prot:4,   carbs:22,  grasas:13,  fibra:1.5, azucar:18, sodio:250, emoji:"🍫"},
-  {id:140,nombre:"Chocolate Costa bitter 70%",    marca:"Costa",        cat:"Snacks",     porcion:30,  cal:165, prot:3,   carbs:14,  grasas:12,  fibra:2.5, azucar:18, sodio:250, emoji:"🍫"},
+  {id:129,nombre:"Cheetos",                       marca:"Cheetos",      cat:"Snacks",     porcion:28,  cal:150, prot:2,   carbs:15,  grasas:10,  fibra:0.5, azucar:1, sodio:290, emoji:"🧡"},
+  {id:130,nombre:"Kuchen artesanal",              marca:"Artesanal",    cat:"Snacks",     porcion:80,  cal:340, prot:5,   carbs:42,  grasas:17,  fibra:1, azucar:20, sodio:120,   emoji:"🥧"},
+  {id:131,nombre:"Maní tostado salado",           marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:175, prot:7,   carbs:6,   grasas:14,  fibra:2, azucar:1.3, sodio:120,   emoji:"🥜"},
+  {id:132,nombre:"Almendras naturales",           marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:175, prot:6,   carbs:6,   grasas:15,  fibra:3.5, azucar:1.3, sodio:0, emoji:"🥜"},
+  {id:133,nombre:"Nueces",                        marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:195, prot:4.5, carbs:4,   grasas:19,  fibra:2, azucar:0.8, sodio:1,   emoji:"🥜"},
+  {id:134,nombre:"Pistachos",                     marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:170, prot:6,   carbs:8,   grasas:14,  fibra:3, azucar:2.3, sodio:0,   emoji:"🥜"},
+  {id:135,nombre:"Pasas",                         marca:"Genérico",     cat:"Snacks",     porcion:40,  cal:120, prot:1,   carbs:32,  grasas:0.2, fibra:1.5, azucar:24, sodio:4, emoji:"🍇"},
+  {id:136,nombre:"Mix de frutos secos",           marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:170, prot:4,   carbs:12,  grasas:13,  fibra:2, azucar:6, sodio:30,   emoji:"🥜"},
+  {id:137,nombre:"Barra cereal Quaker",           marca:"Quaker",       cat:"Snacks",     porcion:35,  cal:130, prot:2,   carbs:25,  grasas:3,   fibra:1.5, azucar:9, sodio:60, emoji:"🍫"},
+  {id:138,nombre:"Galletas María Luchetti",       marca:"Luchetti",     cat:"Snacks",     porcion:30,  cal:125, prot:2,   carbs:22,  grasas:3.5, fibra:0.5, azucar:6.5, sodio:90, emoji:"🍪"},
+  {id:139,nombre:"Chocolate Sahne-Nuss",          marca:"Sahne-Nuss",   cat:"Snacks",     porcion:40,  cal:215, prot:4,   carbs:22,  grasas:13,  fibra:1.5, azucar:20, sodio:30, emoji:"🍫"},
+  {id:140,nombre:"Chocolate Costa bitter 70%",    marca:"Costa",        cat:"Snacks",     porcion:30,  cal:165, prot:3,   carbs:14,  grasas:12,  fibra:2.5, azucar:8.5, sodio:6, emoji:"🍫"},
 
   /* ── BEBIDAS ── */
   {id:150,nombre:"Coca-Cola lata 350ml",          marca:"Coca-Cola",    cat:"Bebidas",    porcion:350, cal:148, prot:0,   carbs:37,  grasas:0,   fibra:0, azucar:10, sodio:20,   emoji:"🥤"},
-  {id:151,nombre:"Coca-Cola Zero lata 350ml",     marca:"Coca-Cola",    cat:"Bebidas",    porcion:350, cal:2,   prot:0,   carbs:0.5, grasas:0,   fibra:0, azucar:12, sodio:20,   emoji:"🥤"},
+  {id:151,nombre:"Coca-Cola Zero lata 350ml",     marca:"Coca-Cola",    cat:"Bebidas",    porcion:350, cal:2,   prot:0,   carbs:0.5, grasas:0,   fibra:0, azucar:0, sodio:40,   emoji:"🥤"},
   {id:152,nombre:"Pepsi lata 350ml",              marca:"Pepsi",        cat:"Bebidas",    porcion:350, cal:145, prot:0,   carbs:36,  grasas:0,   fibra:0, azucar:8, sodio:20,   emoji:"🥤"},
   {id:153,nombre:"Fanta naranja lata 350ml",      marca:"Coca-Cola",    cat:"Bebidas",    porcion:350, cal:165, prot:0,   carbs:41,  grasas:0,   fibra:0, azucar:9, sodio:20,   emoji:"🥤"},
   {id:154,nombre:"Sprite lata 350ml",             marca:"Coca-Cola",    cat:"Bebidas",    porcion:350, cal:145, prot:0,   carbs:36,  grasas:0,   fibra:0, azucar:7, sodio:20,   emoji:"🥤"},
@@ -154,55 +154,55 @@ const DB_RAW = [
   {id:158,nombre:"Monster Energy 473ml",          marca:"Monster",      cat:"Bebidas",    porcion:473, cal:220, prot:0,   carbs:55,  grasas:0,   fibra:0, azucar:8, sodio:20,   emoji:"⚡"},
   {id:159,nombre:"Red Bull 250ml",                marca:"Red Bull",     cat:"Bebidas",    porcion:250, cal:115, prot:0,   carbs:28,  grasas:0,   fibra:0, azucar:10, sodio:20,   emoji:"🐂"},
   {id:160,nombre:"Cerveza Cristal lata 350ml",    marca:"CCU",          cat:"Bebidas",    porcion:350, cal:150, prot:1.5, carbs:14,  grasas:0,   fibra:0, azucar:3, sodio:20,   emoji:"🍺"},
-  {id:161,nombre:"Cerveza Escudo lata 350ml",     marca:"CCU",          cat:"Bebidas",    porcion:350, cal:148, prot:1.5, carbs:13,  grasas:0,   fibra:0, azucar:15, sodio:20,   emoji:"🍺"},
-  {id:162,nombre:"Cerveza Heineken 330ml",        marca:"Heineken",     cat:"Bebidas",    porcion:330, cal:150, prot:1.5, carbs:11,  grasas:0,   fibra:0, azucar:12, sodio:20,   emoji:"🍺"},
+  {id:161,nombre:"Cerveza Escudo lata 350ml",     marca:"CCU",          cat:"Bebidas",    porcion:350, cal:148, prot:1.5, carbs:13,  grasas:0,   fibra:0, azucar:0, sodio:15,   emoji:"🍺"},
+  {id:162,nombre:"Cerveza Heineken 330ml",        marca:"Heineken",     cat:"Bebidas",    porcion:330, cal:150, prot:1.5, carbs:11,  grasas:0,   fibra:0, azucar:0, sodio:15,   emoji:"🍺"},
   {id:163,nombre:"Jugo Watts naranja 200ml",      marca:"Watts",        cat:"Bebidas",    porcion:200, cal:95,  prot:0.5, carbs:22,  grasas:0,   fibra:0, azucar:4, sodio:20,   emoji:"🧃"},
   {id:164,nombre:"Jugo Andina manzana 250ml",     marca:"Andina",       cat:"Bebidas",    porcion:250, cal:110, prot:0.5, carbs:26,  grasas:0,   fibra:0, azucar:4, sodio:20,   emoji:"🧃"},
   {id:165,nombre:"Jugo Watt's natural naranja",   marca:"Watt's",       cat:"Bebidas",    porcion:200, cal:88,  prot:1.5, carbs:20,  grasas:0,   fibra:0.5, azucar:13, sodio:20, emoji:"🍊"},
-  {id:166,nombre:"Agua Cachantun 500ml",          marca:"Cachantun",    cat:"Bebidas",    porcion:500, cal:0,   prot:0,   carbs:0,   grasas:0,   fibra:0, azucar:9, sodio:20,   emoji:"💧"},
-  {id:167,nombre:"Agua con gas Cachantun 500ml",  marca:"Cachantun",    cat:"Bebidas",    porcion:500, cal:0,   prot:0,   carbs:0,   grasas:0,   fibra:0, azucar:10, sodio:20,   emoji:"💧"},
-  {id:168,nombre:"Café Nescafé negro",            marca:"Nestlé",       cat:"Bebidas",    porcion:240, cal:5,   prot:0.3, carbs:0.7, grasas:0,   fibra:0, azucar:8, sodio:20,   emoji:"☕"},
+  {id:166,nombre:"Agua Cachantun 500ml",          marca:"Cachantun",    cat:"Bebidas",    porcion:500, cal:0,   prot:0,   carbs:0,   grasas:0,   fibra:0, azucar:0, sodio:10,   emoji:"💧"},
+  {id:167,nombre:"Agua con gas Cachantun 500ml",  marca:"Cachantun",    cat:"Bebidas",    porcion:500, cal:0,   prot:0,   carbs:0,   grasas:0,   fibra:0, azucar:0, sodio:20,   emoji:"💧"},
+  {id:168,nombre:"Café Nescafé negro",            marca:"Nestlé",       cat:"Bebidas",    porcion:240, cal:5,   prot:0.3, carbs:0.7, grasas:0,   fibra:0, azucar:0, sodio:5,   emoji:"☕"},
   {id:169,nombre:"Café con leche Nescafé",        marca:"Nestlé",       cat:"Bebidas",    porcion:240, cal:90,  prot:4,   carbs:12,  grasas:2.5, fibra:0, azucar:11, sodio:20,   emoji:"☕"},
-  {id:170,nombre:"Té negro en bolsita",           marca:"Genérico",     cat:"Bebidas",    porcion:240, cal:2,   prot:0,   carbs:0.5, grasas:0,   fibra:0, azucar:5, sodio:20,   emoji:"🍵"},
-  {id:171,nombre:"Vino tinto copa 150ml",         marca:"Genérico",     cat:"Bebidas",    porcion:150, cal:125, prot:0,   carbs:4,   grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🍷"},
-  {id:172,nombre:"Vino blanco copa 150ml",        marca:"Genérico",     cat:"Bebidas",    porcion:150, cal:120, prot:0,   carbs:4,   grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🥂"},
-  {id:173,nombre:"Kombucha GT's 480ml",           marca:"GT's",         cat:"Bebidas",    porcion:480, cal:50,  prot:0,   carbs:12,  grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🍶"},
+  {id:170,nombre:"Té negro en bolsita",           marca:"Genérico",     cat:"Bebidas",    porcion:240, cal:2,   prot:0,   carbs:0.5, grasas:0,   fibra:0, azucar:0, sodio:7,   emoji:"🍵"},
+  {id:171,nombre:"Vino tinto copa 150ml",         marca:"Genérico",     cat:"Bebidas",    porcion:150, cal:125, prot:0,   carbs:4,   grasas:0,   fibra:0, azucar:0.9, sodio:6,   emoji:"🍷"},
+  {id:172,nombre:"Vino blanco copa 150ml",        marca:"Genérico",     cat:"Bebidas",    porcion:150, cal:120, prot:0,   carbs:4,   grasas:0,   fibra:0, azucar:1.5, sodio:7,   emoji:"🥂"},
+  {id:173,nombre:"Kombucha GT's 480ml",           marca:"GT's",         cat:"Bebidas",    porcion:480, cal:50,  prot:0,   carbs:12,  grasas:0,   fibra:0, azucar:10, sodio:20,   emoji:"🍶"},
 
   /* ── FRUTAS ── */
-  {id:180,nombre:"Palta Hass",                    marca:"Natural",      cat:"Frutas",     porcion:80,  cal:130, prot:1.5, carbs:7,   grasas:12,  fibra:5, azucar:10, sodio:2,   emoji:"🥑", precio:1490, pesoCompra:500},
-  {id:181,nombre:"Manzana fuji",                  marca:"Natural",      cat:"Frutas",     porcion:150, cal:80,  prot:0.5, carbs:20,  grasas:0.3, fibra:3, azucar:10, sodio:2,   emoji:"🍎", precio:1290, pesoCompra:1000},
-  {id:182,nombre:"Plátano",                       marca:"Natural",      cat:"Frutas",     porcion:120, cal:105, prot:1.5, carbs:27,  grasas:0.3, fibra:3, azucar:10, sodio:2,   emoji:"🍌", precio:990, pesoCompra:1000},
-  {id:183,nombre:"Naranja navel",                 marca:"Natural",      cat:"Frutas",     porcion:200, cal:90,  prot:2,   carbs:22,  grasas:0,   fibra:4, azucar:10, sodio:2,   emoji:"🍊"},
-  {id:184,nombre:"Frutillas",                     marca:"Natural",      cat:"Frutas",     porcion:150, cal:50,  prot:1,   carbs:12,  grasas:0.5, fibra:3, azucar:10, sodio:2,   emoji:"🍓"},
-  {id:185,nombre:"Uva red globe",                 marca:"Natural",      cat:"Frutas",     porcion:100, cal:70,  prot:0.7, carbs:18,  grasas:0.2, fibra:1, azucar:10, sodio:2,   emoji:"🍇"},
-  {id:186,nombre:"Durazno",                       marca:"Natural",      cat:"Frutas",     porcion:130, cal:50,  prot:1,   carbs:13,  grasas:0.3, fibra:2, azucar:10, sodio:2,   emoji:"🍑"},
-  {id:187,nombre:"Lúcuma",                        marca:"Natural",      cat:"Frutas",     porcion:100, cal:99,  prot:1.5, carbs:23,  grasas:0.5, fibra:2, azucar:10, sodio:2,   emoji:"🍋"},
-  {id:188,nombre:"Kiwi",                          marca:"Natural",      cat:"Frutas",     porcion:80,  cal:50,  prot:1,   carbs:12,  grasas:0.4, fibra:2.5, azucar:10, sodio:2, emoji:"🥝"},
-  {id:189,nombre:"Chirimoya",                     marca:"Natural",      cat:"Frutas",     porcion:100, cal:75,  prot:1.5, carbs:18,  grasas:0.5, fibra:2.5, azucar:10, sodio:2, emoji:"🍈"},
-  {id:190,nombre:"Sandía",                        marca:"Natural",      cat:"Frutas",     porcion:200, cal:60,  prot:1,   carbs:15,  grasas:0.2, fibra:1, azucar:10, sodio:2,   emoji:"🍉"},
-  {id:191,nombre:"Melón",                         marca:"Natural",      cat:"Frutas",     porcion:200, cal:68,  prot:1.5, carbs:16,  grasas:0.3, fibra:1.5, azucar:10, sodio:2, emoji:"🍈"},
+  {id:180,nombre:"Palta Hass",                    marca:"Natural",      cat:"Frutas",     porcion:80,  cal:130, prot:1.5, carbs:7,   grasas:12,  fibra:5, azucar:0.5, sodio:2,   emoji:"🥑", precio:1490, pesoCompra:500},
+  {id:181,nombre:"Manzana fuji",                  marca:"Natural",      cat:"Frutas",     porcion:150, cal:80,  prot:0.5, carbs:20,  grasas:0.3, fibra:3, azucar:15.5, sodio:2,   emoji:"🍎", precio:1290, pesoCompra:1000},
+  {id:182,nombre:"Plátano",                       marca:"Natural",      cat:"Frutas",     porcion:120, cal:105, prot:1.5, carbs:27,  grasas:0.3, fibra:3, azucar:14.7, sodio:2,   emoji:"🍌", precio:990, pesoCompra:1000},
+  {id:183,nombre:"Naranja navel",                 marca:"Natural",      cat:"Frutas",     porcion:200, cal:90,  prot:2,   carbs:22,  grasas:0,   fibra:4, azucar:18, sodio:2,   emoji:"🍊"},
+  {id:184,nombre:"Frutillas",                     marca:"Natural",      cat:"Frutas",     porcion:150, cal:50,  prot:1,   carbs:12,  grasas:0.5, fibra:3, azucar:7.3, sodio:2,   emoji:"🍓"},
+  {id:185,nombre:"Uva red globe",                 marca:"Natural",      cat:"Frutas",     porcion:100, cal:70,  prot:0.7, carbs:18,  grasas:0.2, fibra:1, azucar:16, sodio:2,   emoji:"🍇"},
+  {id:186,nombre:"Durazno",                       marca:"Natural",      cat:"Frutas",     porcion:130, cal:50,  prot:1,   carbs:13,  grasas:0.3, fibra:2, azucar:11, sodio:2,   emoji:"🍑"},
+  {id:187,nombre:"Lúcuma",                        marca:"Natural",      cat:"Frutas",     porcion:100, cal:99,  prot:1.5, carbs:23,  grasas:0.5, fibra:2, azucar:12, sodio:2,   emoji:"🍋"},
+  {id:188,nombre:"Kiwi",                          marca:"Natural",      cat:"Frutas",     porcion:80,  cal:50,  prot:1,   carbs:12,  grasas:0.4, fibra:2.5, azucar:7.2, sodio:2, emoji:"🥝"},
+  {id:189,nombre:"Chirimoya",                     marca:"Natural",      cat:"Frutas",     porcion:100, cal:75,  prot:1.5, carbs:18,  grasas:0.5, fibra:2.5, azucar:13, sodio:2, emoji:"🍈"},
+  {id:190,nombre:"Sandía",                        marca:"Natural",      cat:"Frutas",     porcion:200, cal:60,  prot:1,   carbs:15,  grasas:0.2, fibra:1, azucar:12.4, sodio:2,   emoji:"🍉"},
+  {id:191,nombre:"Melón",                         marca:"Natural",      cat:"Frutas",     porcion:200, cal:68,  prot:1.5, carbs:16,  grasas:0.3, fibra:1.5, azucar:16, sodio:2, emoji:"🍈"},
   {id:192,nombre:"Arándanos",                     marca:"Natural",      cat:"Frutas",     porcion:100, cal:57,  prot:0.7, carbs:14,  grasas:0.3, fibra:2.5, azucar:10, sodio:2, emoji:"🫐"},
-  {id:193,nombre:"Frambuesas",                    marca:"Natural",      cat:"Frutas",     porcion:100, cal:52,  prot:1,   carbs:12,  grasas:0.7, fibra:6.5, azucar:10, sodio:2, emoji:"🍓"},
-  {id:194,nombre:"Pera",                          marca:"Natural",      cat:"Frutas",     porcion:150, cal:85,  prot:0.5, carbs:23,  grasas:0.2, fibra:4, azucar:10, sodio:2,   emoji:"🍐"},
-  {id:195,nombre:"Ciruela",                       marca:"Natural",      cat:"Frutas",     porcion:80,  cal:38,  prot:0.5, carbs:10,  grasas:0.1, fibra:1.5, azucar:10, sodio:2, emoji:"🍑"},
-  {id:196,nombre:"Mango",                         marca:"Natural",      cat:"Frutas",     porcion:150, cal:95,  prot:1,   carbs:25,  grasas:0.4, fibra:2.5, azucar:10, sodio:2, emoji:"🥭"},
-  {id:197,nombre:"Piña",                          marca:"Natural",      cat:"Frutas",     porcion:150, cal:78,  prot:0.9, carbs:20,  grasas:0.2, fibra:2, azucar:10, sodio:2,   emoji:"🍍"},
+  {id:193,nombre:"Frambuesas",                    marca:"Natural",      cat:"Frutas",     porcion:100, cal:52,  prot:1,   carbs:12,  grasas:0.7, fibra:6.5, azucar:4.4, sodio:2, emoji:"🍓"},
+  {id:194,nombre:"Pera",                          marca:"Natural",      cat:"Frutas",     porcion:150, cal:85,  prot:0.5, carbs:23,  grasas:0.2, fibra:4, azucar:15, sodio:2,   emoji:"🍐"},
+  {id:195,nombre:"Ciruela",                       marca:"Natural",      cat:"Frutas",     porcion:80,  cal:38,  prot:0.5, carbs:10,  grasas:0.1, fibra:1.5, azucar:8, sodio:2, emoji:"🍑"},
+  {id:196,nombre:"Mango",                         marca:"Natural",      cat:"Frutas",     porcion:150, cal:95,  prot:1,   carbs:25,  grasas:0.4, fibra:2.5, azucar:20.5, sodio:2, emoji:"🥭"},
+  {id:197,nombre:"Piña",                          marca:"Natural",      cat:"Frutas",     porcion:150, cal:78,  prot:0.9, carbs:20,  grasas:0.2, fibra:2, azucar:15, sodio:2,   emoji:"🍍"},
 
   /* ── VERDURAS ── */
   {id:200,nombre:"Tomate",                        marca:"Natural",      cat:"Verduras",   porcion:120, cal:25,  prot:1,   carbs:5,   grasas:0.3, fibra:1.5, azucar:4,  sodio:6,   emoji:"🍅", precio:990, pesoCompra:1000},
   {id:201,nombre:"Lechuga romana",                marca:"Natural",      cat:"Verduras",   porcion:80,  cal:14,  prot:1,   carbs:2,   grasas:0.2, fibra:1.5, azucar:1,  sodio:8,  emoji:"🥬", precio:790, pesoCompra:300},
-  {id:202,nombre:"Espinaca",                      marca:"Natural",      cat:"Verduras",   porcion:80,  cal:18,  prot:2.5, carbs:2,   grasas:0.3, fibra:1.5, azucar:38, sodio:20, emoji:"🥬", precio:590, pesoCompra:200},
-  {id:203,nombre:"Choclo",                        marca:"Natural",      cat:"Verduras",   porcion:100, cal:65,  prot:2,   carbs:14,  grasas:0.7, fibra:1.5, azucar:25, sodio:20, emoji:"🌽"},
-  {id:204,nombre:"Zanahoria",                     marca:"Natural",      cat:"Verduras",   porcion:100, cal:41,  prot:0.9, carbs:10,  grasas:0.2, fibra:2.8, azucar:30, sodio:20, emoji:"🥕", precio:690, pesoCompra:1000},
-  {id:205,nombre:"Cebolla",                       marca:"Natural",      cat:"Verduras",   porcion:100, cal:40,  prot:1,   carbs:9,   grasas:0.1, fibra:1.7, azucar:35, sodio:20, emoji:"🧅"},
+  {id:202,nombre:"Espinaca",                      marca:"Natural",      cat:"Verduras",   porcion:80,  cal:18,  prot:2.5, carbs:2,   grasas:0.3, fibra:1.5, azucar:0.3, sodio:63, emoji:"🥬", precio:590, pesoCompra:200},
+  {id:203,nombre:"Choclo",                        marca:"Natural",      cat:"Verduras",   porcion:100, cal:65,  prot:2,   carbs:14,  grasas:0.7, fibra:1.5, azucar:4.5, sodio:20, emoji:"🌽"},
+  {id:204,nombre:"Zanahoria",                     marca:"Natural",      cat:"Verduras",   porcion:100, cal:41,  prot:0.9, carbs:10,  grasas:0.2, fibra:2.8, azucar:4.7, sodio:69, emoji:"🥕", precio:690, pesoCompra:1000},
+  {id:205,nombre:"Cebolla",                       marca:"Natural",      cat:"Verduras",   porcion:100, cal:40,  prot:1,   carbs:9,   grasas:0.1, fibra:1.7, azucar:4.2, sodio:4, emoji:"🧅"},
   {id:206,nombre:"Papa blanca",                   marca:"Natural",      cat:"Verduras",   porcion:150, cal:120, prot:2.5, carbs:27,  grasas:0.2, fibra:2.5, azucar:1.5,sodio:10, emoji:"🥔", precio:790, pesoCompra:1000},
   {id:207,nombre:"Camote/batata",                 marca:"Natural",      cat:"Verduras",   porcion:150, cal:130, prot:2,   carbs:30,  grasas:0.2, fibra:4, azucar:22, sodio:20,   emoji:"🍠"},
-  {id:208,nombre:"Brócoli",                       marca:"Natural",      cat:"Verduras",   porcion:100, cal:34,  prot:2.8, carbs:7,   grasas:0.4, fibra:2.6, azucar:28, sodio:20, emoji:"🥦"},
-  {id:209,nombre:"Coliflor",                      marca:"Natural",      cat:"Verduras",   porcion:100, cal:25,  prot:2,   carbs:5,   grasas:0.3, fibra:2, azucar:32, sodio:20,   emoji:"🥦"},
-  {id:210,nombre:"Pepino",                        marca:"Natural",      cat:"Verduras",   porcion:100, cal:16,  prot:0.7, carbs:3,   grasas:0.1, fibra:1, azucar:18, sodio:20,   emoji:"🥒"},
+  {id:208,nombre:"Brócoli",                       marca:"Natural",      cat:"Verduras",   porcion:100, cal:34,  prot:2.8, carbs:7,   grasas:0.4, fibra:2.6, azucar:1.7, sodio:33, emoji:"🥦"},
+  {id:209,nombre:"Coliflor",                      marca:"Natural",      cat:"Verduras",   porcion:100, cal:25,  prot:2,   carbs:5,   grasas:0.3, fibra:2, azucar:1.9, sodio:30,   emoji:"🥦"},
+  {id:210,nombre:"Pepino",                        marca:"Natural",      cat:"Verduras",   porcion:100, cal:16,  prot:0.7, carbs:3,   grasas:0.1, fibra:1, azucar:1.7, sodio:2,   emoji:"🥒"},
   {id:211,nombre:"Pimentón rojo",                 marca:"Natural",      cat:"Verduras",   porcion:120, cal:38,  prot:1.5, carbs:9,   grasas:0.3, fibra:3,   azucar:6,  sodio:4,    emoji:"🫑"},
   {id:212,nombre:"Pimentón verde",                marca:"Natural",      cat:"Verduras",   porcion:120, cal:30,  prot:1,   carbs:7,   grasas:0.2, fibra:2.5, azucar:3,  sodio:3,  emoji:"🫑"},
-  {id:213,nombre:"Zapallo camote",                marca:"Natural",      cat:"Verduras",   porcion:100, cal:26,  prot:1,   carbs:6,   grasas:0.1, fibra:1.5, azucar:20, sodio:380, emoji:"🎃"},
+  {id:213,nombre:"Zapallo camote",                marca:"Natural",      cat:"Verduras",   porcion:100, cal:26,  prot:1,   carbs:6,   grasas:0.1, fibra:1.5, azucar:2.5, sodio:1, emoji:"🎃"},
   {id:214,nombre:"Berenjena",                     marca:"Natural",      cat:"Verduras",   porcion:100, cal:25,  prot:1,   carbs:6,   grasas:0.2, fibra:3, azucar:2, sodio:200,   emoji:"🍆"},
   {id:215,nombre:"Poroto verde",                  marca:"Natural",      cat:"Verduras",   porcion:100, cal:31,  prot:1.8, carbs:7,   grasas:0.1, fibra:2.7, azucar:1, sodio:20, emoji:"🫘", precio:890, pesoCompra:1000},
   {id:216,nombre:"Apio",                          marca:"Natural",      cat:"Verduras",   porcion:100, cal:16,  prot:0.7, carbs:3,   grasas:0.2, fibra:1.6, azucar:2, sodio:20, emoji:"🌿"},
@@ -210,13 +210,13 @@ const DB_RAW = [
   {id:218,nombre:"Ajo",                           marca:"Natural",      cat:"Verduras",   porcion:10,  cal:15,  prot:0.6, carbs:3.4, grasas:0.1, fibra:0.2, azucar:2, sodio:20, emoji:"🧄"},
 
   /* ── LEGUMBRES ── */
-  {id:225,nombre:"Lentejas cocidas Gallo",        marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:115, prot:9,   carbs:20,  grasas:0.4, fibra:8, azucar:1, sodio:5,   emoji:"🫘", precio:1890, pesoCompra:1000},
-  {id:226,nombre:"Porotos negros Gallo",          marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:130, prot:9,   carbs:24,  grasas:0.5, fibra:7, azucar:1, sodio:5,   emoji:"🫘", precio:1690, pesoCompra:1000},
-  {id:227,nombre:"Garbanzos cocidos",             marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:165, prot:9,   carbs:27,  grasas:2.5, fibra:8, azucar:1, sodio:5,   emoji:"🫘", precio:2290, pesoCompra:1000},
-  {id:228,nombre:"Porotos blancos cocidos",       marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:125, prot:8.5, carbs:23,  grasas:0.4, fibra:7, azucar:1, sodio:5,   emoji:"🫘", precio:1690, pesoCompra:1000},
-  {id:229,nombre:"Arvejas cocidas",               marca:"Natural",      cat:"Legumbres",  porcion:100, cal:84,  prot:5.5, carbs:15,  grasas:0.4, fibra:5, azucar:1, sodio:5,   emoji:"🫛"},
-  {id:230,nombre:"Edamame",                       marca:"Natural",      cat:"Legumbres",  porcion:100, cal:121, prot:11,  carbs:10,  grasas:5,   fibra:5, azucar:1, sodio:5,   emoji:"🫛"},
-  {id:231,nombre:"Hummus",                        marca:"Genérico",     cat:"Legumbres",  porcion:60,  cal:140, prot:5,   carbs:12,  grasas:8,   fibra:3.5, azucar:1, sodio:5, emoji:"🫙"},
+  {id:225,nombre:"Lentejas cocidas Gallo",        marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:115, prot:9,   carbs:20,  grasas:0.4, fibra:8, azucar:1.8, sodio:2,   emoji:"🫘", precio:1890, pesoCompra:1000},
+  {id:226,nombre:"Porotos negros Gallo",          marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:130, prot:9,   carbs:24,  grasas:0.5, fibra:7, azucar:0.3, sodio:1,   emoji:"🫘", precio:1690, pesoCompra:1000},
+  {id:227,nombre:"Garbanzos cocidos",             marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:165, prot:9,   carbs:27,  grasas:2.5, fibra:8, azucar:4.8, sodio:7,   emoji:"🫘", precio:2290, pesoCompra:1000},
+  {id:228,nombre:"Porotos blancos cocidos",       marca:"Gallo",        cat:"Legumbres",  porcion:100, cal:125, prot:8.5, carbs:23,  grasas:0.4, fibra:7, azucar:0.3, sodio:6,   emoji:"🫘", precio:1690, pesoCompra:1000},
+  {id:229,nombre:"Arvejas cocidas",               marca:"Natural",      cat:"Legumbres",  porcion:100, cal:84,  prot:5.5, carbs:15,  grasas:0.4, fibra:5, azucar:5.9, sodio:3,   emoji:"🫛"},
+  {id:230,nombre:"Edamame",                       marca:"Natural",      cat:"Legumbres",  porcion:100, cal:121, prot:11,  carbs:10,  grasas:5,   fibra:5, azucar:2.2, sodio:6,   emoji:"🫛"},
+  {id:231,nombre:"Hummus",                        marca:"Genérico",     cat:"Legumbres",  porcion:60,  cal:140, prot:5,   carbs:12,  grasas:8,   fibra:3.5, azucar:0.2, sodio:250, emoji:"🫙"},
 
   /* ── GRANOS / PASTAS / ARROZ ── */
   {id:235,nombre:"Arroz blanco cocido",           marca:"Genérico",     cat:"Granos",     porcion:100, cal:130, prot:2.7, carbs:28,  grasas:0.3, fibra:0.4, azucar:0.5, sodio:5, emoji:"🍚"},
@@ -232,17 +232,17 @@ const DB_RAW = [
   {id:245,nombre:"Cous cous cocido",              marca:"Genérico",     cat:"Granos",     porcion:100, cal:112, prot:3.8, carbs:23,  grasas:0.2, fibra:1.5, azucar:0.5, sodio:5, emoji:"🌾"},
 
   /* ── PESCADOS / MARISCOS ── */
-  {id:250,nombre:"Reineta al horno",              marca:"Natural",      cat:"Pescados",   porcion:100, cal:115, prot:20,  carbs:0,   grasas:3.5, fibra:0, azucar:20, sodio:400,   emoji:"🐟"},
-  {id:251,nombre:"Salmón fresco",                 marca:"Natural",      cat:"Pescados",   porcion:100, cal:200, prot:20,  carbs:0,   grasas:13,  fibra:0, azucar:5, sodio:160,   emoji:"🐟", precio:7990, pesoCompra:1000},
+  {id:250,nombre:"Reineta al horno",              marca:"Natural",      cat:"Pescados",   porcion:100, cal:115, prot:20,  carbs:0,   grasas:3.5, fibra:0, azucar:0, sodio:90,   emoji:"🐟"},
+  {id:251,nombre:"Salmón fresco",                 marca:"Natural",      cat:"Pescados",   porcion:100, cal:200, prot:20,  carbs:0,   grasas:13,  fibra:0, azucar:0, sodio:60,   emoji:"🐟", precio:7990, pesoCompra:1000},
   {id:252,nombre:"Merluza al vapor",              marca:"Natural",      cat:"Pescados",   porcion:100, cal:80,  prot:18,  carbs:0,   grasas:0.8, fibra:0, azucar:0, sodio:480,   emoji:"🐟", precio:3490, pesoCompra:1000},
-  {id:253,nombre:"Congrio colorado",              marca:"Natural",      cat:"Pescados",   porcion:100, cal:95,  prot:19,  carbs:0,   grasas:2,   fibra:0, azucar:15, sodio:80,   emoji:"🐟"},
-  {id:254,nombre:"Jurel en conserva",             marca:"Genérico",     cat:"Pescados",   porcion:100, cal:150, prot:22,  carbs:0,   grasas:7,   fibra:0, azucar:0, sodio:80,   emoji:"🥫"},
-  {id:255,nombre:"Atún Salmonte en agua",         marca:"Salmonte",     cat:"Pescados",   porcion:100, cal:100, prot:23,  carbs:0,   grasas:1,   fibra:0, azucar:0, sodio:80,   emoji:"🥫", precio:990, pesoCompra:140},
-  {id:256,nombre:"Sardinas en aceite",            marca:"Genérico",     cat:"Pescados",   porcion:85,  cal:190, prot:23,  carbs:0,   grasas:11,  fibra:0, azucar:60, sodio:80,   emoji:"🥫", precio:890, pesoCompra:425},
+  {id:253,nombre:"Congrio colorado",              marca:"Natural",      cat:"Pescados",   porcion:100, cal:95,  prot:19,  carbs:0,   grasas:2,   fibra:0, azucar:0, sodio:80,   emoji:"🐟"},
+  {id:254,nombre:"Jurel en conserva",             marca:"Genérico",     cat:"Pescados",   porcion:100, cal:150, prot:22,  carbs:0,   grasas:7,   fibra:0, azucar:0, sodio:350,   emoji:"🥫"},
+  {id:255,nombre:"Atún Salmonte en agua",         marca:"Salmonte",     cat:"Pescados",   porcion:100, cal:100, prot:23,  carbs:0,   grasas:1,   fibra:0, azucar:0, sodio:320,   emoji:"🥫", precio:990, pesoCompra:140},
+  {id:256,nombre:"Sardinas en aceite",            marca:"Genérico",     cat:"Pescados",   porcion:85,  cal:190, prot:23,  carbs:0,   grasas:11,  fibra:0, azucar:0, sodio:260,   emoji:"🥫", precio:890, pesoCompra:425},
   {id:257,nombre:"Machas al natural",             marca:"Natural",      cat:"Pescados",   porcion:100, cal:55,  prot:10,  carbs:3,   grasas:0.5, fibra:0, azucar:0,  sodio:880,     emoji:"🦪"},
   {id:258,nombre:"Camarones cocidos",             marca:"Natural",      cat:"Pescados",   porcion:100, cal:99,  prot:21,  carbs:0,   grasas:1,   fibra:0, azucar:0,  sodio:566,  emoji:"🦐"},
   {id:259,nombre:"Albacora (pez espada)",         marca:"Natural",      cat:"Pescados",   porcion:100, cal:145, prot:20,  carbs:0,   grasas:7,   fibra:0, azucar:0,  sodio:90,   emoji:"🐟"},
-  {id:260,nombre:"Salmón ahumado",                marca:"Genérico",     cat:"Pescados",   porcion:50,  cal:85,  prot:11,  carbs:0,   grasas:4.5, fibra:0, azucar:82, sodio:40,   emoji:"🐟"},
+  {id:260,nombre:"Salmón ahumado",                marca:"Genérico",     cat:"Pescados",   porcion:50,  cal:85,  prot:11,  carbs:0,   grasas:4.5, fibra:0, azucar:0, sodio:380,   emoji:"🐟"},
 
   /* ── HUEVOS ── */
   {id:265,nombre:"Huevo entero grande",           marca:"Natural",      cat:"Huevos",     porcion:60,  cal:70,  prot:6,   carbs:0.5, grasas:5,   fibra:0, azucar:0, sodio:70,   emoji:"🥚", precio:2990, pesoCompra:720},
@@ -257,22 +257,22 @@ const DB_RAW = [
   {id:273,nombre:"Aceite de palta",               marca:"Genérico",     cat:"Aceites",    porcion:15,  cal:130, prot:0,   carbs:0,   grasas:14,  fibra:0, azucar:0, sodio:0,   emoji:"🥑"},
 
   /* ── COMIDAS CHILENAS ── */
-  {id:280,nombre:"Empanada de pino horneada",     marca:"Artesanal",    cat:"Comidas CL", porcion:150, cal:360, prot:14,  carbs:38,  grasas:16,  fibra:2, azucar:2, sodio:450,   emoji:"🥟"},
-  {id:281,nombre:"Empanada de queso horneada",    marca:"Artesanal",    cat:"Comidas CL", porcion:140, cal:310, prot:12,  carbs:35,  grasas:14,  fibra:1, azucar:2, sodio:450,   emoji:"🥟"},
-  {id:282,nombre:"Empanada frita de queso",       marca:"Artesanal",    cat:"Comidas CL", porcion:140, cal:395, prot:12,  carbs:36,  grasas:22,  fibra:1, azucar:2, sodio:450,   emoji:"🥟"},
-  {id:283,nombre:"Cazuela de vacuno",             marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:265, prot:22,  carbs:28,  grasas:7,   fibra:3, azucar:2, sodio:450,   emoji:"🍲"},
-  {id:284,nombre:"Pastel de choclo",              marca:"Artesanal",    cat:"Comidas CL", porcion:300, cal:360, prot:15,  carbs:45,  grasas:14,  fibra:3, azucar:2, sodio:450,   emoji:"🫕"},
-  {id:285,nombre:"Completo italiano",             marca:"Artesanal",    cat:"Comidas CL", porcion:250, cal:480, prot:15,  carbs:45,  grasas:26,  fibra:3, azucar:2, sodio:450,   emoji:"🌭"},
-  {id:286,nombre:"Chorrillana individual",        marca:"Artesanal",    cat:"Comidas CL", porcion:450, cal:820, prot:30,  carbs:75,  grasas:44,  fibra:5, azucar:2, sodio:450,   emoji:"🍟"},
-  {id:287,nombre:"Sopaipilla pasada",             marca:"Artesanal",    cat:"Comidas CL", porcion:80,  cal:180, prot:3,   carbs:32,  grasas:5,   fibra:1, azucar:2, sodio:450,   emoji:"🫓"},
-  {id:288,nombre:"Mote con huesillos vaso",       marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:290, prot:4,   carbs:66,  grasas:0.5, fibra:3, azucar:2, sodio:450,   emoji:"🥤"},
-  {id:289,nombre:"Humita",                        marca:"Artesanal",    cat:"Comidas CL", porcion:200, cal:210, prot:5,   carbs:38,  grasas:5,   fibra:3, azucar:2, sodio:450,   emoji:"🌽"},
-  {id:290,nombre:"Charquicán",                    marca:"Artesanal",    cat:"Comidas CL", porcion:350, cal:290, prot:20,  carbs:38,  grasas:7,   fibra:5, azucar:2, sodio:450,   emoji:"🥘"},
-  {id:291,nombre:"Porotos con riendas",           marca:"Artesanal",    cat:"Comidas CL", porcion:350, cal:320, prot:14,  carbs:55,  grasas:5,   fibra:12, azucar:2, sodio:450,  emoji:"🫘"},
-  {id:292,nombre:"Arrollado de huaso",            marca:"Artesanal",    cat:"Comidas CL", porcion:80,  cal:180, prot:12,  carbs:2,   grasas:14,  fibra:0, azucar:2, sodio:450,   emoji:"🥩"},
-  {id:293,nombre:"Prietas (100g)",                marca:"Artesanal",    cat:"Comidas CL", porcion:100, cal:280, prot:14,  carbs:8,   grasas:22,  fibra:0, azucar:2, sodio:450,   emoji:"🌑"},
-  {id:294,nombre:"Milcao",                        marca:"Artesanal",    cat:"Comidas CL", porcion:100, cal:240, prot:4,   carbs:38,  grasas:9,   fibra:2, azucar:2, sodio:450,   emoji:"🫓"},
-  {id:295,nombre:"Curanto en olla",               marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:520, prot:38,  carbs:40,  grasas:18,  fibra:4, azucar:2, sodio:450,   emoji:"🍲"},
+  {id:280,nombre:"Empanada de pino horneada",     marca:"Artesanal",    cat:"Comidas CL", porcion:150, cal:360, prot:14,  carbs:38,  grasas:16,  fibra:2, azucar:3, sodio:600,   emoji:"🥟"},
+  {id:281,nombre:"Empanada de queso horneada",    marca:"Artesanal",    cat:"Comidas CL", porcion:140, cal:310, prot:12,  carbs:35,  grasas:14,  fibra:1, azucar:2, sodio:650,   emoji:"🥟"},
+  {id:282,nombre:"Empanada frita de queso",       marca:"Artesanal",    cat:"Comidas CL", porcion:140, cal:395, prot:12,  carbs:36,  grasas:22,  fibra:1, azucar:2, sodio:620,   emoji:"🥟"},
+  {id:283,nombre:"Cazuela de vacuno",             marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:265, prot:22,  carbs:28,  grasas:7,   fibra:3, azucar:4, sodio:800,   emoji:"🍲"},
+  {id:284,nombre:"Pastel de choclo",              marca:"Artesanal",    cat:"Comidas CL", porcion:300, cal:360, prot:15,  carbs:45,  grasas:14,  fibra:3, azucar:12, sodio:650,   emoji:"🫕"},
+  {id:285,nombre:"Completo italiano",             marca:"Artesanal",    cat:"Comidas CL", porcion:250, cal:480, prot:15,  carbs:45,  grasas:26,  fibra:3, azucar:5, sodio:1000,   emoji:"🌭"},
+  {id:286,nombre:"Chorrillana individual",        marca:"Artesanal",    cat:"Comidas CL", porcion:450, cal:820, prot:30,  carbs:75,  grasas:44,  fibra:5, azucar:4, sodio:1400,   emoji:"🍟"},
+  {id:287,nombre:"Sopaipilla pasada",             marca:"Artesanal",    cat:"Comidas CL", porcion:80,  cal:180, prot:3,   carbs:32,  grasas:5,   fibra:1, azucar:15, sodio:200,   emoji:"🫓"},
+  {id:288,nombre:"Mote con huesillos vaso",       marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:290, prot:4,   carbs:66,  grasas:0.5, fibra:3, azucar:55, sodio:30,   emoji:"🥤"},
+  {id:289,nombre:"Humita",                        marca:"Artesanal",    cat:"Comidas CL", porcion:200, cal:210, prot:5,   carbs:38,  grasas:5,   fibra:3, azucar:8, sodio:450,   emoji:"🌽"},
+  {id:290,nombre:"Charquicán",                    marca:"Artesanal",    cat:"Comidas CL", porcion:350, cal:290, prot:20,  carbs:38,  grasas:7,   fibra:5, azucar:6, sodio:700,   emoji:"🥘"},
+  {id:291,nombre:"Porotos con riendas",           marca:"Artesanal",    cat:"Comidas CL", porcion:350, cal:320, prot:14,  carbs:55,  grasas:5,   fibra:12, azucar:4, sodio:750,  emoji:"🫘"},
+  {id:292,nombre:"Arrollado de huaso",            marca:"Artesanal",    cat:"Comidas CL", porcion:80,  cal:180, prot:12,  carbs:2,   grasas:14,  fibra:0, azucar:0.5, sodio:650,   emoji:"🥩"},
+  {id:293,nombre:"Prietas (100g)",                marca:"Artesanal",    cat:"Comidas CL", porcion:100, cal:280, prot:14,  carbs:8,   grasas:22,  fibra:0, azucar:0.5, sodio:680,   emoji:"🌑"},
+  {id:294,nombre:"Milcao",                        marca:"Artesanal",    cat:"Comidas CL", porcion:100, cal:240, prot:4,   carbs:38,  grasas:9,   fibra:2, azucar:1, sodio:350,   emoji:"🫓"},
+  {id:295,nombre:"Curanto en olla",               marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:520, prot:38,  carbs:40,  grasas:18,  fibra:4, azucar:3, sodio:1400,   emoji:"🍲"},
 
   /* ── CONGELADOS ── */
   {id:300,nombre:"Nuggets de pollo Ariztía",      marca:"Ariztía",      cat:"Congelados", porcion:100, cal:240, prot:15,  carbs:16,  grasas:12,  fibra:0.5, azucar:2, sodio:580, emoji:"🍗"},
@@ -287,158 +287,158 @@ const DB_RAW = [
   /* ── CONDIMENTOS ── */
   {id:310,nombre:"Azúcar Iansa",                  marca:"Iansa",        cat:"Condimentos",porcion:5,   cal:20,  prot:0,   carbs:5,   grasas:0,   fibra:0, azucar:1, sodio:300,   emoji:"🍬"},
   {id:311,nombre:"Miel de abeja natural",         marca:"Natural",      cat:"Condimentos",porcion:7,   cal:22,  prot:0,   carbs:6,   grasas:0,   fibra:0, azucar:4, sodio:300,   emoji:"🍯"},
-  {id:312,nombre:"Mayonesa Hellmann's",           marca:"Hellmann's",   cat:"Condimentos",porcion:15,  cal:100, prot:0.1, carbs:0.5, grasas:11,  fibra:0, azucar:8, sodio:300,   emoji:"🫙"},
+  {id:312,nombre:"Mayonesa Hellmann's",           marca:"Hellmann's",   cat:"Condimentos",porcion:15,  cal:100, prot:0.1, carbs:0.5, grasas:11,  fibra:0, azucar:0.2, sodio:95,   emoji:"🫙"},
   {id:313,nombre:"Ketchup Malloa",                marca:"Malloa",       cat:"Condimentos",porcion:15,  cal:20,  prot:0.3, carbs:5,   grasas:0,   fibra:0.3, azucar:2, sodio:300, emoji:"🍅"},
   {id:314,nombre:"Mostaza Savora",                marca:"Savora",       cat:"Condimentos",porcion:10,  cal:12,  prot:0.5, carbs:1,   grasas:0.5, fibra:0.5, azucar:1, sodio:300, emoji:"🟡"},
-  {id:315,nombre:"Mermelada Watts frutilla",      marca:"Watts",        cat:"Condimentos",porcion:20,  cal:45,  prot:0.1, carbs:11,  grasas:0,   fibra:0.3, azucar:8, sodio:300, emoji:"🍓"},
-  {id:316,nombre:"Salsa de tomate Malloa",        marca:"Malloa",       cat:"Condimentos",porcion:50,  cal:30,  prot:1,   carbs:7,   grasas:0,   fibra:1, azucar:8, sodio:300,   emoji:"🫙"},
-  {id:317,nombre:"Salsa de soya Kikkoman",        marca:"Kikkoman",     cat:"Condimentos",porcion:15,  cal:10,  prot:1,   carbs:1,   grasas:0,   fibra:0, azucar:8, sodio:300,   emoji:"🫙"},
-  {id:318,nombre:"Vinagre de manzana",            marca:"Genérico",     cat:"Condimentos",porcion:15,  cal:3,   prot:0,   carbs:0.5, grasas:0,   fibra:0, azucar:8, sodio:300,   emoji:"🍶"},
+  {id:315,nombre:"Mermelada Watts frutilla",      marca:"Watts",        cat:"Condimentos",porcion:20,  cal:45,  prot:0.1, carbs:11,  grasas:0,   fibra:0.3, azucar:10, sodio:3, emoji:"🍓"},
+  {id:316,nombre:"Salsa de tomate Malloa",        marca:"Malloa",       cat:"Condimentos",porcion:50,  cal:30,  prot:1,   carbs:7,   grasas:0,   fibra:1, azucar:4, sodio:230,   emoji:"🫙"},
+  {id:317,nombre:"Salsa de soya Kikkoman",        marca:"Kikkoman",     cat:"Condimentos",porcion:15,  cal:10,  prot:1,   carbs:1,   grasas:0,   fibra:0, azucar:0.1, sodio:880,   emoji:"🫙"},
+  {id:318,nombre:"Vinagre de manzana",            marca:"Genérico",     cat:"Condimentos",porcion:15,  cal:3,   prot:0,   carbs:0.5, grasas:0,   fibra:0, azucar:0.1, sodio:1,   emoji:"🍶"},
 
   /* ── PREPARADOS / COMIDA RÁPIDA ── */
-  {id:330,nombre:"Cheeseburger McDonald's",       marca:"McDonald's",   cat:"Comida rápida",porcion:119, cal:300, prot:15, carbs:32, grasas:12, fibra:2, azucar:5, sodio:600,  emoji:"🍔"},
-  {id:331,nombre:"Big Mac McDonald's",            marca:"McDonald's",   cat:"Comida rápida",porcion:214, cal:550, prot:25, carbs:45, grasas:30, fibra:3, azucar:5, sodio:600,  emoji:"🍔"},
-  {id:332,nombre:"McPollo McDonald's",            marca:"McDonald's",   cat:"Comida rápida",porcion:170, cal:400, prot:24, carbs:38, grasas:16, fibra:2, azucar:5, sodio:600,  emoji:"🍗"},
-  {id:333,nombre:"Papas fritas McDonald's med.",  marca:"McDonald's",   cat:"Comida rápida",porcion:117, cal:320, prot:4,  carbs:44, grasas:15, fibra:3, azucar:5, sodio:600,  emoji:"🍟"},
-  {id:334,nombre:"Completo Doggi's",              marca:"Doggi's",      cat:"Comida rápida",porcion:250, cal:490, prot:14, carbs:46, grasas:27, fibra:3, azucar:5, sodio:600,  emoji:"🌭"},
-  {id:335,nombre:"Pizza Italiana porción",        marca:"Domino's",     cat:"Comida rápida",porcion:120, cal:270, prot:12, carbs:32, grasas:10, fibra:2, azucar:5, sodio:600,  emoji:"🍕"},
-  {id:336,nombre:"Sushi roll 8 piezas",           marca:"Genérico",     cat:"Comida rápida",porcion:200, cal:300, prot:10, carbs:56, grasas:4,  fibra:2, azucar:5, sodio:600,  emoji:"🍱"},
-  {id:337,nombre:"Shawarma de pollo",             marca:"Genérico",     cat:"Comida rápida",porcion:300, cal:520, prot:28, carbs:52, grasas:20, fibra:4, azucar:5, sodio:600,  emoji:"🫔"},
-  {id:338,nombre:"Tacos de pollo (2 ud)",         marca:"Genérico",     cat:"Comida rápida",porcion:200, cal:380, prot:20, carbs:42, grasas:14, fibra:4, azucar:5, sodio:600,  emoji:"🌮"},
+  {id:330,nombre:"Cheeseburger McDonald's",       marca:"McDonald's",   cat:"Comida rápida",porcion:119, cal:300, prot:15, carbs:32, grasas:12, fibra:2, azucar:7, sodio:680,  emoji:"🍔"},
+  {id:331,nombre:"Big Mac McDonald's",            marca:"McDonald's",   cat:"Comida rápida",porcion:214, cal:550, prot:25, carbs:45, grasas:30, fibra:3, azucar:9, sodio:1010,  emoji:"🍔"},
+  {id:332,nombre:"McPollo McDonald's",            marca:"McDonald's",   cat:"Comida rápida",porcion:170, cal:400, prot:24, carbs:38, grasas:16, fibra:2, azucar:5, sodio:800,  emoji:"🍗"},
+  {id:333,nombre:"Papas fritas McDonald's med.",  marca:"McDonald's",   cat:"Comida rápida",porcion:117, cal:320, prot:4,  carbs:44, grasas:15, fibra:3, azucar:0.3, sodio:260,  emoji:"🍟"},
+  {id:334,nombre:"Completo Doggi's",              marca:"Doggi's",      cat:"Comida rápida",porcion:250, cal:490, prot:14, carbs:46, grasas:27, fibra:3, azucar:6, sodio:1100,  emoji:"🌭"},
+  {id:335,nombre:"Pizza Italiana porción",        marca:"Domino's",     cat:"Comida rápida",porcion:120, cal:270, prot:12, carbs:32, grasas:10, fibra:2, azucar:4, sodio:640,  emoji:"🍕"},
+  {id:336,nombre:"Sushi roll 8 piezas",           marca:"Genérico",     cat:"Comida rápida",porcion:200, cal:300, prot:10, carbs:56, grasas:4,  fibra:2, azucar:9, sodio:700,  emoji:"🍱"},
+  {id:337,nombre:"Shawarma de pollo",             marca:"Genérico",     cat:"Comida rápida",porcion:300, cal:520, prot:28, carbs:52, grasas:20, fibra:4, azucar:5, sodio:1100,  emoji:"🫔"},
+  {id:338,nombre:"Tacos de pollo (2 ud)",         marca:"Genérico",     cat:"Comida rápida",porcion:200, cal:380, prot:20, carbs:42, grasas:14, fibra:4, azucar:4, sodio:700,  emoji:"🌮"},
 
   /* ── LÁCTEOS ADICIONALES ── */
-  {id:340,nombre:"Leche condensada Nestlé",       marca:"Nestlé",       cat:"Lácteos",      porcion:40,  cal:130, prot:3,  carbs:22, grasas:3.5,fibra:0, azucar:4.5, sodio:10,  emoji:"🥛"},
-  {id:341,nombre:"Leche en polvo Nido",           marca:"Nestlé",       cat:"Lácteos",      porcion:26,  cal:115, prot:5,  carbs:14, grasas:4,  fibra:0, azucar:4.5, sodio:10,  emoji:"🥛"},
-  {id:342,nombre:"Yogurt Activia Danone",         marca:"Danone",       cat:"Lácteos",      porcion:125, cal:90,  prot:4,  carbs:13, grasas:2.5,fibra:0, azucar:4.5, sodio:10,  emoji:"🥣"},
-  {id:343,nombre:"Cheddar laminado",              marca:"Genérico",     cat:"Lácteos",      porcion:20,  cal:67,  prot:4,  carbs:0.5,grasas:5.5,fibra:0, azucar:4.5, sodio:10,  emoji:"🧀"},
+  {id:340,nombre:"Leche condensada Nestlé",       marca:"Nestlé",       cat:"Lácteos",      porcion:40,  cal:130, prot:3,  carbs:22, grasas:3.5,fibra:0, azucar:22, sodio:50,  emoji:"🥛"},
+  {id:341,nombre:"Leche en polvo Nido",           marca:"Nestlé",       cat:"Lácteos",      porcion:26,  cal:115, prot:5,  carbs:14, grasas:4,  fibra:0, azucar:10, sodio:95,  emoji:"🥛"},
+  {id:342,nombre:"Yogurt Activia Danone",         marca:"Danone",       cat:"Lácteos",      porcion:125, cal:90,  prot:4,  carbs:13, grasas:2.5,fibra:0, azucar:13, sodio:60,  emoji:"🥣"},
+  {id:343,nombre:"Cheddar laminado",              marca:"Genérico",     cat:"Lácteos",      porcion:20,  cal:67,  prot:4,  carbs:0.5,grasas:5.5,fibra:0, azucar:0.1, sodio:140,  emoji:"🧀"},
 
   /* ── PANES ADICIONALES ── */
-  {id:345,nombre:"Croissant mantequilla",         marca:"Artesanal",    cat:"Panes",        porcion:60,  cal:230, prot:5,  carbs:26, grasas:12, fibra:1, azucar:2, sodio:380,  emoji:"🥐"},
-  {id:346,nombre:"Muffin inglés",                 marca:"Artesanal",    cat:"Panes",        porcion:55,  cal:130, prot:4.5,carbs:26, grasas:1,  fibra:1.5, azucar:2, sodio:380,emoji:"🫓"},
-  {id:347,nombre:"Bagel natural",                 marca:"Artesanal",    cat:"Panes",        porcion:98,  cal:270, prot:10, carbs:52, grasas:1.5,fibra:2, azucar:2, sodio:380,  emoji:"🥯"},
-  {id:348,nombre:"Tortilla de trigo grande",      marca:"Genérico",     cat:"Panes",        porcion:45,  cal:140, prot:4,  carbs:24, grasas:3,  fibra:1, azucar:2, sodio:380,  emoji:"🫓"},
+  {id:345,nombre:"Croissant mantequilla",         marca:"Artesanal",    cat:"Panes",        porcion:60,  cal:230, prot:5,  carbs:26, grasas:12, fibra:1, azucar:6, sodio:250,  emoji:"🥐"},
+  {id:346,nombre:"Muffin inglés",                 marca:"Artesanal",    cat:"Panes",        porcion:55,  cal:130, prot:4.5,carbs:26, grasas:1,  fibra:1.5, azucar:2, sodio:250,emoji:"🫓"},
+  {id:347,nombre:"Bagel natural",                 marca:"Artesanal",    cat:"Panes",        porcion:98,  cal:270, prot:10, carbs:52, grasas:1.5,fibra:2, azucar:5, sodio:430,  emoji:"🥯"},
+  {id:348,nombre:"Tortilla de trigo grande",      marca:"Genérico",     cat:"Panes",        porcion:45,  cal:140, prot:4,  carbs:24, grasas:3,  fibra:1, azucar:1, sodio:330,  emoji:"🫓"},
 
   /* ── SNACKS ADICIONALES ── */
-  {id:350,nombre:"Hummus con tostadas (porción)", marca:"Genérico",     cat:"Snacks",       porcion:80,  cal:180, prot:6,  carbs:20, grasas:8,  fibra:4, azucar:18, sodio:250,  emoji:"🥙"},
-  {id:351,nombre:"Palomitas de maíz naturales",   marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:110, prot:3,  carbs:22, grasas:1.5,fibra:3, azucar:18, sodio:250,  emoji:"🍿"},
-  {id:352,nombre:"Palomitas mantequilla",         marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:150, prot:2,  carbs:18, grasas:8,  fibra:2, azucar:18, sodio:250,  emoji:"🍿"},
-  {id:353,nombre:"Chocolate blanco Nestlé",       marca:"Nestlé",       cat:"Snacks",       porcion:30,  cal:160, prot:2,  carbs:18, grasas:9,  fibra:0, azucar:18, sodio:250,  emoji:"🍫"},
-  {id:354,nombre:"Marshmallows",                  marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:95,  prot:1,  carbs:23, grasas:0,  fibra:0, azucar:18, sodio:250,  emoji:"☁️"},
-  {id:355,nombre:"Semillas de chía",              marca:"Genérico",     cat:"Snacks",       porcion:15,  cal:68,  prot:2.5,carbs:5,  grasas:4.5,fibra:5, azucar:18, sodio:250,  emoji:"🌱"},
-  {id:356,nombre:"Semillas de girasol",           marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:175, prot:6,  carbs:6,  grasas:14, fibra:2, azucar:18, sodio:250,  emoji:"🌻"},
+  {id:350,nombre:"Hummus con tostadas (porción)", marca:"Genérico",     cat:"Snacks",       porcion:80,  cal:180, prot:6,  carbs:20, grasas:8,  fibra:4, azucar:1.5, sodio:380,  emoji:"🥙"},
+  {id:351,nombre:"Palomitas de maíz naturales",   marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:110, prot:3,  carbs:22, grasas:1.5,fibra:3, azucar:0.3, sodio:2,  emoji:"🍿"},
+  {id:352,nombre:"Palomitas mantequilla",         marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:150, prot:2,  carbs:18, grasas:8,  fibra:2, azucar:0.5, sodio:250,  emoji:"🍿"},
+  {id:353,nombre:"Chocolate blanco Nestlé",       marca:"Nestlé",       cat:"Snacks",       porcion:30,  cal:160, prot:2,  carbs:18, grasas:9,  fibra:0, azucar:17.5, sodio:27,  emoji:"🍫"},
+  {id:354,nombre:"Marshmallows",                  marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:95,  prot:1,  carbs:23, grasas:0,  fibra:0, azucar:17, sodio:25,  emoji:"☁️"},
+  {id:355,nombre:"Semillas de chía",              marca:"Genérico",     cat:"Snacks",       porcion:15,  cal:68,  prot:2.5,carbs:5,  grasas:4.5,fibra:5, azucar:0, sodio:2,  emoji:"🌱"},
+  {id:356,nombre:"Semillas de girasol",           marca:"Genérico",     cat:"Snacks",       porcion:30,  cal:175, prot:6,  carbs:6,  grasas:14, fibra:2, azucar:0.8, sodio:3,  emoji:"🌻"},
 
   /* ── BEBIDAS ADICIONALES ── */
-  {id:360,nombre:"Jugo natural naranja casero",   marca:"Natural",      cat:"Bebidas",      porcion:250, cal:110, prot:1.5,carbs:26, grasas:0,  fibra:0.5, azucar:28, sodio:20,emoji:"🍊"},
-  {id:361,nombre:"Batido proteico comercial",     marca:"Genérico",     cat:"Bebidas",      porcion:330, cal:160, prot:20, carbs:15, grasas:3,  fibra:2, azucar:28, sodio:20,  emoji:"🥤"},
-  {id:362,nombre:"Leche con chocolate Soprole",   marca:"Soprole",      cat:"Bebidas",      porcion:250, cal:195, prot:8,  carbs:30, grasas:4.5,fibra:0, azucar:28, sodio:20,  emoji:"🍫"},
-  {id:363,nombre:"Limonada natural (vaso)",       marca:"Natural",      cat:"Bebidas",      porcion:300, cal:80,  prot:0.5,carbs:22, grasas:0,  fibra:0, azucar:28, sodio:20,  emoji:"🍋"},
-  {id:364,nombre:"Smoothie frutas natural",       marca:"Natural",      cat:"Bebidas",      porcion:300, cal:150, prot:2,  carbs:36, grasas:0.5,fibra:3, azucar:28, sodio:20,  emoji:"🥤"},
-  {id:365,nombre:"Agua de coco natural",          marca:"Natural",      cat:"Bebidas",      porcion:300, cal:60,  prot:1,  carbs:15, grasas:0.5,fibra:0, azucar:28, sodio:20,  emoji:"🥥"},
-  {id:366,nombre:"Cerveza sin alcohol",           marca:"Genérico",     cat:"Bebidas",      porcion:330, cal:70,  prot:0.5,carbs:12, grasas:0,  fibra:0, azucar:28, sodio:20,  emoji:"🍺"},
+  {id:360,nombre:"Jugo natural naranja casero",   marca:"Natural",      cat:"Bebidas",      porcion:250, cal:110, prot:1.5,carbs:26, grasas:0,  fibra:0.5, azucar:21, sodio:2,emoji:"🍊"},
+  {id:361,nombre:"Batido proteico comercial",     marca:"Genérico",     cat:"Bebidas",      porcion:330, cal:160, prot:20, carbs:15, grasas:3,  fibra:2, azucar:8, sodio:250,  emoji:"🥤"},
+  {id:362,nombre:"Leche con chocolate Soprole",   marca:"Soprole",      cat:"Bebidas",      porcion:250, cal:195, prot:8,  carbs:30, grasas:4.5,fibra:0, azucar:25, sodio:150,  emoji:"🍫"},
+  {id:363,nombre:"Limonada natural (vaso)",       marca:"Natural",      cat:"Bebidas",      porcion:300, cal:80,  prot:0.5,carbs:22, grasas:0,  fibra:0, azucar:20, sodio:5,  emoji:"🍋"},
+  {id:364,nombre:"Smoothie frutas natural",       marca:"Natural",      cat:"Bebidas",      porcion:300, cal:150, prot:2,  carbs:36, grasas:0.5,fibra:3, azucar:30, sodio:15,  emoji:"🥤"},
+  {id:365,nombre:"Agua de coco natural",          marca:"Natural",      cat:"Bebidas",      porcion:300, cal:60,  prot:1,  carbs:15, grasas:0.5,fibra:0, azucar:7.5, sodio:315,  emoji:"🥥"},
+  {id:366,nombre:"Cerveza sin alcohol",           marca:"Genérico",     cat:"Bebidas",      porcion:330, cal:70,  prot:0.5,carbs:12, grasas:0,  fibra:0, azucar:6, sodio:10,  emoji:"🍺"},
 
   /* ── SALSAS Y ADEREZOS ── */
-  {id:370,nombre:"Aceite oliva + limón (vinagreta)",marca:"Natural",    cat:"Condimentos",  porcion:20,  cal:85,  prot:0,  carbs:1,  grasas:9,  fibra:0, azucar:8, sodio:300,  emoji:"🫙"},
-  {id:371,nombre:"Salsa tzatziki",                marca:"Genérico",     cat:"Condimentos",  porcion:30,  cal:35,  prot:2,  carbs:3,  grasas:1.5,fibra:0, azucar:8, sodio:300,  emoji:"🫙"},
-  {id:372,nombre:"Guacamole",                     marca:"Natural",      cat:"Condimentos",  porcion:60,  cal:95,  prot:1.5,carbs:5,  grasas:8.5,fibra:3.5, azucar:8, sodio:300,emoji:"🥑"},
-  {id:373,nombre:"Tahini (pasta sésamo)",         marca:"Genérico",     cat:"Condimentos",  porcion:15,  cal:90,  prot:2.5,carbs:3,  grasas:8,  fibra:1, azucar:8, sodio:300,  emoji:"🫙"},
-  {id:374,nombre:"Pesto",                         marca:"Genérico",     cat:"Condimentos",  porcion:30,  cal:120, prot:3,  carbs:2,  grasas:12, fibra:0.5, azucar:8, sodio:300,emoji:"🌿"},
+  {id:370,nombre:"Aceite oliva + limón (vinagreta)",marca:"Natural",    cat:"Condimentos",  porcion:20,  cal:85,  prot:0,  carbs:1,  grasas:9,  fibra:0, azucar:0.2, sodio:60,  emoji:"🫙"},
+  {id:371,nombre:"Salsa tzatziki",                marca:"Genérico",     cat:"Condimentos",  porcion:30,  cal:35,  prot:2,  carbs:3,  grasas:1.5,fibra:0, azucar:1.5, sodio:100,  emoji:"🫙"},
+  {id:372,nombre:"Guacamole",                     marca:"Natural",      cat:"Condimentos",  porcion:60,  cal:95,  prot:1.5,carbs:5,  grasas:8.5,fibra:3.5, azucar:0.5, sodio:180,emoji:"🥑"},
+  {id:373,nombre:"Tahini (pasta sésamo)",         marca:"Genérico",     cat:"Condimentos",  porcion:15,  cal:90,  prot:2.5,carbs:3,  grasas:8,  fibra:1, azucar:0.1, sodio:5,  emoji:"🫙"},
+  {id:374,nombre:"Pesto",                         marca:"Genérico",     cat:"Condimentos",  porcion:30,  cal:120, prot:3,  carbs:2,  grasas:12, fibra:0.5, azucar:0.5, sodio:290,emoji:"🌿"},
 
   /* ── PROTEÍNAS / PREPARACIONES ── */
-  {id:380,nombre:"Filete pollo a la plancha",     marca:"Natural",      cat:"Preparados",   porcion:150, cal:165, prot:34, carbs:0,  grasas:3,  fibra:0, azucar:3, sodio:400,  emoji:"🍗"},
-  {id:381,nombre:"Salmón al horno",               marca:"Natural",      cat:"Preparados",   porcion:150, cal:300, prot:30, carbs:0,  grasas:20, fibra:0, azucar:3, sodio:400,  emoji:"🐟"},
-  {id:382,nombre:"Huevos revueltos (2 huevos)",   marca:"Natural",      cat:"Preparados",   porcion:120, cal:180, prot:13, carbs:1,  grasas:14, fibra:0, azucar:3, sodio:400,  emoji:"🍳"},
-  {id:383,nombre:"Omelette 3 huevos",             marca:"Natural",      cat:"Preparados",   porcion:180, cal:270, prot:20, carbs:1,  grasas:21, fibra:0, azucar:3, sodio:400,  emoji:"🍳"},
-  {id:384,nombre:"Vacuno a la plancha",           marca:"Natural",      cat:"Preparados",   porcion:150, cal:260, prot:40, carbs:0,  grasas:11, fibra:0, azucar:3, sodio:400,  emoji:"🥩"},
-  {id:385,nombre:"Arroz con leche (porción)",     marca:"Artesanal",    cat:"Preparados",   porcion:200, cal:240, prot:5,  carbs:42, grasas:6,  fibra:0.5, azucar:3, sodio:400,emoji:"🍚"},
-  {id:386,nombre:"Ensalada César con pollo",      marca:"Natural",      cat:"Preparados",   porcion:300, cal:380, prot:28, carbs:18, grasas:22, fibra:4, azucar:3, sodio:400,  emoji:"🥗"},
-  {id:387,nombre:"Ensalada mixta simple",         marca:"Natural",      cat:"Preparados",   porcion:200, cal:60,  prot:2,  carbs:10, grasas:1,  fibra:4, azucar:3, sodio:400,  emoji:"🥗"},
-  {id:388,nombre:"Puré de papa con mantequilla",  marca:"Natural",      cat:"Preparados",   porcion:200, cal:240, prot:4,  carbs:36, grasas:9,  fibra:3, azucar:3, sodio:400,  emoji:"🥔"},
-  {id:389,nombre:"Sopa de verduras casera",       marca:"Natural",      cat:"Preparados",   porcion:350, cal:120, prot:5,  carbs:22, grasas:2,  fibra:4, azucar:3, sodio:400,  emoji:"🍲"},
+  {id:380,nombre:"Filete pollo a la plancha",     marca:"Natural",      cat:"Preparados",   porcion:150, cal:165, prot:34, carbs:0,  grasas:3,  fibra:0, azucar:0, sodio:200,  emoji:"🍗"},
+  {id:381,nombre:"Salmón al horno",               marca:"Natural",      cat:"Preparados",   porcion:150, cal:300, prot:30, carbs:0,  grasas:20, fibra:0, azucar:0, sodio:150,  emoji:"🐟"},
+  {id:382,nombre:"Huevos revueltos (2 huevos)",   marca:"Natural",      cat:"Preparados",   porcion:120, cal:180, prot:13, carbs:1,  grasas:14, fibra:0, azucar:1, sodio:300,  emoji:"🍳"},
+  {id:383,nombre:"Omelette 3 huevos",             marca:"Natural",      cat:"Preparados",   porcion:180, cal:270, prot:20, carbs:1,  grasas:21, fibra:0, azucar:1, sodio:380,  emoji:"🍳"},
+  {id:384,nombre:"Vacuno a la plancha",           marca:"Natural",      cat:"Preparados",   porcion:150, cal:260, prot:40, carbs:0,  grasas:11, fibra:0, azucar:0, sodio:180,  emoji:"🥩"},
+  {id:385,nombre:"Arroz con leche (porción)",     marca:"Artesanal",    cat:"Preparados",   porcion:200, cal:240, prot:5,  carbs:42, grasas:6,  fibra:0.5, azucar:25, sodio:90,emoji:"🍚"},
+  {id:386,nombre:"Ensalada César con pollo",      marca:"Natural",      cat:"Preparados",   porcion:300, cal:380, prot:28, carbs:18, grasas:22, fibra:4, azucar:4, sodio:750,  emoji:"🥗"},
+  {id:387,nombre:"Ensalada mixta simple",         marca:"Natural",      cat:"Preparados",   porcion:200, cal:60,  prot:2,  carbs:10, grasas:1,  fibra:4, azucar:6, sodio:180,  emoji:"🥗"},
+  {id:388,nombre:"Puré de papa con mantequilla",  marca:"Natural",      cat:"Preparados",   porcion:200, cal:240, prot:4,  carbs:36, grasas:9,  fibra:3, azucar:3, sodio:450,  emoji:"🥔"},
+  {id:389,nombre:"Sopa de verduras casera",       marca:"Natural",      cat:"Preparados",   porcion:350, cal:120, prot:5,  carbs:22, grasas:2,  fibra:4, azucar:6, sodio:650,  emoji:"🍲"},
 
   /* ── MARCA LÍDER / JUMBO / UNIMARC ── */
-  {id:400,nombre:"Pan molde Líder blanco",          marca:"Líder",        cat:"Panes",      porcion:30,  cal:72,  prot:2.5, carbs:14,  grasas:0.8, fibra:0.5, azucar:2, sodio:380, emoji:"🍞"},
-  {id:401,nombre:"Pan molde Líder integral",        marca:"Líder",        cat:"Panes",      porcion:30,  cal:66,  prot:3,   carbs:12,  grasas:0.8, fibra:2.5, azucar:2, sodio:380, emoji:"🍞"},
-  {id:402,nombre:"Leche entera Líder",              marca:"Líder",        cat:"Lácteos",    porcion:250, cal:155, prot:8,   carbs:12,  grasas:8.5, fibra:0, azucar:4.5, sodio:10,   emoji:"🥛"},
-  {id:403,nombre:"Yogurt natural Líder",            marca:"Líder",        cat:"Lácteos",    porcion:150, cal:115, prot:6,   carbs:14,  grasas:3.5, fibra:0, azucar:4.5, sodio:10,   emoji:"🥣"},
+  {id:400,nombre:"Pan molde Líder blanco",          marca:"Líder",        cat:"Panes",      porcion:30,  cal:72,  prot:2.5, carbs:14,  grasas:0.8, fibra:0.5, azucar:1.5, sodio:140, emoji:"🍞"},
+  {id:401,nombre:"Pan molde Líder integral",        marca:"Líder",        cat:"Panes",      porcion:30,  cal:66,  prot:3,   carbs:12,  grasas:0.8, fibra:2.5, azucar:1.5, sodio:130, emoji:"🍞"},
+  {id:402,nombre:"Leche entera Líder",              marca:"Líder",        cat:"Lácteos",    porcion:250, cal:155, prot:8,   carbs:12,  grasas:8.5, fibra:0, azucar:12, sodio:110,   emoji:"🥛"},
+  {id:403,nombre:"Yogurt natural Líder",            marca:"Líder",        cat:"Lácteos",    porcion:150, cal:115, prot:6,   carbs:14,  grasas:3.5, fibra:0, azucar:11, sodio:75,   emoji:"🥣"},
   {id:404,nombre:"Arroz grano largo Líder",         marca:"Líder",        cat:"Granos",     porcion:50,  cal:178, prot:3.5, carbs:39,  grasas:0.4, fibra:0.5, azucar:0.5, sodio:5, emoji:"🍚", precio:1190, pesoCompra:1000},
   {id:405,nombre:"Aceite maravilla Líder",          marca:"Líder",        cat:"Aceites",    porcion:15,  cal:124, prot:0,   carbs:0,   grasas:14,  fibra:0, azucar:0, sodio:0,   emoji:"🫙"},
-  {id:406,nombre:"Azúcar Líder",                    marca:"Líder",        cat:"Condimentos",porcion:5,   cal:20,  prot:0,   carbs:5,   grasas:0,   fibra:0, azucar:8, sodio:300,   emoji:"🍬"},
+  {id:406,nombre:"Azúcar Líder",                    marca:"Líder",        cat:"Condimentos",porcion:5,   cal:20,  prot:0,   carbs:5,   grasas:0,   fibra:0, azucar:5, sodio:0,   emoji:"🍬"},
   {id:407,nombre:"Fideos Líder espagueti",          marca:"Líder",        cat:"Granos",     porcion:80,  cal:288, prot:10,  carbs:57,  grasas:1.5, fibra:2.5, azucar:0.5, sodio:5, emoji:"🍝"},
-  {id:408,nombre:"Atún Líder al agua",              marca:"Líder",        cat:"Pescados",   porcion:100, cal:98,  prot:22,  carbs:0,   grasas:1,   fibra:0, azucar:0, sodio:80,   emoji:"🥫", precio:890, pesoCompra:140},
-  {id:409,nombre:"Porotos negros Líder",            marca:"Líder",        cat:"Legumbres",  porcion:100, cal:127, prot:8.5, carbs:23,  grasas:0.5, fibra:7, azucar:1, sodio:5,   emoji:"🫘", precio:1490, pesoCompra:1000},
-  {id:410,nombre:"Granola Líder con miel",          marca:"Líder",        cat:"Cereales",   porcion:45,  cal:188, prot:4,   carbs:32,  grasas:5.5, fibra:3, azucar:12, sodio:200,   emoji:"🥣"},
-  {id:411,nombre:"Leche condensada Líder",          marca:"Líder",        cat:"Lácteos",    porcion:40,  cal:128, prot:3,   carbs:22,  grasas:3.5, fibra:0, azucar:4.5, sodio:10,   emoji:"🥛"},
-  {id:412,nombre:"Mantequilla Líder con sal",       marca:"Líder",        cat:"Lácteos",    porcion:10,  cal:71,  prot:0.1, carbs:0,   grasas:8,   fibra:0, azucar:4.5, sodio:10,   emoji:"🧈"},
+  {id:408,nombre:"Atún Líder al agua",              marca:"Líder",        cat:"Pescados",   porcion:100, cal:98,  prot:22,  carbs:0,   grasas:1,   fibra:0, azucar:0, sodio:320,   emoji:"🥫", precio:890, pesoCompra:140},
+  {id:409,nombre:"Porotos negros Líder",            marca:"Líder",        cat:"Legumbres",  porcion:100, cal:127, prot:8.5, carbs:23,  grasas:0.5, fibra:7, azucar:0.3, sodio:2,   emoji:"🫘", precio:1490, pesoCompra:1000},
+  {id:410,nombre:"Granola Líder con miel",          marca:"Líder",        cat:"Cereales",   porcion:45,  cal:188, prot:4,   carbs:32,  grasas:5.5, fibra:3, azucar:12, sodio:40,   emoji:"🥣"},
+  {id:411,nombre:"Leche condensada Líder",          marca:"Líder",        cat:"Lácteos",    porcion:40,  cal:128, prot:3,   carbs:22,  grasas:3.5, fibra:0, azucar:22, sodio:50,   emoji:"🥛"},
+  {id:412,nombre:"Mantequilla Líder con sal",       marca:"Líder",        cat:"Lácteos",    porcion:10,  cal:71,  prot:0.1, carbs:0,   grasas:8,   fibra:0, azucar:0, sodio:70,   emoji:"🧈"},
   {id:413,nombre:"Mote Unimarc",                    marca:"Unimarc",      cat:"Granos",     porcion:100, cal:155, prot:4,   carbs:33,  grasas:0.8, fibra:2, azucar:0.5, sodio:5,   emoji:"🌾"},
-  {id:414,nombre:"Lentejas Unimarc",                marca:"Unimarc",      cat:"Legumbres",  porcion:60,  cal:202, prot:14,  carbs:33,  grasas:0.8, fibra:11, azucar:1, sodio:5,  emoji:"🫘", precio:1790, pesoCompra:1000},
-  {id:415,nombre:"Avena Unimarc",                   marca:"Unimarc",      cat:"Cereales",   porcion:45,  cal:168, prot:5.5, carbs:30,  grasas:2.8, fibra:4, azucar:12, sodio:200,   emoji:"🌾"},
-  {id:416,nombre:"Mermelada frutilla Unimarc",      marca:"Unimarc",      cat:"Condimentos",porcion:20,  cal:44,  prot:0.1, carbs:11,  grasas:0,   fibra:0.3, azucar:8, sodio:300, emoji:"🍓"},
-  {id:417,nombre:"Leche entera Santa Isabel",       marca:"Santa Isabel", cat:"Lácteos",    porcion:250, cal:158, prot:8,   carbs:12,  grasas:9,   fibra:0, azucar:4.5, sodio:10,   emoji:"🥛"},
-  {id:418,nombre:"Pan marraqueta Santa Isabel",     marca:"Santa Isabel", cat:"Panes",      porcion:80,  cal:225, prot:7,   carbs:43,  grasas:2.5, fibra:2, azucar:2, sodio:380,   emoji:"🍞"},
+  {id:414,nombre:"Lentejas Unimarc",                marca:"Unimarc",      cat:"Legumbres",  porcion:60,  cal:202, prot:14,  carbs:33,  grasas:0.8, fibra:11, azucar:1.2, sodio:4,  emoji:"🫘", precio:1790, pesoCompra:1000},
+  {id:415,nombre:"Avena Unimarc",                   marca:"Unimarc",      cat:"Cereales",   porcion:45,  cal:168, prot:5.5, carbs:30,  grasas:2.8, fibra:4, azucar:0.5, sodio:2,   emoji:"🌾"},
+  {id:416,nombre:"Mermelada frutilla Unimarc",      marca:"Unimarc",      cat:"Condimentos",porcion:20,  cal:44,  prot:0.1, carbs:11,  grasas:0,   fibra:0.3, azucar:10, sodio:3, emoji:"🍓"},
+  {id:417,nombre:"Leche entera Santa Isabel",       marca:"Santa Isabel", cat:"Lácteos",    porcion:250, cal:158, prot:8,   carbs:12,  grasas:9,   fibra:0, azucar:12, sodio:110,   emoji:"🥛"},
+  {id:418,nombre:"Pan marraqueta Santa Isabel",     marca:"Santa Isabel", cat:"Panes",      porcion:80,  cal:225, prot:7,   carbs:43,  grasas:2.5, fibra:2, azucar:1, sodio:480,   emoji:"🍞"},
   {id:419,nombre:"Pollo entero Jumbo",              marca:"Jumbo",        cat:"Carnes",     porcion:100, cal:172, prot:20,  carbs:0,   grasas:10,  fibra:0, azucar:0, sodio:60,   emoji:"🍗"},
-  {id:420,nombre:"Hamburguesa vacuno Jumbo 4pack",  marca:"Jumbo",        cat:"Carnes",     porcion:115, cal:285, prot:20,  carbs:1,   grasas:22,  fibra:0, azucar:0, sodio:60,   emoji:"🍔"},
+  {id:420,nombre:"Hamburguesa vacuno Jumbo 4pack",  marca:"Jumbo",        cat:"Carnes",     porcion:115, cal:285, prot:20,  carbs:1,   grasas:22,  fibra:0, azucar:0.5, sodio:380,   emoji:"🍔"},
 
   /* ── COMIDA RÁPIDA CHILENA MÁS COMPLETA ── */
-  {id:430,nombre:"Sopaipilla con pebre",            marca:"Artesanal",    cat:"Comidas CL", porcion:80,  cal:198, prot:3.5, carbs:28,  grasas:8,   fibra:1.5, azucar:2, sodio:450, emoji:"🫓"},
-  {id:431,nombre:"Cazuela de pollo",                marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:245, prot:22,  carbs:26,  grasas:6,   fibra:3, azucar:2, sodio:450,   emoji:"🍲"},
-  {id:432,nombre:"Chupe de locos",                  marca:"Artesanal",    cat:"Comidas CL", porcion:300, cal:380, prot:24,  carbs:22,  grasas:18,  fibra:1, azucar:2, sodio:450,   emoji:"🍲"},
-  {id:433,nombre:"Pantrucas",                       marca:"Artesanal",    cat:"Comidas CL", porcion:350, cal:295, prot:12,  carbs:42,  grasas:8,   fibra:3, azucar:2, sodio:450,   emoji:"🍲"},
-  {id:434,nombre:"Choripán",                        marca:"Artesanal",    cat:"Comidas CL", porcion:180, cal:480, prot:18,  carbs:38,  grasas:26,  fibra:2, azucar:2, sodio:450,   emoji:"🌭"},
-  {id:435,nombre:"Leche asada",                     marca:"Artesanal",    cat:"Comidas CL", porcion:150, cal:195, prot:7,   carbs:28,  grasas:6,   fibra:0, azucar:2, sodio:450,   emoji:"🍮"},
-  {id:436,nombre:"Calzón roto",                     marca:"Artesanal",    cat:"Comidas CL", porcion:60,  cal:245, prot:3,   carbs:30,  grasas:13,  fibra:0.5, azucar:2, sodio:450, emoji:"🍩"},
-  {id:437,nombre:"Manzana con canela horneada",     marca:"Natural",      cat:"Comidas CL", porcion:180, cal:120, prot:0.5, carbs:30,  grasas:0.5, fibra:3.5, azucar:2, sodio:450, emoji:"🍎"},
-  {id:438,nombre:"Api morado",                      marca:"Artesanal",    cat:"Bebidas",    porcion:250, cal:145, prot:1,   carbs:35,  grasas:0.5, fibra:1, azucar:28, sodio:20,   emoji:"🫐"},
-  {id:439,nombre:"Chicha de uva sin alcohol",       marca:"Artesanal",    cat:"Bebidas",    porcion:250, cal:155, prot:0.5, carbs:38,  grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🍇"},
-  {id:440,nombre:"Longaniza a la parrilla",         marca:"Artesanal",    cat:"Carnes",     porcion:80,  cal:280, prot:12,  carbs:2,   grasas:24,  fibra:0, azucar:0, sodio:60,   emoji:"🌭"},
-  {id:441,nombre:"Valdiviano",                      marca:"Artesanal",    cat:"Comidas CL", porcion:300, cal:210, prot:18,  carbs:15,  grasas:8,   fibra:2, azucar:2, sodio:450,   emoji:"🍲"},
-  {id:442,nombre:"Milcao de papa",                  marca:"Artesanal",    cat:"Comidas CL", porcion:120, cal:265, prot:5,   carbs:42,  grasas:9,   fibra:2.5, azucar:2, sodio:450, emoji:"🫓"},
-  {id:443,nombre:"Chapalele",                       marca:"Artesanal",    cat:"Comidas CL", porcion:100, cal:195, prot:3,   carbs:38,  grasas:3,   fibra:2, azucar:2, sodio:450,   emoji:"🫓"},
-  {id:444,nombre:"Pebre (porción)",                 marca:"Natural",      cat:"Condimentos",porcion:50,  cal:28,  prot:0.8, carbs:5,   grasas:1,   fibra:1.5, azucar:8, sodio:300, emoji:"🌿"},
-  {id:445,nombre:"Chancho en piedra",               marca:"Natural",      cat:"Condimentos",porcion:50,  cal:22,  prot:0.7, carbs:4,   grasas:0.8, fibra:1, azucar:8, sodio:300,   emoji:"🍅"},
+  {id:430,nombre:"Sopaipilla con pebre",            marca:"Artesanal",    cat:"Comidas CL", porcion:80,  cal:198, prot:3.5, carbs:28,  grasas:8,   fibra:1.5, azucar:1.5, sodio:380, emoji:"🫓"},
+  {id:431,nombre:"Cazuela de pollo",                marca:"Artesanal",    cat:"Comidas CL", porcion:400, cal:245, prot:22,  carbs:26,  grasas:6,   fibra:3, azucar:4, sodio:750,   emoji:"🍲"},
+  {id:432,nombre:"Chupe de locos",                  marca:"Artesanal",    cat:"Comidas CL", porcion:300, cal:380, prot:24,  carbs:22,  grasas:18,  fibra:1, azucar:3, sodio:850,   emoji:"🍲"},
+  {id:433,nombre:"Pantrucas",                       marca:"Artesanal",    cat:"Comidas CL", porcion:350, cal:295, prot:12,  carbs:42,  grasas:8,   fibra:3, azucar:3, sodio:800,   emoji:"🍲"},
+  {id:434,nombre:"Choripán",                        marca:"Artesanal",    cat:"Comidas CL", porcion:180, cal:480, prot:18,  carbs:38,  grasas:26,  fibra:2, azucar:3, sodio:950,   emoji:"🌭"},
+  {id:435,nombre:"Leche asada",                     marca:"Artesanal",    cat:"Comidas CL", porcion:150, cal:195, prot:7,   carbs:28,  grasas:6,   fibra:0, azucar:25, sodio:110,   emoji:"🍮"},
+  {id:436,nombre:"Calzón roto",                     marca:"Artesanal",    cat:"Comidas CL", porcion:60,  cal:245, prot:3,   carbs:30,  grasas:13,  fibra:0.5, azucar:8, sodio:120, emoji:"🍩"},
+  {id:437,nombre:"Manzana con canela horneada",     marca:"Natural",      cat:"Comidas CL", porcion:180, cal:120, prot:0.5, carbs:30,  grasas:0.5, fibra:3.5, azucar:22, sodio:5, emoji:"🍎"},
+  {id:438,nombre:"Api morado",                      marca:"Artesanal",    cat:"Bebidas",    porcion:250, cal:145, prot:1,   carbs:35,  grasas:0.5, fibra:1, azucar:25, sodio:10,   emoji:"🫐"},
+  {id:439,nombre:"Chicha de uva sin alcohol",       marca:"Artesanal",    cat:"Bebidas",    porcion:250, cal:155, prot:0.5, carbs:38,  grasas:0,   fibra:0, azucar:35, sodio:10,   emoji:"🍇"},
+  {id:440,nombre:"Longaniza a la parrilla",         marca:"Artesanal",    cat:"Carnes",     porcion:80,  cal:280, prot:12,  carbs:2,   grasas:24,  fibra:0, azucar:0.5, sodio:680,   emoji:"🌭"},
+  {id:441,nombre:"Valdiviano",                      marca:"Artesanal",    cat:"Comidas CL", porcion:300, cal:210, prot:18,  carbs:15,  grasas:8,   fibra:2, azucar:4, sodio:900,   emoji:"🍲"},
+  {id:442,nombre:"Milcao de papa",                  marca:"Artesanal",    cat:"Comidas CL", porcion:120, cal:265, prot:5,   carbs:42,  grasas:9,   fibra:2.5, azucar:1, sodio:380, emoji:"🫓"},
+  {id:443,nombre:"Chapalele",                       marca:"Artesanal",    cat:"Comidas CL", porcion:100, cal:195, prot:3,   carbs:38,  grasas:3,   fibra:2, azucar:1, sodio:300,   emoji:"🫓"},
+  {id:444,nombre:"Pebre (porción)",                 marca:"Natural",      cat:"Condimentos",porcion:50,  cal:28,  prot:0.8, carbs:5,   grasas:1,   fibra:1.5, azucar:1.5, sodio:230, emoji:"🌿"},
+  {id:445,nombre:"Chancho en piedra",               marca:"Natural",      cat:"Condimentos",porcion:50,  cal:22,  prot:0.7, carbs:4,   grasas:0.8, fibra:1, azucar:2, sodio:250,   emoji:"🍅"},
 
   /* ── CAFETERÍA / PANADERÍA ── */
-  {id:450,nombre:"Café de grano con leche",         marca:"Cafetería",    cat:"Bebidas",    porcion:200, cal:85,  prot:4,   carbs:9,   grasas:3.5, fibra:0, azucar:28, sodio:20,   emoji:"☕"},
-  {id:451,nombre:"Cappuccino",                      marca:"Cafetería",    cat:"Bebidas",    porcion:180, cal:95,  prot:5,   carbs:10,  grasas:4,   fibra:0, azucar:28, sodio:20,   emoji:"☕"},
-  {id:452,nombre:"Empanada napolitana horneada",    marca:"Artesanal",    cat:"Comidas CL", porcion:145, cal:320, prot:13,  carbs:35,  grasas:14,  fibra:1, azucar:2, sodio:450,   emoji:"🥟"},
-  {id:453,nombre:"Dobladita",                       marca:"Artesanal",    cat:"Panes",      porcion:70,  cal:210, prot:6,   carbs:36,  grasas:5,   fibra:1.5, azucar:2, sodio:380, emoji:"🥐"},
-  {id:454,nombre:"Pan amasado",                     marca:"Artesanal",    cat:"Panes",      porcion:60,  cal:185, prot:5,   carbs:34,  grasas:4,   fibra:1, azucar:2, sodio:380,   emoji:"🍞"},
-  {id:455,nombre:"Tortilla de rescoldo",            marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:240, prot:6,   carbs:42,  grasas:5.5, fibra:1.5, azucar:2, sodio:380, emoji:"🫓"},
-  {id:456,nombre:"Pan de huevo",                    marca:"Artesanal",    cat:"Panes",      porcion:50,  cal:165, prot:4.5, carbs:28,  grasas:4,   fibra:0.5, azucar:2, sodio:380, emoji:"🍞"},
+  {id:450,nombre:"Café de grano con leche",         marca:"Cafetería",    cat:"Bebidas",    porcion:200, cal:85,  prot:4,   carbs:9,   grasas:3.5, fibra:0, azucar:9, sodio:60,   emoji:"☕"},
+  {id:451,nombre:"Cappuccino",                      marca:"Cafetería",    cat:"Bebidas",    porcion:180, cal:95,  prot:5,   carbs:10,  grasas:4,   fibra:0, azucar:9, sodio:60,   emoji:"☕"},
+  {id:452,nombre:"Empanada napolitana horneada",    marca:"Artesanal",    cat:"Comidas CL", porcion:145, cal:320, prot:13,  carbs:35,  grasas:14,  fibra:1, azucar:3, sodio:700,   emoji:"🥟"},
+  {id:453,nombre:"Dobladita",                       marca:"Artesanal",    cat:"Panes",      porcion:70,  cal:210, prot:6,   carbs:36,  grasas:5,   fibra:1.5, azucar:1, sodio:400, emoji:"🥐"},
+  {id:454,nombre:"Pan amasado",                     marca:"Artesanal",    cat:"Panes",      porcion:60,  cal:185, prot:5,   carbs:34,  grasas:4,   fibra:1, azucar:1, sodio:320,   emoji:"🍞"},
+  {id:455,nombre:"Tortilla de rescoldo",            marca:"Artesanal",    cat:"Panes",      porcion:80,  cal:240, prot:6,   carbs:42,  grasas:5.5, fibra:1.5, azucar:1, sodio:420, emoji:"🫓"},
+  {id:456,nombre:"Pan de huevo",                    marca:"Artesanal",    cat:"Panes",      porcion:50,  cal:165, prot:4.5, carbs:28,  grasas:4,   fibra:0.5, azucar:8, sodio:180, emoji:"🍞"},
 
   /* ── SNACKS CHILENOS ── */
-  {id:460,nombre:"Chicharrón de cerdo",             marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:185, prot:12,  carbs:0,   grasas:15,  fibra:0, azucar:18, sodio:250,   emoji:"🥓"},
-  {id:461,nombre:"Maní con cáscara tostado",        marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:172, prot:7.5, carbs:5,   grasas:14,  fibra:2.5, azucar:18, sodio:250, emoji:"🥜"},
-  {id:462,nombre:"Empolvados",                      marca:"Artesanal",    cat:"Snacks",     porcion:30,  cal:125, prot:1.5, carbs:18,  grasas:5.5, fibra:0.3, azucar:18, sodio:250, emoji:"🍪"},
-  {id:463,nombre:"Galletas de vino",                marca:"Artesanal",    cat:"Snacks",     porcion:30,  cal:130, prot:2,   carbs:21,  grasas:4.5, fibra:0.5, azucar:18, sodio:250, emoji:"🍪"},
-  {id:464,nombre:"Rosquillas",                      marca:"Artesanal",    cat:"Snacks",     porcion:40,  cal:175, prot:2.5, carbs:28,  grasas:6,   fibra:0.5, azucar:18, sodio:250, emoji:"🍩"},
-  {id:465,nombre:"Queque de naranja (porción)",     marca:"Artesanal",    cat:"Snacks",     porcion:80,  cal:290, prot:4,   carbs:40,  grasas:13,  fibra:0.5, azucar:18, sodio:250, emoji:"🍰"},
-  {id:466,nombre:"Tres leches (porción)",           marca:"Artesanal",    cat:"Snacks",     porcion:120, cal:380, prot:7,   carbs:48,  grasas:17,  fibra:0, azucar:18, sodio:250,   emoji:"🍰"},
+  {id:460,nombre:"Chicharrón de cerdo",             marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:185, prot:12,  carbs:0,   grasas:15,  fibra:0, azucar:0, sodio:520,   emoji:"🥓"},
+  {id:461,nombre:"Maní con cáscara tostado",        marca:"Genérico",     cat:"Snacks",     porcion:30,  cal:172, prot:7.5, carbs:5,   grasas:14,  fibra:2.5, azucar:1.2, sodio:5, emoji:"🥜"},
+  {id:462,nombre:"Empolvados",                      marca:"Artesanal",    cat:"Snacks",     porcion:30,  cal:125, prot:1.5, carbs:18,  grasas:5.5, fibra:0.3, azucar:12, sodio:60, emoji:"🍪"},
+  {id:463,nombre:"Galletas de vino",                marca:"Artesanal",    cat:"Snacks",     porcion:30,  cal:130, prot:2,   carbs:21,  grasas:4.5, fibra:0.5, azucar:8, sodio:100, emoji:"🍪"},
+  {id:464,nombre:"Rosquillas",                      marca:"Artesanal",    cat:"Snacks",     porcion:40,  cal:175, prot:2.5, carbs:28,  grasas:6,   fibra:0.5, azucar:10, sodio:110, emoji:"🍩"},
+  {id:465,nombre:"Queque de naranja (porción)",     marca:"Artesanal",    cat:"Snacks",     porcion:80,  cal:290, prot:4,   carbs:40,  grasas:13,  fibra:0.5, azucar:22, sodio:180, emoji:"🍰"},
+  {id:466,nombre:"Tres leches (porción)",           marca:"Artesanal",    cat:"Snacks",     porcion:120, cal:380, prot:7,   carbs:48,  grasas:17,  fibra:0, azucar:35, sodio:120,   emoji:"🍰"},
 
   /* ── FRUTAS CHILENAS DE TEMPORADA ── */
-  {id:470,nombre:"Nectarina",                       marca:"Natural",      cat:"Frutas",     porcion:130, cal:55,  prot:1.5, carbs:13,  grasas:0.3, fibra:2, azucar:10, sodio:2,   emoji:"🍑"},
-  {id:471,nombre:"Tuna (higo chumbo)",              marca:"Natural",      cat:"Frutas",     porcion:80,  cal:50,  prot:0.7, carbs:13,  grasas:0.5, fibra:3.5, azucar:10, sodio:2, emoji:"🌵"},
-  {id:472,nombre:"Papaya chilena",                  marca:"Natural",      cat:"Frutas",     porcion:150, cal:62,  prot:0.6, carbs:16,  grasas:0.1, fibra:1.5, azucar:10, sodio:2, emoji:"🍈"},
-  {id:473,nombre:"Membrillo",                       marca:"Natural",      cat:"Frutas",     porcion:100, cal:57,  prot:0.4, carbs:15,  grasas:0.1, fibra:1.9, azucar:10, sodio:2, emoji:"🍋"},
-  {id:474,nombre:"Damasco",                         marca:"Natural",      cat:"Frutas",     porcion:80,  cal:38,  prot:0.9, carbs:9,   grasas:0.1, fibra:1.5, azucar:10, sodio:2, emoji:"🍑"},
-  {id:475,nombre:"Mora",                            marca:"Natural",      cat:"Frutas",     porcion:100, cal:43,  prot:1.4, carbs:10,  grasas:0.5, fibra:5, azucar:10, sodio:2,   emoji:"🫐"},
+  {id:470,nombre:"Nectarina",                       marca:"Natural",      cat:"Frutas",     porcion:130, cal:55,  prot:1.5, carbs:13,  grasas:0.3, fibra:2, azucar:10.2, sodio:2,   emoji:"🍑"},
+  {id:471,nombre:"Tuna (higo chumbo)",              marca:"Natural",      cat:"Frutas",     porcion:80,  cal:50,  prot:0.7, carbs:13,  grasas:0.5, fibra:3.5, azucar:5, sodio:2, emoji:"🌵"},
+  {id:472,nombre:"Papaya chilena",                  marca:"Natural",      cat:"Frutas",     porcion:150, cal:62,  prot:0.6, carbs:16,  grasas:0.1, fibra:1.5, azucar:9, sodio:2, emoji:"🍈"},
+  {id:473,nombre:"Membrillo",                       marca:"Natural",      cat:"Frutas",     porcion:100, cal:57,  prot:0.4, carbs:15,  grasas:0.1, fibra:1.9, azucar:12, sodio:2, emoji:"🍋"},
+  {id:474,nombre:"Damasco",                         marca:"Natural",      cat:"Frutas",     porcion:80,  cal:38,  prot:0.9, carbs:9,   grasas:0.1, fibra:1.5, azucar:7.4, sodio:2, emoji:"🍑"},
+  {id:475,nombre:"Mora",                            marca:"Natural",      cat:"Frutas",     porcion:100, cal:43,  prot:1.4, carbs:10,  grasas:0.5, fibra:5, azucar:4.9, sodio:2,   emoji:"🫐"},
 
   /* ── SUPERMERCADO — MÁS MARCAS ── */
   {id:480,nombre:"Fideos Carozzi macarrón",         marca:"Carozzi",      cat:"Granos",     porcion:80,  cal:290, prot:10,  carbs:58,  grasas:1.5, fibra:2, azucar:0.5, sodio:5,   emoji:"🍝"},
-  {id:481,nombre:"Salsa bolognesa Malloa",          marca:"Malloa",       cat:"Condimentos",porcion:125, cal:110, prot:6,   carbs:12,  grasas:4,   fibra:2, azucar:8, sodio:300,   emoji:"🫙"},
-  {id:482,nombre:"Mermelada damasco Watts",         marca:"Watts",        cat:"Condimentos",porcion:20,  cal:46,  prot:0.1, carbs:11,  grasas:0,   fibra:0.3, azucar:8, sodio:300, emoji:"🍑"},
-  {id:483,nombre:"Galletas Soda Carozzi",           marca:"Carozzi",      cat:"Snacks",     porcion:30,  cal:128, prot:2.5, carbs:21,  grasas:4,   fibra:0.5, azucar:18, sodio:250, emoji:"🍘"},
-  {id:484,nombre:"Chocapic Nestlé",                 marca:"Nestlé",       cat:"Cereales",   porcion:30,  cal:118, prot:2.5, carbs:24,  grasas:1.5, fibra:1.5, azucar:12, sodio:200, emoji:"🥣"},
-  {id:485,nombre:"Jugo en polvo Zuko",              marca:"Zuko",         cat:"Bebidas",    porcion:200, cal:80,  prot:0,   carbs:20,  grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🧃"},
-  {id:486,nombre:"Néctar Watt's durazno",           marca:"Watt's",       cat:"Bebidas",    porcion:200, cal:90,  prot:0.3, carbs:22,  grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🧃"},
-  {id:487,nombre:"Bebida Kem naranja lata",         marca:"CCU",          cat:"Bebidas",    porcion:350, cal:148, prot:0,   carbs:37,  grasas:0,   fibra:0, azucar:28, sodio:20,   emoji:"🥤"},
-  {id:488,nombre:"Manjar La Lechera",               marca:"Nestlé",       cat:"Lácteos",    porcion:15,  cal:56,  prot:0.9, carbs:12,  grasas:0.6, fibra:0, azucar:4.5, sodio:10,   emoji:"🍯"},
-  {id:489,nombre:"Crema pastelera Soprole",         marca:"Soprole",      cat:"Lácteos",    porcion:50,  cal:88,  prot:1.8, carbs:14,  grasas:3,   fibra:0, azucar:4.5, sodio:10,   emoji:"🫙"},
-  {id:490,nombre:"Jamón planchado Ariztía",         marca:"Ariztía",      cat:"Cecinas",    porcion:25,  cal:42,  prot:7,   carbs:0.5, grasas:1.5, fibra:0, azucar:1, sodio:700,   emoji:"🥩"},
+  {id:481,nombre:"Salsa bolognesa Malloa",          marca:"Malloa",       cat:"Condimentos",porcion:125, cal:110, prot:6,   carbs:12,  grasas:4,   fibra:2, azucar:7, sodio:600,   emoji:"🫙"},
+  {id:482,nombre:"Mermelada damasco Watts",         marca:"Watts",        cat:"Condimentos",porcion:20,  cal:46,  prot:0.1, carbs:11,  grasas:0,   fibra:0.3, azucar:10, sodio:3, emoji:"🍑"},
+  {id:483,nombre:"Galletas Soda Carozzi",           marca:"Carozzi",      cat:"Snacks",     porcion:30,  cal:128, prot:2.5, carbs:21,  grasas:4,   fibra:0.5, azucar:1, sodio:300, emoji:"🍘"},
+  {id:484,nombre:"Chocapic Nestlé",                 marca:"Nestlé",       cat:"Cereales",   porcion:30,  cal:118, prot:2.5, carbs:24,  grasas:1.5, fibra:1.5, azucar:7.5, sodio:50, emoji:"🥣"},
+  {id:485,nombre:"Jugo en polvo Zuko",              marca:"Zuko",         cat:"Bebidas",    porcion:200, cal:80,  prot:0,   carbs:20,  grasas:0,   fibra:0, azucar:19, sodio:25,   emoji:"🧃"},
+  {id:486,nombre:"Néctar Watt's durazno",           marca:"Watt's",       cat:"Bebidas",    porcion:200, cal:90,  prot:0.3, carbs:22,  grasas:0,   fibra:0, azucar:20, sodio:15,   emoji:"🧃"},
+  {id:487,nombre:"Bebida Kem naranja lata",         marca:"CCU",          cat:"Bebidas",    porcion:350, cal:148, prot:0,   carbs:37,  grasas:0,   fibra:0, azucar:36, sodio:35,   emoji:"🥤"},
+  {id:488,nombre:"Manjar La Lechera",               marca:"Nestlé",       cat:"Lácteos",    porcion:15,  cal:56,  prot:0.9, carbs:12,  grasas:0.6, fibra:0, azucar:11, sodio:25,   emoji:"🍯"},
+  {id:489,nombre:"Crema pastelera Soprole",         marca:"Soprole",      cat:"Lácteos",    porcion:50,  cal:88,  prot:1.8, carbs:14,  grasas:3,   fibra:0, azucar:9, sodio:50,   emoji:"🫙"},
+  {id:490,nombre:"Jamón planchado Ariztía",         marca:"Ariztía",      cat:"Cecinas",    porcion:25,  cal:42,  prot:7,   carbs:0.5, grasas:1.5, fibra:0, azucar:0.3, sodio:260,   emoji:"🥩"},
   {id:491,nombre:"Longaniza Montserrat",            marca:"Montserrat",   cat:"Cecinas",    porcion:50,  cal:155, prot:8,   carbs:1.5, grasas:13,  fibra:0, azucar:1, sodio:700,   emoji:"🌭"},
-  {id:492,nombre:"Queso fresco Colun",              marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:70,  prot:5,   carbs:1,   grasas:5.5, fibra:0, azucar:4.5, sodio:10,   emoji:"🧀"},
-  {id:493,nombre:"Crema de leche Colun",            marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:98,  prot:0.7, carbs:0.9, grasas:10,  fibra:0, azucar:4.5, sodio:10,   emoji:"🫙"},
-  {id:494,nombre:"Yogurt de coco Soprole",          marca:"Soprole",      cat:"Lácteos",    porcion:150, cal:155, prot:5,   carbs:18,  grasas:6.5, fibra:0, azucar:4.5, sodio:10,   emoji:"🥣"},
-  {id:495,nombre:"Cereal Lucky Charms",             marca:"General Mills",cat:"Cereales",   porcion:28,  cal:110, prot:2,   carbs:24,  grasas:1,   fibra:1.5, azucar:12, sodio:200, emoji:"🌈"},
+  {id:492,nombre:"Queso fresco Colun",              marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:70,  prot:5,   carbs:1,   grasas:5.5, fibra:0, azucar:0.8, sodio:150,   emoji:"🧀"},
+  {id:493,nombre:"Crema de leche Colun",            marca:"Colun",        cat:"Lácteos",    porcion:30,  cal:98,  prot:0.7, carbs:0.9, grasas:10,  fibra:0, azucar:0.9, sodio:10,   emoji:"🫙"},
+  {id:494,nombre:"Yogurt de coco Soprole",          marca:"Soprole",      cat:"Lácteos",    porcion:150, cal:155, prot:5,   carbs:18,  grasas:6.5, fibra:0, azucar:14, sodio:60,   emoji:"🥣"},
+  {id:495,nombre:"Cereal Lucky Charms",             marca:"General Mills",cat:"Cereales",   porcion:28,  cal:110, prot:2,   carbs:24,  grasas:1,   fibra:1.5, azucar:10, sodio:160, emoji:"🌈"},
 
 
   /* ── LÁCTEOS CHILENOS ── */
@@ -482,7 +482,7 @@ const DB_RAW = [
   {id:357,nombre:"Completo italiano",             marca:"Genérico",     cat:"Comida rápida",porcion:200,cal:480,prot:16.0,carbs:42.0,grasas:28.0,fibra:2.0,azucar:5.0, sodio:850, emoji:"🌭"},
   {id:358,nombre:"Completo dinámico",             marca:"Genérico",     cat:"Comida rápida",porcion:200,cal:450,prot:15.0,carbs:40.0,grasas:26.0,fibra:2.0,azucar:5.0, sodio:800, emoji:"🌭"},
   {id:359,nombre:"Churrasco italiano",            marca:"Genérico",     cat:"Comida rápida",porcion:250,cal:550,prot:28.0,carbs:38.0,grasas:32.0,fibra:2.0,azucar:4.0, sodio:900, emoji:"🥪"},
-  {id:540,nombre:"Empanada de pino",              marca:"Genérico",     cat:"Comida rápida",porcion:130,cal:320,prot:15.0,carbs:30.0,grasas:15.0,fibra:1.5,azucar:2.0, sodio:450, emoji:"🥟"},
+  {id:540,nombre:"Empanada de pino",              marca:"Genérico",     cat:"Comida rápida",porcion:130,cal:320,prot:15.0,carbs:30.0,grasas:15.0,fibra:1.5,azucar:3, sodio:520, emoji:"🥟"},
   {id:541,nombre:"Empanada de queso",             marca:"Genérico",     cat:"Comida rápida",porcion:120,cal:280,prot:10.0,carbs:30.0,grasas:13.0,fibra:1.0,azucar:1.5, sodio:380, emoji:"🥟"},
   {id:542,nombre:"Sopaipilla",                    marca:"Genérico",     cat:"Comida rápida",porcion:60, cal:175, prot:3.0, carbs:25.0, grasas:7.0, fibra:1.5,azucar:0.5, sodio:200, emoji:"🫓"},
   {id:543,nombre:"Sopaipilla pasada",             marca:"Genérico",     cat:"Comida rápida",porcion:100,cal:280, prot:3.5, carbs:52.0, grasas:7.0, fibra:1.5,azucar:25.0,sodio:220, emoji:"🫓"},
@@ -536,7 +536,7 @@ const DB_RAW = [
   /* ── CONSERVAS Y ENLATADOS ── */
   {id:566,nombre:"Atún en agua Compass",          marca:"Compass",      cat:"Pescados",  porcion:85,  cal:100, prot:22.0,carbs:0,    grasas:1.0, fibra:0,  azucar:0,   sodio:320, emoji:"🐟"},
   {id:567,nombre:"Atún en aceite Compass",        marca:"Compass",      cat:"Pescados",  porcion:85,  cal:150, prot:22.0,carbs:0,    grasas:7.0, fibra:0,  azucar:0,   sodio:280, emoji:"🐟"},
-  {id:568,nombre:"Sardinas en salsa de tomate",   marca:"Genérico",     cat:"Pescados",  porcion:90,  cal:150, prot:17.0,carbs:3.0,  grasas:8.0, fibra:0.5,azucar:2.0, sodio:450, emoji:"🐟"},
+  {id:568,nombre:"Sardinas en salsa de tomate",   marca:"Genérico",     cat:"Pescados",  porcion:90,  cal:150, prot:17.0,carbs:3.0,  grasas:8.0, fibra:0.5,azucar:2, sodio:380, emoji:"🐟"},
   {id:569,nombre:"Porotos negros en lata",        marca:"Genérico",     cat:"Legumbres", porcion:130, cal:110, prot:7.0, carbs:20.0, grasas:0.5, fibra:7.0,azucar:0.5, sodio:400, emoji:"🫘"},
   {id:570,nombre:"Garbanzos en lata",             marca:"Genérico",     cat:"Legumbres", porcion:130, cal:120, prot:7.0, carbs:20.0, grasas:2.0, fibra:6.0,azucar:1.0, sodio:350, emoji:"🫘"},
   {id:571,nombre:"Choclo en lata",                marca:"Genérico",     cat:"Verduras",  porcion:130, cal:90,  prot:3.0, carbs:19.0, grasas:1.0, fibra:2.5,azucar:5.0, sodio:250, emoji:"🌽"},
@@ -597,9 +597,9 @@ const DB_RAW = [
   {id:601,nombre:"Entrañas",                      marca:"Genérico",     cat:"Carnes",    porcion:100, cal:215, prot:22.0,carbs:0,    grasas:14.0,fibra:0,  azucar:0,   sodio:70,  emoji:"🥩"},
 
   /* ── PESCADOS Y MARISCOS ── */
-  {id:602,nombre:"Reineta",                       marca:"Genérico",     cat:"Pescados",  porcion:150, cal:180, prot:25.0,carbs:0,    grasas:9.0, fibra:0,  azucar:0,   sodio:80,  emoji:"🐟"},
+  {id:602,nombre:"Reineta",                       marca:"Genérico",     cat:"Pescados",  porcion:150, cal:180, prot:25.0,carbs:0,    grasas:9.0, fibra:0,  azucar:0,   sodio:120,  emoji:"🐟"},
   {id:603,nombre:"Congrio",                       marca:"Genérico",     cat:"Pescados",  porcion:150, cal:160, prot:26.0,carbs:0,    grasas:6.0, fibra:0,  azucar:0,   sodio:75,  emoji:"🐟"},
-  {id:604,nombre:"Corvina",                       marca:"Genérico",     cat:"Pescados",  porcion:150, cal:155, prot:27.0,carbs:0,    grasas:5.0, fibra:0,  azucar:0,   sodio:80,  emoji:"🐟"},
+  {id:604,nombre:"Corvina",                       marca:"Genérico",     cat:"Pescados",  porcion:150, cal:155, prot:27.0,carbs:0,    grasas:5.0, fibra:0,  azucar:0,   sodio:110,  emoji:"🐟"},
   {id:605,nombre:"Machas",                        marca:"Genérico",     cat:"Pescados",  porcion:100, cal:65,  prot:12.0,carbs:3.0,  grasas:1.0, fibra:0,  azucar:0,   sodio:250, emoji:"🦪"},
   {id:457,nombre:"Cholgas",                       marca:"Genérico",     cat:"Pescados",  porcion:100, cal:70,  prot:12.0,carbs:3.5,  grasas:1.5, fibra:0,  azucar:0,   sodio:280, emoji:"🦪"},
   {id:458,nombre:"Centolla",                      marca:"Genérico",     cat:"Pescados",  porcion:100, cal:90,  prot:18.0,carbs:0,    grasas:1.5, fibra:0,  azucar:0,   sodio:300, emoji:"🦀"},
@@ -624,12 +624,12 @@ const DB_RAW = [
   {id:618,nombre:"Chancho en piedra",             marca:"Genérico",     cat:"Salsas",    porcion:50,  cal:35,  prot:1.0, carbs:7.0,  grasas:0.5, fibra:1.5,azucar:4.0, sodio:200, emoji:"🍅"},
 
   /* ── SUPLEMENTOS ── */
-  {id:320,nombre:"Whey protein Gold Standard",    marca:"ON",           cat:"Suplementos",porcion:31,  cal:120, prot:24,  carbs:3,   grasas:2,   fibra:0, azucar:3, sodio:100,   emoji:"💪"},
-  {id:321,nombre:"Proteína vegana (guisante)",    marca:"Genérico",     cat:"Suplementos",porcion:30,  cal:110, prot:20,  carbs:5,   grasas:2.5, fibra:1, azucar:3, sodio:100,   emoji:"🌱"},
-  {id:322,nombre:"Barra proteica Quest",          marca:"Quest",        cat:"Suplementos",porcion:60,  cal:190, prot:21,  carbs:22,  grasas:8,   fibra:14, azucar:3, sodio:100,  emoji:"🍫"},
-  {id:323,nombre:"Creatina monohidratada",        marca:"Genérico",     cat:"Suplementos",porcion:5,   cal:0,   prot:0,   carbs:0,   grasas:0,   fibra:0, azucar:3, sodio:100,   emoji:"⚗️"},
-  {id:324,nombre:"BCAA polvo",                    marca:"Genérico",     cat:"Suplementos",porcion:10,  cal:35,  prot:8,   carbs:0,   grasas:0,   fibra:0, azucar:3, sodio:100,   emoji:"💊"},
-  {id:325,nombre:"Colágeno hidrolizado",          marca:"Genérico",     cat:"Suplementos",porcion:10,  cal:35,  prot:9,   carbs:0,   grasas:0,   fibra:0, azucar:3, sodio:100,   emoji:"✨"},
+  {id:320,nombre:"Whey protein Gold Standard",    marca:"ON",           cat:"Suplementos",porcion:31,  cal:120, prot:24,  carbs:3,   grasas:2,   fibra:0, azucar:1, sodio:130,   emoji:"💪"},
+  {id:321,nombre:"Proteína vegana (guisante)",    marca:"Genérico",     cat:"Suplementos",porcion:30,  cal:110, prot:20,  carbs:5,   grasas:2.5, fibra:1, azucar:0.5, sodio:300,   emoji:"🌱"},
+  {id:322,nombre:"Barra proteica Quest",          marca:"Quest",        cat:"Suplementos",porcion:60,  cal:190, prot:21,  carbs:22,  grasas:8,   fibra:14, azucar:1, sodio:220,  emoji:"🍫"},
+  {id:323,nombre:"Creatina monohidratada",        marca:"Genérico",     cat:"Suplementos",porcion:5,   cal:0,   prot:0,   carbs:0,   grasas:0,   fibra:0, azucar:0, sodio:0,   emoji:"⚗️"},
+  {id:324,nombre:"BCAA polvo",                    marca:"Genérico",     cat:"Suplementos",porcion:10,  cal:35,  prot:8,   carbs:0,   grasas:0,   fibra:0, azucar:0, sodio:0,   emoji:"💊"},
+  {id:325,nombre:"Colágeno hidrolizado",          marca:"Genérico",     cat:"Suplementos",porcion:10,  cal:35,  prot:9,   carbs:0,   grasas:0,   fibra:0, azucar:0, sodio:30,   emoji:"✨"},
   /* ── PRODUCTOS FALTANTES CLAVE ── */
   {id:496, nombre:"Salmón fresco",              marca:"Natural",     cat:"Pescados",   porcion:150, cal:311, prot:31,  carbs:0,   grasas:19,  fibra:0,   azucar:0,  sodio:75,  emoji:"🐟"},
   {id:497, nombre:"Palta / Aguacate",           marca:"Natural",     cat:"Frutas",     porcion:100, cal:160, prot:2,   carbs:9,   grasas:15,  fibra:6.7, azucar:0.7,sodio:7,   emoji:"🥑"},
@@ -639,7 +639,7 @@ const DB_RAW = [
   {id:501, nombre:"Tofu firme",                 marca:"Genérico",    cat:"Legumbres",  porcion:100, cal:76,  prot:8,   carbs:2,   grasas:4.5, fibra:0.3, azucar:0.5,sodio:7,   emoji:"🫘"},
   {id:502, nombre:"Hummus",                     marca:"Genérico",    cat:"Legumbres",  porcion:30,  cal:66,  prot:2,   carbs:6,   grasas:4,   fibra:2,   azucar:0.5,sodio:78,  emoji:"🫘"},
   {id:503, nombre:"Proteína whey vainilla",     marca:"Genérico",    cat:"Suplementos",porcion:30,  cal:120, prot:24,  carbs:4,   grasas:2,   fibra:0,   azucar:3,  sodio:130, emoji:"🥤"},
-  {id:504, nombre:"Proteína whey chocolate",    marca:"Genérico",    cat:"Suplementos",porcion:30,  cal:122, prot:24,  carbs:5,   grasas:2,   fibra:0,   azucar:4,  sodio:130, emoji:"🥤"},
+  {id:504, nombre:"Proteína whey chocolate",    marca:"Genérico",    cat:"Suplementos",porcion:30,  cal:122, prot:23,  carbs:5,   grasas:2,   fibra:0,   azucar:4,  sodio:130, emoji:"🥤"},
   {id:505,nombre:"Reineta al horno",            marca:"Natural",     cat:"Pescados",   porcion:150, cal:180, prot:25,  carbs:0,   grasas:8,   fibra:0,   azucar:0,  sodio:90,  emoji:"🐟"},
   {id:506,nombre:"Congrio colorado",            marca:"Natural",     cat:"Pescados",   porcion:150, cal:195, prot:28,  carbs:0,   grasas:9,   fibra:0,   azucar:0,  sodio:85,  emoji:"🐟"},
   {id:507,nombre:"Plateada de vacuno",          marca:"Natural",     cat:"Carnes",     porcion:150, cal:320, prot:25,  carbs:0,   grasas:24,  fibra:0,   azucar:0,  sodio:65,  emoji:"🥩"},
@@ -651,6 +651,68 @@ const DB_RAW = [
   {id:513,nombre:"Arroz integral cocido",       marca:"Genérico",    cat:"Granos",     porcion:200, cal:216, prot:5,   carbs:45,  grasas:1.8, fibra:3.5, azucar:0,  sodio:10,  emoji:"🍚"},
   {id:514,nombre:"Batata / Camote cocido",      marca:"Natural",     cat:"Verduras",   porcion:130, cal:112, prot:2,   carbs:26,  grasas:0.1, fibra:3.8, azucar:5.4,sodio:72,  emoji:"🍠"},
   {id:515,nombre:"Kéfir natural",               marca:"Genérico",    cat:"Lácteos",    porcion:250, cal:150, prot:10,  carbs:12,  grasas:5,   fibra:0,   azucar:8,  sodio:90,  emoji:"🥛"},
+  /* ── Verano 2026: frutas chilenas, asado, mariscos, helados y bebidas ── */
+  {id:700,nombre:"Cerezas",marca:"Natural",cat:"Frutas",porcion:100,cal:63,prot:1.1,carbs:16,grasas:0.2,fibra:2.1,azucar:12.8,sodio:0,emoji:"🍒"},
+  {id:701,nombre:"Guindas",marca:"Natural",cat:"Frutas",porcion:100,cal:50,prot:1,carbs:12.2,grasas:0.3,fibra:1.6,azucar:8.5,sodio:3,emoji:"🍒"},
+  {id:702,nombre:"Mandarina",marca:"Natural",cat:"Frutas",porcion:80,cal:43,prot:0.6,carbs:10.7,grasas:0.2,fibra:1.4,azucar:8.5,sodio:2,emoji:"🍊"},
+  {id:703,nombre:"Limón",marca:"Natural",cat:"Frutas",porcion:60,cal:17,prot:0.7,carbs:5.6,grasas:0.2,fibra:1.7,azucar:1.5,sodio:1,emoji:"🍋"},
+  {id:704,nombre:"Pomelo (medio)",marca:"Natural",cat:"Frutas",porcion:150,cal:63,prot:1.2,carbs:16,grasas:0.2,fibra:2.4,azucar:10.5,sodio:0,emoji:"🍊"},
+  {id:705,nombre:"Higo fresco",marca:"Natural",cat:"Frutas",porcion:50,cal:37,prot:0.4,carbs:9.6,grasas:0.2,fibra:1.5,azucar:8.1,sodio:1,emoji:"🟣"},
+  {id:706,nombre:"Granada (granos)",marca:"Natural",cat:"Frutas",porcion:100,cal:83,prot:1.7,carbs:18.7,grasas:1.2,fibra:4,azucar:13.7,sodio:3,emoji:"🔴"},
+  {id:707,nombre:"Maracuyá (pulpa)",marca:"Natural",cat:"Frutas",porcion:50,cal:49,prot:1.1,carbs:11.7,grasas:0.4,fibra:5.2,azucar:5.6,sodio:14,emoji:"🟡"},
+  {id:708,nombre:"Pepino dulce",marca:"Natural",cat:"Frutas",porcion:150,cal:33,prot:0.6,carbs:7.5,grasas:0.2,fibra:1.5,azucar:6,sodio:2,emoji:"🍈"},
+  {id:709,nombre:"Caqui",marca:"Natural",cat:"Frutas",porcion:150,cal:105,prot:0.9,carbs:28,grasas:0.3,fibra:5.4,azucar:19,sodio:2,emoji:"🟠"},
+  {id:710,nombre:"Níspero",marca:"Natural",cat:"Frutas",porcion:100,cal:47,prot:0.4,carbs:12,grasas:0.2,fibra:1.7,azucar:8,sodio:1,emoji:"🟠"},
+  {id:711,nombre:"Melón calameño",marca:"Natural",cat:"Frutas",porcion:200,cal:72,prot:1.7,carbs:17,grasas:0.4,fibra:1.6,azucar:16,sodio:32,emoji:"🍈"},
+  {id:712,nombre:"Uva verde Thompson",marca:"Natural",cat:"Frutas",porcion:100,cal:69,prot:0.7,carbs:18,grasas:0.2,fibra:0.9,azucar:15.5,sodio:2,emoji:"🍇"},
+  {id:713,nombre:"Manzana verde Granny Smith",marca:"Natural",cat:"Frutas",porcion:150,cal:87,prot:0.7,carbs:20.7,grasas:0.3,fibra:4.2,azucar:14.4,sodio:2,emoji:"🍏"},
+  {id:714,nombre:"Ensalada de frutas (vaso)",marca:"Genérico",cat:"Frutas",porcion:200,cal:110,prot:1.4,carbs:27,grasas:0.4,fibra:3,azucar:21,sodio:4,emoji:"🥗"},
+  {id:715,nombre:"Huesillos (duraznos secos)",marca:"Genérico",cat:"Frutas",porcion:40,cal:96,prot:1.4,carbs:24.5,grasas:0.3,fibra:3.3,azucar:16.6,sodio:3,emoji:"🍑"},
+  {id:716,nombre:"Orejones de damasco",marca:"Genérico",cat:"Frutas",porcion:40,cal:96,prot:1.4,carbs:25,grasas:0.2,fibra:2.9,azucar:21.2,sodio:4,emoji:"🍑"},
+  {id:717,nombre:"Ciruelas secas",marca:"Genérico",cat:"Frutas",porcion:40,cal:96,prot:0.9,carbs:25.6,grasas:0.2,fibra:2.8,azucar:15.2,sodio:1,emoji:"🟣"},
+  {id:718,nombre:"Frutillas con crema",marca:"Genérico",cat:"Postres",porcion:200,cal:240,prot:2.5,carbs:22,grasas:16,fibra:3,azucar:18,sodio:25,emoji:"🍓"},
+  {id:719,nombre:"Duraznos con crema",marca:"Genérico",cat:"Postres",porcion:200,cal:230,prot:2.5,carbs:30,grasas:12,fibra:1.5,azucar:26,sodio:30,emoji:"🍑"},
+  {id:720,nombre:"Porotos granados cocidos",marca:"Natural",cat:"Legumbres",porcion:150,cal:165,prot:10,carbs:28,grasas:0.6,fibra:9,azucar:1.5,sodio:5,emoji:"🫘"},
+  {id:721,nombre:"Zapallo italiano",marca:"Natural",cat:"Verduras",porcion:150,cal:25,prot:1.8,carbs:4.7,grasas:0.5,fibra:1.5,azucar:3.7,sodio:12,emoji:"🥒"},
+  {id:722,nombre:"Tomate cherry",marca:"Natural",cat:"Verduras",porcion:100,cal:18,prot:0.9,carbs:3.9,grasas:0.2,fibra:1.2,azucar:2.6,sodio:5,emoji:"🍅"},
+  {id:723,nombre:"Choclo cocido (1 unidad)",marca:"Natural",cat:"Verduras",porcion:150,cal:144,prot:5.1,carbs:31.5,grasas:2.3,fibra:3.6,azucar:6.8,sodio:2,emoji:"🌽"},
+  {id:724,nombre:"Rabanitos",marca:"Natural",cat:"Verduras",porcion:100,cal:16,prot:0.7,carbs:3.4,grasas:0.1,fibra:1.6,azucar:1.9,sodio:39,emoji:"🔴"},
+  {id:725,nombre:"Palmitos en conserva",marca:"Genérico",cat:"Verduras",porcion:100,cal:28,prot:2.5,carbs:4.6,grasas:0.6,fibra:2.4,azucar:0,sodio:426,emoji:"🌴"},
+  {id:726,nombre:"Ensalada chilena (tomate y cebolla)",marca:"Casera",cat:"Verduras",porcion:200,cal:70,prot:1.8,carbs:9,grasas:3.5,fibra:2.2,azucar:5.5,sodio:200,emoji:"🥗"},
+  {id:727,nombre:"Choclo con mantequilla",marca:"Casera",cat:"Verduras",porcion:150,cal:180,prot:5,carbs:31,grasas:6,fibra:3.6,azucar:6.8,sodio:60,emoji:"🌽"},
+  {id:730,nombre:"Porotos granados con mazamorra",marca:"Casera",cat:"Comidas CL",porcion:350,cal:330,prot:14,carbs:55,grasas:6,fibra:13,azucar:5,sodio:450,emoji:"🫘"},
+  {id:731,nombre:"Ceviche de reineta",marca:"Casera",cat:"Comidas CL",porcion:150,cal:140,prot:22,carbs:7,grasas:2.5,fibra:1,azucar:3,sodio:450,emoji:"🐟"},
+  {id:732,nombre:"Palta reina (con atún y mayonesa)",marca:"Casera",cat:"Comidas CL",porcion:200,cal:330,prot:15,carbs:8,grasas:27,fibra:7,azucar:1,sodio:300,emoji:"🥑"},
+  {id:733,nombre:"Tomate relleno con atún y mayonesa",marca:"Casera",cat:"Comidas CL",porcion:200,cal:180,prot:15,carbs:7,grasas:10,fibra:2,azucar:5,sodio:350,emoji:"🍅"},
+  {id:734,nombre:"Paila marina",marca:"Casera",cat:"Comidas CL",porcion:400,cal:300,prot:35,carbs:12,grasas:11,fibra:1,azucar:3,sodio:1200,emoji:"🍲"},
+  {id:735,nombre:"Machas a la parmesana (6 ud)",marca:"Casera",cat:"Comidas CL",porcion:120,cal:230,prot:20,carbs:4,grasas:15,fibra:0,azucar:1,sodio:450,emoji:"🦪"},
+  {id:736,nombre:"Mariscal frío",marca:"Casera",cat:"Comidas CL",porcion:300,cal:180,prot:28,carbs:8,grasas:3,fibra:1,azucar:2,sodio:900,emoji:"🦪"},
+  {id:737,nombre:"Caldillo de congrio",marca:"Casera",cat:"Comidas CL",porcion:400,cal:300,prot:30,carbs:20,grasas:10,fibra:3,azucar:4,sodio:900,emoji:"🍲"},
+  {id:738,nombre:"Empanada de mariscos",marca:"Genérico",cat:"Comidas CL",porcion:200,cal:450,prot:18,carbs:45,grasas:22,fibra:2,azucar:2,sodio:600,emoji:"🥟"},
+  {id:739,nombre:"Empanada de camarón queso",marca:"Genérico",cat:"Comidas CL",porcion:150,cal:400,prot:15,carbs:38,grasas:21,fibra:1.5,azucar:1.5,sodio:650,emoji:"🥟"},
+  {id:740,nombre:"Anticucho de vacuno",marca:"Casera",cat:"Comidas CL",porcion:150,cal:280,prot:30,carbs:4,grasas:16,fibra:0.5,azucar:2,sodio:400,emoji:"🍢"},
+  {id:745,nombre:"Costillar de cerdo asado",marca:"Natural",cat:"Carnes",porcion:150,cal:430,prot:30,carbs:0,grasas:34,fibra:0,azucar:0,sodio:120,emoji:"🍖"},
+  {id:746,nombre:"Pollo asado (trutro)",marca:"Natural",cat:"Carnes",porcion:150,cal:290,prot:30,carbs:0,grasas:18,fibra:0,azucar:0,sodio:120,emoji:"🍗"},
+  {id:747,nombre:"Lomo vetado asado",marca:"Natural",cat:"Carnes",porcion:150,cal:380,prot:36,carbs:0,grasas:26,fibra:0,azucar:0,sodio:90,emoji:"🥩"},
+  {id:748,nombre:"Entraña asada",marca:"Natural",cat:"Carnes",porcion:150,cal:350,prot:33,carbs:0,grasas:24,fibra:0,azucar:0,sodio:110,emoji:"🥩"},
+  {id:750,nombre:"Chacarero",marca:"Genérico",cat:"Comida rápida",porcion:300,cal:620,prot:35,carbs:55,grasas:28,fibra:5,azucar:6,sodio:1100,emoji:"🥪"},
+  {id:751,nombre:"Barros Luco (carne y queso)",marca:"Genérico",cat:"Comida rápida",porcion:250,cal:600,prot:38,carbs:45,grasas:29,fibra:2,azucar:4,sodio:1000,emoji:"🥪"},
+  {id:752,nombre:"Lomito italiano",marca:"Genérico",cat:"Comida rápida",porcion:300,cal:650,prot:33,carbs:50,grasas:35,fibra:6,azucar:5,sodio:1150,emoji:"🥪"},
+  {id:755,nombre:"Helado de agua (paleta)",marca:"Genérico",cat:"Postres",porcion:70,cal:60,prot:0,carbs:15,grasas:0,fibra:0,azucar:13,sodio:5,emoji:"🍧"},
+  {id:756,nombre:"Helado de crema (2 bolas)",marca:"Genérico",cat:"Postres",porcion:130,cal:270,prot:4.5,carbs:31,grasas:14,fibra:0.7,azucar:27,sodio:105,emoji:"🍨"},
+  {id:757,nombre:"Helado cassata (porción)",marca:"Savory",cat:"Postres",porcion:100,cal:200,prot:3.5,carbs:25,grasas:9.5,fibra:0,azucar:21,sodio:70,emoji:"🍨"},
+  {id:758,nombre:"Pie de limón (porción)",marca:"Genérico",cat:"Postres",porcion:100,cal:320,prot:4.5,carbs:45,grasas:14,fibra:0.8,azucar:30,sodio:160,emoji:"🥧"},
+  {id:759,nombre:"Brazo de reina (porción)",marca:"Genérico",cat:"Postres",porcion:80,cal:260,prot:4.5,carbs:40,grasas:9,fibra:0.5,azucar:28,sodio:120,emoji:"🍰"},
+  {id:760,nombre:"Berlín",marca:"Genérico",cat:"Snacks",porcion:80,cal:300,prot:5.5,carbs:38,grasas:14,fibra:1,azucar:14,sodio:200,emoji:"🍩"},
+  {id:761,nombre:"Maní confitado",marca:"Genérico",cat:"Snacks",porcion:30,cal:150,prot:4,carbs:15,grasas:8.5,fibra:1.5,azucar:11,sodio:10,emoji:"🥜"},
+  {id:762,nombre:"Cuchuflí relleno",marca:"Genérico",cat:"Snacks",porcion:20,cal:90,prot:1.5,carbs:15,grasas:3,fibra:0.2,azucar:9,sodio:30,emoji:"🥖"},
+  {id:765,nombre:"Jugo natural de frutilla",marca:"Casero",cat:"Bebidas",porcion:250,cal:110,prot:1,carbs:26,grasas:0.3,fibra:1.5,azucar:23,sodio:5,emoji:"🍓"},
+  {id:766,nombre:"Jugo natural de sandía",marca:"Casero",cat:"Bebidas",porcion:250,cal:75,prot:1.5,carbs:19,grasas:0.4,fibra:1,azucar:15,sodio:5,emoji:"🍉"},
+  {id:767,nombre:"Cola de mono (vaso)",marca:"Casera",cat:"Bebidas",porcion:200,cal:300,prot:6,carbs:35,grasas:4,fibra:0,azucar:30,sodio:80,emoji:"🥛"},
+  {id:768,nombre:"Terremoto",marca:"Genérico",cat:"Bebidas",porcion:300,cal:380,prot:1.5,carbs:45,grasas:3,fibra:0,azucar:38,sodio:30,emoji:"🍷"},
+  {id:769,nombre:"Piscola (vaso)",marca:"Genérico",cat:"Bebidas",porcion:300,cal:230,prot:0,carbs:30,grasas:0,fibra:0,azucar:30,sodio:15,emoji:"🥃"},
+  {id:770,nombre:"Pisco sour",marca:"Genérico",cat:"Bebidas",porcion:120,cal:190,prot:1.5,carbs:15,grasas:0,fibra:0,azucar:14,sodio:5,emoji:"🍸"},
+  {id:771,nombre:"Michelada",marca:"Genérico",cat:"Bebidas",porcion:350,cal:170,prot:1.5,carbs:16,grasas:0,fibra:0.3,azucar:3,sodio:700,emoji:"🍺"},
 ];
 
 /* ── Saneamiento nutricional ──
@@ -695,6 +757,52 @@ const dedupeFoods = (foods) => {
   return [...byName.values()];
 };
 const DB = dedupeFoods(DB_RAW.map(sanitizeFoodData));
+
+/* ── Productos de supermercado (Jumbo) ──
+   Miles de productos chilenos con su tabla nutricional real y código de barras.
+   Viven en un chunk aparte (data/supermercado.js) para no pesar en el arranque:
+   se cargan en segundo plano y se agregan a DB. Los componentes que buscan en DB
+   usan useSupermercado() para re-renderizar cuando llegan. */
+let _superEstado = 'idle'; // idle | cargando | listo
+let _superPromise = null;
+const _superListeners = new Set();
+const superRowToFood = (r) => {
+  const [id,nombre,marca,cat,porcion,cal,prot,carbs,grasas,fibra,azucar,sodio,emoji,barcode,al,tr,v] = r;
+  const f = {id,nombre,marca,cat,porcion,cal,prot,carbs,grasas,fibra,azucar,sodio,emoji,origen:'supermercado'};
+  if(barcode) f.barcode = barcode;
+  // alKnown: los alérgenos salieron de la lista de ingredientes → no inferir por nombre
+  f.detectedAllergens = al ? al.split(',') : [];
+  f.alKnown = true;
+  if(tr) f.traceAllergens = tr.split(',');
+  if(v === 1) f.vegan = true; else if(v === 0) f.vegan = false;
+  return f;
+};
+const loadSupermercado = () => {
+  if(_superPromise) return _superPromise;
+  _superEstado = 'cargando';
+  _superPromise = import('./data/supermercado.js').then(m => {
+    const nombres = new Set(DB.map(f => f.nombre.trim().toLowerCase()));
+    for(const r of m.default){
+      const f = superRowToFood(r);
+      const k = f.nombre.trim().toLowerCase();
+      if(!nombres.has(k)) { DB.push(f); nombres.add(k); }
+    }
+    _superEstado = 'listo';
+    _superListeners.forEach(fn => fn());
+  }).catch(() => { _superEstado = 'idle'; _superPromise = null; });
+  return _superPromise;
+};
+const useSupermercado = () => {
+  const [listo, setListo] = useState(_superEstado === 'listo');
+  useEffect(() => {
+    if(_superEstado === 'listo') { setListo(true); return; }
+    const fn = () => setListo(true);
+    _superListeners.add(fn);
+    loadSupermercado();
+    return () => _superListeners.delete(fn);
+  }, []);
+  return listo;
+};
 
 
 /* ═══════════════════════════════════════════════════════
@@ -1545,7 +1653,7 @@ function Splash({onDone}) {
   const onDoneRef = useRef(onDone);
   useEffect(()=>{ onDoneRef.current = onDone; });
   const tips = [
-    {emoji:'🇨🇱', text:'475+ productos chilenos'},
+    {emoji:'🇨🇱', text:'8.900+ productos chilenos'},
     {emoji:'📸', text:'Escanea tu plato con IA'},
     {emoji:'🔥', text:'Racha diaria y logros'},
     {emoji:'🌱', text:'Modo vegano y alérgenos'},
@@ -2440,7 +2548,7 @@ function Onboarding({onDone, onLogin}) {
       </div>
       <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:28}}>
         {[
-          {icon:'🇨🇱', title:'475+ productos chilenos reales', sub:'Lo que ninguna app internacional tiene'},
+          {icon:'🇨🇱', title:'8.900+ productos chilenos reales', sub:'Lo que ninguna app internacional tiene'},
           {icon:'🤖', title:'IA que registra por ti', sub:'"Me comí un completo con todo" — listo'},
           {icon:'💰', title:isTWAApp()?'Pro desde $3.900/mes — 7 días gratis en el plan anual':'Gratis para siempre · Pro desde $3.900/mes', sub:isTWAApp()?'La competencia cobra hasta $20.000/mes':'1 foto y 1 consulta con IA gratis cada día'},
         ].map(({icon,title,sub})=>(
@@ -2696,7 +2804,7 @@ function Onboarding({onDone, onLogin}) {
               {icon:'📸',title:'Escáner de platos con IA',sub:'Foto → calorías en segundos · 1 gratis al día',pro:true},
               {icon:'🤖',title:'Nutri IA',sub:'Registra hablando naturalmente · 1 gratis al día',pro:true},
               {icon:'🔥',title:'Racha diaria',sub:'Construye el hábito — gratis',pro:false},
-              {icon:'🇨🇱',title:'475+ productos chilenos',sub:'Cazuela, marraqueta, completo...',pro:false},
+              {icon:'🇨🇱',title:'8.900+ productos chilenos',sub:'Cazuela, marraqueta, completo...',pro:false},
               {icon:'📊',title:'Escáner de código de barras',sub:'Cualquier producto empaquetado',pro:false},
             ].map(({icon,title,sub,pro})=>(
               <div key={title} style={{display:'flex',alignItems:'center',gap:10,padding:'9px 0',borderBottom:`1px solid ${C.border}`}}>
@@ -3044,6 +3152,14 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
     setStatus('looking');
     setErrMsg('');
     try {
+      // 0️⃣ Base local (incluye miles de productos de supermercado chileno con su etiqueta real)
+      await loadSupermercado();
+      const local0 = DB.find(item => item.barcode && String(item.barcode) === String(barcode));
+      if(local0) {
+        setFound({...local0, id:Date.now()+Math.random(), barcode, cat:'Escaneado'});
+        setStatus('found');
+        return;
+      }
       // 1️⃣ Open Food Facts Chile
       let p = await fetchOFF(barcode, 'cl.openfoodfacts.org');
       // 2️⃣ Open Food Facts Mundial
@@ -4349,32 +4465,54 @@ const ALLERGENS = [
   {k:'moluscos',    icon:'🦪', label:'Moluscos',     color:'#5A7A9A', desc:'Almejas, mejillones'},
 ];
 
-/* Mapa de productos a sus alérgenos */
-const ALLERGEN_MAP = {
-  /* Lactosa */
-  1:'lactosa',2:'lactosa',3:'lactosa',4:'lactosa',5:'lactosa',6:'lactosa',7:'lactosa',
-  8:'lactosa',9:'lactosa',10:'lactosa',11:'lactosa',12:'lactosa',13:'lactosa',14:'lactosa',
-  15:'lactosa',16:'lactosa',17:'lactosa',18:'lactosa',19:'lactosa',20:'lactosa',
-  /* Gluten: panes, pastas, galletas */
-  60:'gluten',61:'gluten',62:'gluten',63:'gluten',64:'gluten',65:'gluten',
-  70:'gluten',71:'gluten',72:'gluten',73:'gluten',74:'gluten',75:'gluten',
-  80:'gluten',81:'gluten',82:'gluten',83:'gluten',84:'gluten',
-  /* Huevo */
-  200:'huevo',201:'huevo',202:'huevo',203:'huevo',
-  /* Pescado */
-  220:'pescado',221:'pescado',222:'pescado',223:'pescado',224:'pescado',225:'pescado',
-  /* Mariscos */
-  226:'mariscos',227:'mariscos',228:'mariscos',
-  /* Frutos secos */
-  130:'frutos_secos',131:'frutos_secos',132:'frutos_secos',133:'frutos_secos',
+/* Alérgenos de productos de la DB — inferidos por NOMBRE + CATEGORÍA.
+   Antes era un mapa por id que quedó desfasado cuando se renumeró la base
+   (Choclo/Tomate/Espinaca salían con "huevo", vinos con "gluten"…). Por nombre
+   no se desalinea nunca y cubre solo los productos nuevos. */
+const _normTxt = (s) => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const ALLERGEN_NAME_RULES = {
+  lactosa: /\b(leche|lacteo|yogh?urt?|kefir|ques(o|illo)|ricotta|mozzarella|parmesan[oa]|cheddar|mantequilla|crema|manjar|dulce de leche|helado|leche asada|tres leches|milhojas|alfajor|kuchen|torta|pie de|queque|pan de pascua|cola de mono|terremoto|chocolate|chocman|sahne|sublime|beso de moza|cappuccino|latte|milo|whey|batido proteico|barra proteica|pizza|lasana|cheeseburger|big mac|napolitana|cesar|chupe|tzatziki|pesto|pure de papa con|palomitas mantequilla|croissant|calzon roto|empolvados|cuchufli|berlin|brazo de reina|pastel de choclo)\b/,
+  gluten: /\b(pan|panes|marraqueta|hallulla|dobladita|sopaipillas?|tostadas|galletas?|croissant|muffin|bagel|baguette|ciabatta|pita|tortilla de (trigo|rescoldo)|centeno|trigo|harina|cebada|cerveza|michelada|fideos|pasta carozzi|pasta integral|espagueti|spaghetti|macarron|lasana|cuscus|cous cous|coliza|avena|musli|muesli|granola|corn flakes|fitness|zucaritas|special k|weetabix|chocapic|lucky charms|milo|empanadas?|kuchen|alfajor|oreo|triton|chocman|turron|barra cereal|nutri grain|pizza|big mac|cheeseburger|mcpollo|completos?|churrasco|chacarero|barros (luco|jarpa)|lomito|choripan|shawarma|tacos|nuggets|milhojas|pan de pascua|queque|tres leches|empolvados|rosquillas|churritos|calzon roto|pantrucas|chapalele|salsa de so(ja|ya)|cesar|chupe|cuchufli|berlin|wafer|barquillo|mote|pie de|brazo de reina|apanad[oa]s?)\b/,
+  huevo: /\b(huevos?|clara|claras|yema|omelette|tortilla de (papa|verduras|acelga)|mayonesa|completos?|churrasco|chacarero|lomito|pisco sour|pie de|brazo de reina|chorrillana|pastel de choclo|empanadas? (de )?pino|empanadas congeladas pino|kuchen|queque|tres leches|pan de pascua|leche asada|leche nevada|calzon roto|empolvados|rosquillas|lasana|big mac|mcpollo|cesar|croissant|berlin|merengue|suspiro|flan)\b/,
+  frutos_secos: /\b(mani|almendras?|nuez|nueces|pistachos?|avellanas?|castanas? de caju|caju|macadamia|frutos secos|sahne|nutella|pesto|pan de pascua|turron)\b/,
+  pescado: /\b(pescado|salmon|atun|merluza|reineta|congrio|corvina|jurel|sardinas?|albacora|trucha|anchoas?|bacalao|sushi|ceviche|cesar|caldillo)\b/,
+  mariscos: /\b(camarone?s?|centolla|jaiba|langosta|langostinos?|mariscos|mariscal|paila marina|curanto|chupe de mariscos)\b/,
+  moluscos: /\b(machas?|cholgas?|choritos?|almejas?|locos|ostion(es)?|ostras?|calamar(es)?|pulpo|mariscal|paila marina|curanto|chupe|clamato)\b/,
+  soja: /\b(soja|soya|tofu|edamame)\b/,
+  sesamo: /\b(sesamo|tahini|hummus|big mac)\b/,
+  mostaza: /\b(mostaza|savora)\b/,
+  sulfitos: /\b(vino|vinos|chicha|pipeno|terremoto|pasas|huesillos?|orejones|ciruelas secas)\b/,
+  apio: /\b(apio)\b/,
 };
-
-/* Productos con múltiples alérgenos */
-const MULTI_ALLERGENS = {
-  /* Empanadas: gluten + huevo */
-  170:['gluten','huevo'], 171:['gluten','huevo'], 172:['gluten','huevo'],
-  /* Kuchen: gluten + lactosa + huevo */
-  100:['gluten','lactosa','huevo'],
+/* Excepciones: palabras que disparan un alérgeno pero no lo contienen */
+const ALLERGEN_NAME_EXCEPT = {
+  lactosa: /\b(leche (de|vegetal) |sin lactosa|vegan|helado de agua|paleta de agua|te helado|cafe helado sin|chocolate (costa )?bitter|(crema|mantequilla) de (cacahuate|mani)|yogurt de coco)/,
+  gluten: /\b(sin gluten|galletas? de arroz|pan de molde sin gluten|cerveza sin gluten|tortilla de maiz|tacos de maiz)/,
+  huevo: /\b(sin huevo|clara de manzana)/,
+  frutos_secos: /\b(nuez moscada)/,
+};
+const ANIMAL_ALLERGENS = new Set(['lactosa','huevo','pescado','mariscos','moluscos']);
+const _allergenCache = new Map();
+const inferAllergensByName = (food) => {
+  if(!food?.nombre) return [];
+  const key = food.nombre + '|' + (food.cat||'');
+  if(_allergenCache.has(key)) return _allergenCache.get(key);
+  const n = _normTxt(food.nombre);
+  const cat = food.cat || '';
+  const out = new Set();
+  for(const [al, re] of Object.entries(ALLERGEN_NAME_RULES)){
+    if(re.test(n) && !(ALLERGEN_NAME_EXCEPT[al]?.test(n))) out.add(al);
+  }
+  // Por categoría
+  if(cat === 'Huevos') out.add('huevo');
+  if(cat === 'Lácteos' && !ALLERGEN_NAME_EXCEPT.lactosa.test(n) && !/margarina/.test(n)) out.add('lactosa');
+  if(cat === 'Pescados' && !out.has('mariscos') && !out.has('moluscos')) out.add('pescado');
+  // Leches vegetales: sin lactosa, pero sí su alérgeno propio
+  if(/\bleche de almendras?\b/.test(n)) out.add('frutos_secos');
+  if(/\bleche de soja\b/.test(n)) out.add('soja');
+  const res = [...out];
+  _allergenCache.set(key, res);
+  return res;
 };
 
 /* Mapeo de tags de OpenFoodFacts → claves internas */
@@ -4414,26 +4552,33 @@ const OFF_ALLERGEN_MAP = {
 
 /* Detección por ingredientes — fallback si OpenFoodFacts no trae allergens_tags */
 const ALLERGEN_INGR_KEYWORDS = {
-  gluten:       ['trigo','harina de trigo','gluten','cebada','centeno','avena','wheat','barley','rye','spelt','kamut'],
+  // "harina" a secas en etiquetas chilenas = harina de trigo (las otras se excluyen en INGR_FALSOS_POSITIVOS)
+  gluten:       ['trigo','harina','harina de trigo','semola','pan rallado','malta','gluten','cebada','centeno','avena','wheat','barley','rye','spelt','kamut'],
   lactosa:      ['leche','crema','mantequilla','queso','yogur','nata','suero de leche','caseína','lactosa','lactosuero','milk','cream','butter','cheese','yogurt','whey','casein','lactose'],
   huevo:        ['huevo','yema de huevo','clara de huevo','egg','eggs','egg white','egg yolk'],
   frutos_secos: ['maní','nueces','almendras','avellanas','anacardos','pistachos','nuez de macadamia','peanut','nuts','almonds','walnuts','hazelnuts','cashew','pistachio','macadamia'],
-  pescado:      ['pescado','salmón','atún','merluza','anchoa','bacalao','fish','tuna','salmon','cod','anchovy','tilapia'],
-  mariscos:     ['camarón','langosta','cangrejo','centolla','jaiba','crustáceo','shrimp','lobster','crab','prawn','crayfish'],
+  pescado:      ['pescado','salmón','atún','merluza','anchoa','bacalao','trucha','reineta','congrio','corvina','jurel','sardina','caballa','albacora','lenguado','surimi','fish','tuna','salmon','cod','anchovy','tilapia'],
+  mariscos:     ['camarón','langosta','langostino','cangrejo','centolla','jaiba','crustáceo','shrimp','lobster','crab','prawn','crayfish'],
   soja:         ['soja','soya','lecitina de soja','proteína de soja','soy','soybean','soya lecithin','tofu'],
   mostaza:      ['mostaza','mustard'],
   sesamo:       ['sésamo','ajonjolí','tahini','sesame','sesame seeds'],
   sulfitos:     ['sulfito','sulfuroso','dióxido de azufre','sulphite','sulfite','sulphur dioxide','so2'],
   apio:         ['apio','celery'],
   altramuces:   ['altramuz','lupino','harina de lupino','lupin','lupine'],
-  moluscos:     ['almeja','mejillón','ostión','calamar','pulpo','ostra','clam','mussel','oyster','squid','octopus'],
+  moluscos:     ['almeja','mejillón','ostión','calamar','pulpo','ostra','macha','cholga','chorito','loco','navaja','caracol de mar','clam','mussel','oyster','squid','octopus'],
 };
 
+// Frases que contienen una palabra-alérgeno pero NO son ese alérgeno
+const INGR_FALSOS_POSITIVOS = /\b(leche|bebida|crema) de (coco|almendras?|soya|soja|avena|arroz|cacao|mani)\b|\bmanteca de cacao\b|\bmantequilla de cacao\b|\bnuez moscada\b|\bcrema de cacao\b|\bsin (gluten|lactosa|huevo|leche)\b|\blibre de \w+\b|\b(harina|semola|almidon|fecula)s? de (maiz|arroz|almendras?|coco|garbanzos?|soya|soja|quinoa|quinua|papa|mandioca|tapioca|yuca|linaza|chia|arvejas?|lentejas?|castanas?|platano|amaranto|trigo sarraceno)\b|\bharina sin gluten\b|\btrigo sarraceno\b/g;
+const _kwRegexCache = {};
+// (s|es)? → acepta plurales: "almejas", "huevos", "camarones"
+const _kwRegex = (key, kws) => _kwRegexCache[key] ||= new RegExp('\\b(' + kws.map(k => _normTxt(k).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')(s|es)?\\b');
+// Antes usaba includes(): "nata" calzaba en "natural", "egg" en "veggie"… → ahora por palabra completa
 const detectAllergensFromIngredients = (ingredientsText) => {
   if(!ingredientsText) return [];
-  const txt = ingredientsText.toLowerCase();
+  const txt = _normTxt(ingredientsText).replace(INGR_FALSOS_POSITIVOS, ' ');
   return Object.entries(ALLERGEN_INGR_KEYWORDS)
-    .filter(([, kws]) => kws.some(kw => txt.includes(kw)))
+    .filter(([key, kws]) => _kwRegex(key, kws).test(txt))
     .map(([key]) => key);
 };
 
@@ -4444,6 +4589,8 @@ const getFoodAllergens = (foodOrId) => {
 
   // 1. Producto escaneado: usar alérgenos detectados desde OpenFoodFacts
   if(food?.detectedAllergens?.length > 0) return food.detectedAllergens;
+  // 1b. Producto de supermercado: alérgenos ya calculados desde ingredientes (vacío = sin alérgenos)
+  if(food?.alKnown) return food.detectedAllergens || [];
 
   // 2. Fallback: detección por ingredientes (escaneados sin allergens_tags)
   if(food?.ingredients) {
@@ -4451,10 +4598,9 @@ const getFoodAllergens = (foodOrId) => {
     if(detected.length > 0) return detected;
   }
 
-  // 3. Mapa estático para productos de la DB
-  if(MULTI_ALLERGENS[id]) return MULTI_ALLERGENS[id];
-  if(ALLERGEN_MAP[id]) return [ALLERGEN_MAP[id]];
-  return [];
+  // 3. Productos de la DB (o custom): inferencia por nombre + categoría
+  const base = food?.nombre ? food : DB.find(f => f.id === id);
+  return inferAllergensByName(base);
 };
 
 /* ═══════════════════════════════════════════════════════
@@ -4576,6 +4722,9 @@ const isVegan = (food) => {
   if(VEGAN_OVERRIDES.has(id) || VEGAN_IDS.has(id)) return true;
   // 2. Override explícito no-vegano
   if(NON_VEGAN_IDS.has(id)) return false;
+  // 2b. Si por nombre lleva lácteo, huevo, pescado o mariscos → no es vegano
+  //     (cubre productos nuevos que no están en las listas de IDs, ej. helados de crema)
+  if(inferAllergensByName(food).some(a => ANIMAL_ALLERGENS.has(a))) return false;
   // 3. Categorías enteras no-veganas
   if(NON_VEGAN_CATS.has(food.cat)) return false;
   // 4. Toda la categoría Lácteos es no-vegana (salvo overrides ya revisados)
@@ -4653,6 +4802,33 @@ const getPortionHints = (grams) => {
 const EDGE_FN_URL = 'https://fywghvfdwltayylswnid.supabase.co/functions/v1/analyze-food';
 
 /* Helper: llamar a la edge function */
+/* Parsea el JSON que devuelve la IA. Si la respuesta llegó cortada (límite de
+   tokens), rescata los elementos COMPLETOS del primer arreglo: {"recetas":[{..},{..},{cort…
+   → {recetas:[{..},{..}]}. Devuelve null si no hay nada utilizable. */
+const parseJSONTolerante = (text) => {
+  const s = String(text||'');
+  const ini = s.indexOf('{');
+  if (ini < 0) return null;
+  const fin = s.lastIndexOf('}');
+  if (fin > ini) { try { return JSON.parse(s.slice(ini, fin+1)); } catch {} }
+  const km = s.slice(ini).match(/^\{\s*"([^"]+)"\s*:\s*\[/);
+  if (!km) return null;
+  const items = [];
+  let i = ini + km[0].length, depth = 0, start = -1, inStr = false, esc = false;
+  for (; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{' || c === '[') { if (depth === 0) start = i; depth++; }
+    else if (c === '}' || c === ']') {
+      if (depth === 0) break; // cierre del arreglo principal
+      depth--;
+      if (depth === 0 && start >= 0) { try { items.push(JSON.parse(s.slice(start, i+1))); } catch {} start = -1; }
+    }
+  }
+  return items.length ? { [km[1]]: items } : null;
+};
+
 const callEdgeFn = async (body, signal) => {
   const ctrl = signal ? null : new AbortController();
   const tid  = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
@@ -6630,7 +6806,7 @@ ${isPro&&iaMemoria?.gustos?.length>0?`❤️ Le gusta: ${iaMemoria.gustos.join('
 ${isPro&&iaMemoria?.disgustos?.length>0?`🚫 No le gusta: ${iaMemoria.disgustos.join(', ')}.`:''}
 
 ══ FUNCIONES DE CALORÚ (para consultas de la app) ══
-• REGISTRO: Busca 475+ alimentos chilenos en Tab ➕. Usa nombre, marca o categoría.
+• REGISTRO: Busca 8.900+ alimentos chilenos en Tab ➕. Usa nombre, marca o categoría.
 • ESCÁNER DE BARRAS: Botón 📷 en Tab ➕. Escanea el código del producto.
 • FOTO IA (Pro): Foto del plato → calorías automáticas. Solo Pro.
 • NUTRI IA (yo): Soy yo. Chat de nutrición + ayuda con la app.
@@ -11357,12 +11533,14 @@ function CocinaTab({C, F, dark, isPro, nombre, obj, metas, tot, meal, log, favor
     gustos.evitar.length ? `No le gusta / evitar: ${gustos.evitar.join(', ')}.` : '',
   ].filter(Boolean).join(' ');
 
+  // max_tokens 2000 → el server lo sube a ~2600. Con el default (1000) tres recetas
+  // completas no caben, el JSON llega cortado y JSON.parse revienta ("Expected ']'").
   const pedirIA = async (prompt, system) => {
-    const data = await callEdgeFn({ mode:'chat', system, messages:[{role:'user', content:prompt}] });
+    const data = await callEdgeFn({ mode:'chat', system, max_tokens:2000, messages:[{role:'user', content:prompt}] });
     const text = data.text || data.content?.[0]?.text || '';
-    const m = text.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('La IA no respondió en el formato esperado. Intenta de nuevo.');
-    return JSON.parse(m[0]);
+    const parsed = parseJSONTolerante(text);
+    if (!parsed) throw new Error('La IA no respondió en el formato esperado. Intenta de nuevo.');
+    return parsed;
   };
   const msgError = (e) => {
     const t = String(e?.message||'');
@@ -11391,7 +11569,8 @@ ${restricciones}
 ${refri.trim() ? `Tiene en el refri/despensa: ${refri.trim().slice(0,200)}. Úsalo lo más posible.` : ''}
 Hoy le quedan ${quedan} kcal. Estilo pedido: ${est?.p}.
 Usa sus gustos y lo que ya come como base, pero propone algo distinto a lo de siempre. Ingredientes fáciles de encontrar en Chile (Lider, Jumbo, Santa Isabel, feria).
-Responde SOLO con este JSON:
+Sé breve: máximo 8 ingredientes y 5 pasos cortos (una oración cada uno) por receta.
+Responde SOLO con este JSON, sin texto antes ni después:
 {"recetas":[{"nombre":"","emoji":"","tiempo":"X min","porciones":2,"porcion_g":350,"calorias":0,"prot":0,"carbs":0,"grasas":0,"por_que":"una frase: por qué calza con sus gustos","ingredientes":[{"item":"","cantidad":""}],"pasos":["",""]}]}
 Calorías y macros son POR PORCIÓN.`;
       const r = await pedirIA(prompt, 'Eres chef y nutricionista chileno. Cocinas rico, simple y con productos reales de Chile. Tus macros son realistas y por porción.');
@@ -12992,6 +13171,7 @@ function AppCore({onRequestAuth}) {
     haptic('success'); setToast('📊 Datos exportados como CSV');
   };
 
+  const superListo = useSupermercado();
   const allFoods = [...DB,...customFoods];
   // Condiciones de salud normalizadas a array (soporta selección múltiple, con retrocompat)
   const condiciones = Array.isArray(perfil.condiciones)
@@ -13003,8 +13183,11 @@ function AppCore({onRequestAuth}) {
 
   const foods  = useMemo(()=>{
     const s=deburr(q.toLowerCase().trim());
+    // Búsqueda por palabras: "colun leche" encuentra "Leche Colun Entera 1 L"
+    const tokens=s.split(/\s+/).filter(Boolean);
     const filtered = allFoods.filter(a=>{
-      const matchText=(deburr(a.nombre.toLowerCase()).includes(s)||deburr((a.marca||'').toLowerCase()).includes(s));
+      const hay=a._q||(a._q=deburr((a.nombre+' '+(a.marca||'')).toLowerCase()));
+      const matchText=tokens.every(t=>hay.includes(t));
       const matchCat=(cat==='Todas'||a.cat===cat);
       const matchVegan=!veganMode||isVegan(a);
       const matchAllergens=userAllergens.length===0||
@@ -13019,11 +13202,12 @@ function AppCore({onRequestAuth}) {
     else if(searchSort==='name')      filtered.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
     else if(s){
       // Relevancia: primero los que empiezan con lo buscado, luego los que tienen una palabra que empieza así
-      const rank=(a)=>{ const n=deburr(a.nombre.toLowerCase()); return n.startsWith(s)?0:(' '+n).includes(' '+s)?1:2; };
+      // Empate: alimentos genéricos/curados antes que productos de supermercado
+      const rank=(a)=>{ const n=deburr(a.nombre.toLowerCase()); return (n.startsWith(s)?0:(' '+n).includes(' '+s)?2:4)+(a.origen==='supermercado'?1:0); };
       filtered.sort((a,b)=>rank(a)-rank(b));
     }
     return filtered;
-  },[q,cat,veganMode,userAllergens,searchSort,searchMaxCal,customFoods.length]);
+  },[q,cat,veganMode,userAllergens,searchSort,searchMaxCal,customFoods.length,superListo]);
   // Pintar 400+ filas de una vez hace lenta la pestaña Agregar en celulares de gama baja
   const [foodLimit,setFoodLimit]=useState(40);
   useEffect(()=>{ setFoodLimit(40); },[q,cat,searchSort,searchMaxCal]);
@@ -13772,7 +13956,7 @@ function AppCore({onRequestAuth}) {
           {(()=>{
             const banners = [
               {bg:'linear-gradient(135deg,#1D3557,#2E6DA4)', tag:'INTELIGENCIA ARTIFICIAL', titulo:'Registra hablando naturalmente', sub:'"Me comí un completo con todo" — y listo', btn:'🤖 Hablar con Nutri', action:()=>setShowAI(true)},
-              {bg:'linear-gradient(135deg,#28B044,#1a7a36)', tag:'475+ PRODUCTOS CHILENOS', titulo:'Tu comida real, tus macros exactos', sub:'Cazuela, marraqueta, sopaipilla y mucho más', btn:'🇨🇱 Buscar alimento', action:()=>setTab(1)},
+              {bg:'linear-gradient(135deg,#28B044,#1a7a36)', tag:'8.900+ PRODUCTOS CHILENOS', titulo:'Tu comida real, tus macros exactos', sub:'Cazuela, marraqueta, sopaipilla y mucho más', btn:'🇨🇱 Buscar alimento', action:()=>setTab(1)},
               {bg:'linear-gradient(135deg,#5856D6,#AF52DE)', tag:'PLAN NUTRICIONAL', titulo:'Tu nutricionista en el bolsillo', sub:'Vincula tu plan profesional y sigue tus metas', btn:'👩‍⚕️ Ver plan', action:()=>setTab(4)},
             ];
             const b = banners[bannerIdx];
@@ -14647,7 +14831,8 @@ function AppCore({onRequestAuth}) {
                     <div style={{fontSize:12,fontWeight:700,color:C.text,lineHeight:1.3,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{a.nombre}</div>
                     <div style={{fontSize:10,color:C.textSec,fontWeight:500,marginTop:1,display:'flex',alignItems:'center',gap:5,minWidth:0}}>
                       <span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{a.marca} · {a.cat}</span>
-                      {(a.origen==='escaneado'||a.barcode)&&<span style={{fontSize:9,fontWeight:700,color:'#34C759',background:'#34C75918',padding:'1px 5px',borderRadius:5,flexShrink:0}}>📷 tuyo</span>}
+                      {a.origen!=='supermercado'&&(a.origen==='escaneado'||a.barcode)&&<span style={{fontSize:9,fontWeight:700,color:'#34C759',background:'#34C75918',padding:'1px 5px',borderRadius:5,flexShrink:0}}>📷 tuyo</span>}
+                      {a.origen==='supermercado'&&<span title="Tabla nutricional de la etiqueta" style={{fontSize:9,fontWeight:700,color:'#0A84FF',background:'#0A84FF18',padding:'1px 5px',borderRadius:5,flexShrink:0}}>🏷️ etiqueta</span>}
                       {isVegan(a)&&<span style={{fontSize:9,fontWeight:700,color:'#34C759',background:'#34C75918',padding:'1px 6px',borderRadius:5,flexShrink:0}}>🌱 vegano</span>}
                     </div>
                     <div style={{display:'flex',gap:6,marginTop:4,flexWrap:'wrap'}}>
@@ -14792,7 +14977,7 @@ function AppCore({onRequestAuth}) {
               </div>
               <div style={{background:C.surface,borderRadius:20,padding:'16px',marginBottom:16,border:`1px solid ${C.border}`,textAlign:'left'}}>
                 {[
-                  {n:1,icon:'🔍',t:'Busca un alimento',s:'475+ productos chilenos'},
+                  {n:1,icon:'🔍',t:'Busca un alimento',s:'8.900+ productos chilenos'},
                   {n:2,icon:'📷',t:'Escanea el código de barra',s:'Cualquier producto empaquetado'},
                   {n:3,icon:'✨',t:'Créalo manualmente',s:'Alimento propio personalizado'},
                 ].map(({n,icon,t,s})=>(
