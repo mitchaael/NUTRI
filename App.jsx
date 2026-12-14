@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { supabase, syncProfile, syncSettings, syncDay, syncWeight, restoreFromSupabase } from './supabase.js';
+import { supabase, syncProfile, syncSettings, syncDay, syncWeight, addExerciseToDay, restoreFromSupabase } from './supabase.js';
+import Entreno from './Entreno.jsx';
+import { numSeries, volumen } from './data/ejercicios.js';
 
 /* ═══════════════════════════════════════════════════════
    ANALYTICS — eventos de conversión a GA4 (y Meta Pixel cuando esté listo)
@@ -1312,6 +1314,48 @@ const MOODS = [
   {e:'😤',l:'Estresado/a',color:'#FF3B30'},
   {e:'😴',l:'Cansado/a', color:'#AF52DE'},
 ];
+
+/* Kilos por semana que se esperan con las calorías de hoy (negativo = baja). 7.700 kcal ≈ 1 kg */
+const kgPorSemana = (calDia, tdee) => (calDia - tdee) * 7 / 7700;
+
+/* Tendencia real en kg por semana, según las fechas de los registros.
+   null con menos de 7 días entre el primero y el último: ahí manda el agua, no el peso. */
+const tendenciaPeso = (registros) => {
+  const reg = (registros||[]).filter(r=>r.w && r.date);
+  if (reg.length < 2) return null;
+  const a = reg[0], b = reg[reg.length-1];
+  const dias = Math.round((new Date(b.date) - new Date(a.date)) / 86400000);
+  return dias >= 7 ? (b.w - a.w) / dias * 7 : null;
+};
+
+/* Avance hacia la meta de peso (perfil.pesoMeta). null si no hay meta.
+   semanas = null cuando, con las calorías actuales, el peso no va hacia la meta. */
+const calcPesoMeta = (perfil, calDia, tdee) => {
+  const actual = parseFloat(perfil?.peso), meta = parseFloat(perfil?.pesoMeta);
+  if (!actual || !meta) return null;
+  const inicio = parseFloat(perfil.pesoInicio) || actual;
+  const baja = meta < inicio;
+  const lista = meta === inicio || (baja ? actual <= meta : actual >= meta);
+  const avance = lista ? 1 : Math.min(1, Math.max(0, (inicio - actual) / (inicio - meta)));
+  const falta = lista ? 0 : Math.round(Math.abs(actual - meta) * 10) / 10;
+  const ritmoSem = kgPorSemana(calDia, tdee);
+  const vaBien = baja ? ritmoSem <= -0.05 : ritmoSem >= 0.05;
+  const semanas = !lista && vaBien ? Math.ceil(falta / Math.abs(ritmoSem)) : null;
+  return { actual, meta, inicio, baja, lista, avance, falta, semanas };
+};
+
+/* Por qué una meta no se puede guardar ('' si está bien) */
+const errorPesoMeta = (meta, perfil) => {
+  const actual = parseFloat(perfil.peso), altura = parseFloat(perfil.altura);
+  if (!meta || meta < 30 || meta > 300) return 'Ingresa una meta entre 30 y 300 kg';
+  if (!actual) return 'Primero completa tu peso actual en "Mi perfil"';
+  if (meta < actual) {
+    if (parseFloat(perfil.edad) < 18) return 'Si tienes menos de 18, define una meta para bajar de peso junto a un nutricionista o médico';
+    const minimo = altura >= 120 ? Math.ceil(18.5 * (altura/100) ** 2 * 10) / 10 : 0;
+    if (meta < minimo) return `Para tu altura, un peso saludable parte en ${minimo.toLocaleString('es-CL')} kg. Elige una meta desde ahí`;
+  }
+  return '';
+};
 
 const calcMetas = (tdee, obj, pesoKg=70, ritmo='normal') => {
   /* Déficit/superávit en % del TDEE según ritmo elegido */
@@ -2949,61 +2993,174 @@ function WeekChart({data, meta, C, F}) {
 /* ═══════════════════════════════════════════════════════
    EXERCISE SHEET
 ═══════════════════════════════════════════════════════ */
-function ExerciseSheet({C, F, perfil, onAdd, onClose}) {
+const EX_INTENSIDAD = [{l:'Suave',met:3},{l:'Media',met:5},{l:'Fuerte',met:8}];
+const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+// Actividades donde tiene sentido anotar la distancia
+const EX_CON_KM = new Set(['walk','walkf','run','run_slow','bike','swim','treadmill','hike','rowing','elliptic','kayak','spinning','skate']);
+const textoKm = (ex) => { if(!(ex.km>0)) return ''; const km=ex.km.toLocaleString('es-CL',{maximumFractionDigits:2}); const s=Math.round(ex.mins*60/ex.km); return ` · ${km} km${['walk','walkf','run','run_slow','treadmill','hike'].includes(ex.id)&&ex.mins>0?` · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} min/km`:''}`; };
+
+function ExerciseSheet({C, F, perfil, onAdd, onFuerza, onClose}) {
   const [sel,setSel]   = useState(null);
   const [mins,setMins] = useState(30);
-  const burn = sel ? Math.round(sel.met * (perfil.peso||70) * (mins/60)) : 0;
-  const cats = [...new Set(EXERCISES.map(e=>e.cat))];
+  const [kcalManual,setKcalManual] = useState(null); // lo que marcó el reloj; null = usar la estimación
+  const [km,setKm] = useState('');
+  const [buscar,setBuscar] = useState('');
   const [selCat,setSelCat] = useState('Cardio');
+  const [recientes] = useState(()=>LS.get('exRecientes',[]));
+  const detalleRef = useRef(null);
+  const cats = [...new Set(EXERCISES.map(e=>e.cat))];
+  const pesoKg = parseFloat(perfil.peso)||70;
+  const estimado = sel ? Math.round(sel.met * pesoKg * (mins/60)) : 0;
+  const burn = kcalManual ?? estimado;
+  const q = sinTildes(buscar.trim());
+  const lista = q ? EXERCISES.filter(e=>sinTildes(e.nombre).includes(q)) : EXERCISES.filter(e=>e.cat===selCat);
+  const elegir = (ex, m) => { setSel(ex); setKcalManual(null); setKm(''); if(m) setMins(m); haptic('light'); };
+  const cambiarMins = (m) => { setMins(m); setKcalManual(null); };
+  useEffect(()=>{ if(sel) detalleRef.current?.scrollIntoView({behavior:'smooth',block:'nearest'}); },[sel?.id]);
+
+  const agregar = () => {
+    const nombre = sel.nombre.trim() || 'Ejercicio';
+    const {id,emoji,met,cat} = sel;
+    LS.set('exRecientes',[{id,nombre,emoji,met,cat,mins},...recientes.filter(r=>r.nombre!==nombre)].slice(0,4));
+    track('exercise_add',{tipo:id, manual:kcalManual!=null});
+    const dist = EX_CON_KM.has(id) ? Math.min(500,parseFloat(String(km).replace(',','.'))||0) : 0;
+    onAdd({id,nombre,emoji,met,cat,mins,burn,uid:Date.now(),...(dist>0?{km:dist}:{})});
+    haptic('success');
+  };
+
   return (
     <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.6)',zIndex:60,display:'flex',alignItems:'flex-end'}}>
-      <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 88)',overflowY:'auto'}}>
+      <div data-sheet="parent" role="dialog" aria-label="Registrar ejercicio" onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,margin:'0 auto',background:C.surface,borderRadius:'26px 26px 0 0',padding:'18px 18px calc(28px + env(safe-area-inset-bottom, 0px))',animation:'slideUp .3s ease',maxHeight:'calc(var(--vh, 1vh) * 88)',overflowY:'auto'}}>
         <div style={{width:40,height:4,borderRadius:2,background:C.border,margin:'0 auto 16px'}}/>
-        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:14}}>💪 Registrar ejercicio</div>
+        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:12}}>🏃 Registrar cardio o deporte</div>
+        <button className="tap" onClick={onFuerza} style={{display:'flex',alignItems:'center',gap:10,width:'100%',minHeight:48,padding:'10px 14px',marginBottom:12,borderRadius:14,border:'none',background:'#D4202012',color:C.text,fontSize:13,fontWeight:700,textAlign:'left',cursor:'pointer',fontFamily:F}}>
+          <span style={{fontSize:18}}>🏋️</span><span style={{flex:1}}>¿Hiciste pesas? Anota tus series y kilos</span><span aria-hidden="true" style={{color:C.textSec}}>›</span>
+        </button>
+        <input type="search" aria-label="Buscar ejercicio" placeholder="Buscar ejercicio" value={buscar} onChange={e=>setBuscar(e.target.value)}
+          style={{width:'100%',boxSizing:'border-box',padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,color:C.text,background:C.surfaceAlt,outline:'none',marginBottom:12}}/>
+        {/* Repetir uno reciente */}
+        {!q&&recientes.length>0&&(
+          <div style={{marginBottom:14}}>
+            <div style={{fontSize:12,color:C.textSec,fontWeight:600,marginBottom:6}}>Recientes</div>
+            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+              {recientes.map(r=>(
+                <button key={r.nombre} className="tap" onClick={()=>elegir(r,r.mins)} style={{padding:'8px 12px',borderRadius:12,border:`1.5px solid ${sel?.nombre===r.nombre?'#D42020':C.border}`,background:C.surfaceAlt,color:C.text,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F}}>{r.emoji} {r.nombre} · {r.mins} min</button>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Cat filter */}
-        <div style={{display:'flex',gap:6,marginBottom:12,overflowX:'auto',paddingBottom:2,scrollbarWidth:'none'}}>
+        {!q&&<div style={{display:'flex',gap:6,marginBottom:12,overflowX:'auto',paddingBottom:2,scrollbarWidth:'none'}}>
           {cats.map(ct=>(
-            <button key={ct} onClick={()=>setSelCat(ct)} style={{flexShrink:0,padding:'5px 12px',borderRadius:20,border:'none',background:selCat===ct?'#D42020':'#D4202018',color:selCat===ct?'white':'#D42020',fontSize:11,fontWeight:700,cursor:'pointer',fontFamily:F}}>{ct}</button>
+            <button key={ct} onClick={()=>setSelCat(ct)} style={{flexShrink:0,padding:'7px 12px',borderRadius:20,border:'none',background:selCat===ct?'#D42020':'#D4202018',color:selCat===ct?'white':'#D42020',fontSize:11,fontWeight:700,cursor:'pointer',fontFamily:F}}>{ct}</button>
           ))}
-        </div>
+        </div>}
         {/* Exercise grid */}
+        {q&&!lista.length&&<div style={{fontSize:13,color:C.textSec,marginBottom:10}}>No tenemos “{buscar.trim()}”, pero lo puedes agregar igual:</div>}
         <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:7,marginBottom:16}}>
-          {EXERCISES.filter(e=>e.cat===selCat).map(ex=>(
-            <button key={ex.id} onClick={()=>setSel(sel?.id===ex.id?null:ex)} className="tap" style={{
+          {[...lista, {id:'otro',nombre:'Otro',emoji:'➕',met:5,cat:'Otro'}].map(ex=>(
+            <button key={ex.id} onClick={()=>sel?.id===ex.id?setSel(null):elegir(ex.id==='otro'?{...ex,emoji:'🏅',nombre:lista.length?'':buscar.trim().slice(0,30)}:ex)} className="tap" style={{
               padding:'10px 6px',borderRadius:14,
               border:`1.5px solid ${sel?.id===ex.id?'#D42020':C.border}`,
               background:sel?.id===ex.id?'#D4202014':C.surfaceAlt,
               cursor:'pointer',fontFamily:F,textAlign:'center',
             }}>
               <div style={{fontSize:22,marginBottom:3}}>{ex.emoji}</div>
-              <div style={{fontSize:9,fontWeight:600,color:sel?.id===ex.id?'#D42020':C.textSec,lineHeight:1.2}}>{ex.nombre}</div>
+              <div style={{fontSize:10,fontWeight:600,color:sel?.id===ex.id?'#D42020':C.textSec,lineHeight:1.2}}>{ex.nombre}</div>
             </button>
           ))}
         </div>
         {sel&&(
-          <div style={{animation:'fadeUp .2s ease'}}>
+          <div ref={detalleRef} style={{animation:'fadeUp .2s ease'}}>
+            {sel.id==='otro'&&(
+              <div style={{marginBottom:14}}>
+                <input aria-label="Nombre del ejercicio" placeholder="¿Qué hiciste? Ej: Patinaje" value={sel.nombre} maxLength={30} onChange={e=>setSel({...sel,nombre:e.target.value})}
+                  style={{width:'100%',boxSizing:'border-box',padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none',marginBottom:8}}/>
+                <div role="radiogroup" aria-label="Intensidad" style={{display:'flex',gap:6}}>
+                  {EX_INTENSIDAD.map(i=>(
+                    <button key={i.l} role="radio" aria-checked={sel.met===i.met} onClick={()=>{setSel({...sel,met:i.met});setKcalManual(null);}} style={{flex:1,padding:'10px 2px',borderRadius:11,border:`1.5px solid ${sel.met===i.met?'#D42020':C.border}`,background:sel.met===i.met?'#D4202014':C.surfaceAlt,color:sel.met===i.met?'#D42020':C.textSec,fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:F}}>{i.l}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div style={{fontSize:12,color:C.textSec,fontWeight:600,marginBottom:8}}>Duración (minutos)</div>
             <div style={{display:'flex',gap:6,marginBottom:10}}>
               {[10,15,20,30,45,60].map(m=>(
-                <button key={m} onClick={()=>setMins(m)} style={{flex:1,padding:'8px 2px',borderRadius:11,border:`1.5px solid ${mins===m?'#D42020':C.border}`,background:mins===m?'#D4202014':C.surfaceAlt,color:mins===m?'#D42020':C.textSec,fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:F}}>{m}′</button>
+                <button key={m} onClick={()=>cambiarMins(m)} style={{flex:1,padding:'8px 2px',borderRadius:11,border:`1.5px solid ${mins===m?'#D42020':C.border}`,background:mins===m?'#D4202014':C.surfaceAlt,color:mins===m?'#D42020':C.textSec,fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:F}}>{m}′</button>
               ))}
             </div>
             <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
-              <button onClick={()=>setMins(Math.max(1,mins-5))} style={{width:36,height:36,borderRadius:10,border:`1px solid ${C.border}`,background:C.surfaceAlt,fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:C.textSec,flexShrink:0}}>−</button>
-              <NumInput aria-label="Minutos" value={mins} min={1} max={600} onCommit={setMins}
+              <button aria-label="5 minutos menos" onClick={()=>cambiarMins(Math.max(1,mins-5))} style={{width:40,height:40,borderRadius:10,border:`1px solid ${C.border}`,background:C.surfaceAlt,fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:C.textSec,flexShrink:0}}>−</button>
+              <NumInput aria-label="Minutos" value={mins} min={1} max={600} onCommit={cambiarMins}
                 style={{flex:1,padding:'10px',border:`1.5px solid #D42020`,borderRadius:12,fontSize:18,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F,textAlign:'center'}}/>
               <span style={{fontSize:13,color:C.textSec}}>min</span>
-              <button onClick={()=>setMins(mins+5)} style={{width:36,height:36,borderRadius:10,border:'none',background:'#D42020',fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:'white',flexShrink:0}}>+</button>
+              <button aria-label="5 minutos más" onClick={()=>cambiarMins(Math.min(600,mins+5))} style={{width:40,height:40,borderRadius:10,border:'none',background:'#D42020',fontSize:18,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',color:'white',flexShrink:0}}>+</button>
             </div>
-            <div style={{background:'#34C75914',borderRadius:14,padding:'12px 16px',marginBottom:14,display:'flex',justifyContent:'space-between',alignItems:'center',border:'1px solid #34C75940'}}>
-              <span style={{fontSize:13,color:C.textSec,fontWeight:500}}>Calorías quemadas est.</span>
-              <span style={{fontSize:20,fontWeight:800,color:'#34C759'}}>−{burn} kcal</span>
+            {EX_CON_KM.has(sel.id)&&(
+              <label style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,marginBottom:14,fontSize:13,color:C.text,fontWeight:600}}>Distancia (opcional)
+                <span style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:C.textSec,fontWeight:400}}>
+                  <input inputMode="decimal" autoComplete="off" aria-label="Distancia en kilómetros" placeholder="0" value={km} onChange={e=>setKm(e.target.value.replace(/[^0-9.,]/g,'').slice(0,6))} style={{width:76,boxSizing:'border-box',padding:'8px',border:`1.5px solid ${C.border}`,borderRadius:10,fontSize:18,fontWeight:800,color:C.text,background:C.surface,outline:'none',fontFamily:F,textAlign:'center'}}/> km
+                </span>
+              </label>
+            )}
+            <div style={{background:'#34C75914',borderRadius:14,padding:'12px 16px',marginBottom:14,border:'1px solid #34C75940'}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}>
+                <span style={{fontSize:13,color:C.text,fontWeight:600}}>Calorías quemadas</span>
+                <span style={{display:'flex',alignItems:'center',gap:6}}>
+                  <NumInput aria-label="Calorías quemadas" value={burn} min={0} max={5000} onCommit={v=>setKcalManual(v===estimado?null:v)}
+                    style={{width:76,padding:'8px',border:'1.5px solid #34C759',borderRadius:10,fontSize:18,fontWeight:800,color:C.text,background:C.surface,outline:'none',fontFamily:F,textAlign:'center'}}/>
+                  <span style={{fontSize:12,color:C.textSec}}>kcal</span>
+                </span>
+              </div>
+              <div style={{fontSize:11,color:C.textSec,marginTop:6,lineHeight:1.4}}>{kcalManual!=null?`Nuestra estimación era ${estimado} kcal.`:'Es una estimación según tu peso. Si tu reloj marcó otra cifra, escríbela.'}</div>
             </div>
-            <button className="tap" onClick={()=>{onAdd({...sel,mins,burn,uid:Date.now()});haptic('success');}} style={{width:'100%',padding:'15px',borderRadius:18,border:'none',background:'#34C759',color:'white',fontSize:15,fontWeight:700,fontFamily:F,cursor:'pointer'}}>
-              Agregar {sel.nombre} {mins}min
+            <button className="tap" onClick={agregar} style={{width:'100%',padding:'15px',borderRadius:18,border:'none',background:'#34C759',color:'white',fontSize:15,fontWeight:700,fontFamily:F,cursor:'pointer'}}>
+              Agregar {sel.nombre.trim()||'ejercicio'} · {mins} min
             </button>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/* Minutos de ejercicio de esta semana (lunes a domingo) contra una meta semanal.
+   150 min es el mínimo que recomienda la OMS para adultos. */
+function ExerciseWeek({C, F, exercises, hoy}) {
+  const [meta,setMeta] = useState(()=>LS.get('exMetaMin',150));
+  const [editando,setEditando] = useState(false);
+  const dias = useMemo(()=>{
+    const [y,m,d] = lunesKey(hoy).split('-').map(Number);
+    return ['L','M','M','J','V','S','D'].map((l,i)=>{
+      const key = dateToKey(new Date(y,m-1,d+i));
+      const exs = key===hoy ? exercises : LS.get('ex_'+key,[]);
+      return {l, key, futuro:key>hoy, mins:(exs||[]).reduce((s,e)=>s+(e.mins||0),0)};
+    });
+  },[exercises, hoy]);
+  const total = dias.reduce((s,d)=>s+d.mins,0);
+  const cambiar = (v)=>{ const n=Math.min(900,Math.max(30,v)); setMeta(n); LS.set('exMetaMin',n); haptic('light'); };
+  const btn = {width:40,height:40,borderRadius:10,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:17,cursor:'pointer',fontFamily:F};
+  return (
+    <div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${C.border}`}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
+        <span style={{fontSize:12,color:C.textSec,fontWeight:600}}>Esta semana: <strong style={{color:total>=meta?'#34C759':C.text}}>{total} de {meta} min</strong>{total>=meta?' ✓':''}</span>
+        <button className="tap" onClick={()=>setEditando(e=>!e)} style={{background:'none',border:'none',color:'#D42020',fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:F,padding:'8px 0'}}>{editando?'Listo':'Cambiar meta'}</button>
+      </div>
+      {editando&&(
+        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:12,marginBottom:10}}>
+          <button aria-label="30 minutos menos" className="tap" onClick={()=>cambiar(meta-30)} style={btn}>−</button>
+          <span style={{fontSize:14,fontWeight:800,color:C.text,minWidth:90,textAlign:'center'}}>{meta} min</span>
+          <button aria-label="30 minutos más" className="tap" onClick={()=>cambiar(meta+30)} style={btn}>+</button>
+        </div>
+      )}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:5}}>
+        {dias.map(d=>(
+          <div key={d.key} style={{textAlign:'center',opacity:d.futuro?0.45:1}}>
+            <div style={{height:28,borderRadius:8,background:d.mins>0?'#34C759':C.surfaceAlt,color:d.mins>0?'white':C.textMuted,fontSize:11,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{d.mins>0?d.mins:'·'}</div>
+            <div style={{fontSize:10,color:d.key===hoy?C.text:C.textMuted,fontWeight:d.key===hoy?800:500,marginTop:3}}>{d.l}</div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -4315,6 +4472,102 @@ function ShareCard({C, F, nombre, tot, metas, obj, streak, exercises, onClose, x
 
 
 /* ═══════════════════════════════════════════════════════
+   META DE PESO
+   Vive en perfil (pesoMeta, pesoInicio, pesoMetaFecha), así que se
+   respalda y se restaura con el perfil.
+═══════════════════════════════════════════════════════ */
+function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, conNutri, onToast}) {
+  const [editando,setEditando] = useState(false);
+  const [txt,setTxt] = useState('');
+  const [error,setError] = useState('');
+  const info = calcPesoMeta(perfil, metas.cal, tdee);
+  const kg = (n) => `${n.toLocaleString('es-CL',{maximumFractionDigits:1})} kg`;
+  const kcal = Math.round(metas.cal);
+  const verde = '#34C759';
+
+  const meta = Math.round(parseFloat(txt.replace(',','.'))*10)/10;
+  const actual = parseFloat(perfil.peso);
+  // La meta manda sobre el objetivo, salvo que las calorías las defina un nutricionista
+  const objNuevo = !meta || !actual || meta===actual ? null : meta<actual ? 'bajar' : 'subir';
+  const cambiaObj = !conNutri && objNuevo && objNuevo!==obj && !errorPesoMeta(meta, perfil);
+
+  const abrir = () => { setTxt(info ? String(info.meta).replace('.',',') : ''); setError(''); setEditando(true); };
+  const guardar = () => {
+    const e = errorPesoMeta(meta, perfil);
+    if(e){ setError(e); haptic('error'); return; }
+    setPerfil(p=>({...p, pesoMeta:meta, pesoInicio:parseFloat(p.peso), pesoMetaFecha:todayKey()}));
+    if(cambiaObj) setObj(objNuevo);
+    track('weight_goal_set',{direccion: objNuevo||'mantener'});
+    setEditando(false); haptic('success'); onToast(`🎯 Meta guardada: ${kg(meta)}`);
+  };
+  const quitar = () => {
+    setPerfil(p=>{ const {pesoMeta:_m, pesoInicio:_i, pesoMetaFecha:_f, ...resto}=p; return resto; });
+    setEditando(false); haptic('light');
+  };
+
+  const fecha = info?.semanas ? (()=>{ const d=new Date(); d.setDate(d.getDate()+info.semanas*7); return d.toLocaleDateString('es-CL',{month:'long',year:'numeric'}); })() : '';
+  const boton = {padding:'12px 16px',borderRadius:14,border:'none',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F};
+  const link = {background:'none',border:'none',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F,padding:'8px 0'};
+
+  return (
+    <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+        <div style={{fontSize:15,fontWeight:800,color:C.text}}>🏁 Meta de peso</div>
+        {info&&!editando&&<button className="tap" onClick={abrir} style={{...link,color:'#D42020',fontWeight:700}}>Cambiar</button>}
+      </div>
+
+      {editando ? (
+        <div>
+          <div style={{fontSize:12,color:C.textSec,marginBottom:8}}>¿A qué peso quieres llegar? {actual?`Hoy pesas ${kg(actual)}.`:''}</div>
+          <div style={{display:'flex',gap:8}}>
+            <input type="text" inputMode="decimal" autoFocus aria-label="Meta de peso en kg" value={txt} placeholder="Ej: 68"
+              onChange={e=>{setTxt(e.target.value.replace(/[^0-9.,]/g,''));setError('');}} onKeyDown={e=>{if(e.key==='Enter')guardar();}}
+              style={{flex:1,minWidth:0,padding:'12px 14px',border:`1.5px solid ${error?'#FF3B30':C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
+            <button className="tap" onClick={guardar} style={{...boton,background:'#D42020',color:'white'}}>Guardar</button>
+          </div>
+          {error&&<div role="alert" style={{fontSize:12,color:'#FF3B30',fontWeight:600,marginTop:8,lineHeight:1.45}}>{error}</div>}
+          {cambiaObj&&<div style={{fontSize:12,color:C.textSec,marginTop:8,lineHeight:1.45}}>Tu objetivo pasará a <strong style={{color:C.text}}>{objNuevo==='bajar'?'Bajar peso':'Ganar masa'}</strong> y tus calorías diarias se ajustarán.</div>}
+          <div style={{display:'flex',gap:16,marginTop:6}}>
+            <button className="tap" onClick={()=>setEditando(false)} style={{...link,color:C.textSec}}>Cancelar</button>
+            {info&&<button className="tap" onClick={quitar} style={{...link,color:'#FF3B30'}}>Quitar meta</button>}
+          </div>
+        </div>
+      ) : !info ? (
+        <div>
+          <div style={{fontSize:12,color:C.textSec,lineHeight:1.5,marginBottom:12}}>Ponte un peso al que llegar y mira cuánto te falta cada vez que te peses.</div>
+          <button className="tap" onClick={abrir} style={{...boton,width:'100%',background:'#D42020',color:'white'}}>Poner mi meta</button>
+        </div>
+      ) : (
+        <div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:8}}>
+            <span style={{fontSize:22,fontWeight:800,color:info.lista?verde:C.text}}>{info.lista?'¡Meta cumplida! 🎉':`Te faltan ${kg(info.falta)}`}</span>
+            <span style={{fontSize:13,fontWeight:800,color:C.textSec}}>{Math.round(info.avance*100)}%</span>
+          </div>
+          <div role="progressbar" aria-label="Avance hacia tu meta de peso" aria-valuenow={Math.round(info.avance*100)} aria-valuemin={0} aria-valuemax={100} style={{height:10,borderRadius:5,background:C.surfaceAlt,overflow:'hidden'}}>
+            <div style={{height:'100%',borderRadius:5,background:verde,width:`${Math.round(info.avance*100)}%`,transition:'width .6s ease'}}/>
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:12,color:C.textSec}}>
+            <span>Inicio <strong style={{color:C.text}}>{kg(info.inicio)}</strong></span>
+            <span>Hoy <strong style={{color:C.text}}>{kg(info.actual)}</strong></span>
+            <span>Meta <strong style={{color:C.text}}>{kg(info.meta)}</strong></span>
+          </div>
+          <div style={{fontSize:12,color:C.textSec,lineHeight:1.5,marginTop:10}}>
+            {info.lista
+              ? (conNutri ? 'Conversa con tu nutricionista cómo seguir desde aquí.' : obj==='mantener' ? 'Tu objetivo ya está en Mantener.' : 'Cambia tu objetivo a "Mantener" para quedarte en este peso.')
+              : info.semanas
+                ? <>Con tus <strong style={{color:C.text}}>{kcal} kcal</strong> diarias llegarías cerca de <strong style={{color:C.text}}>{fecha}</strong> (unas {info.semanas} {info.semanas===1?'semana':'semanas'}). Es una estimación: cada cuerpo va a su ritmo.</>
+                : conNutri
+                  ? 'Tu nutricionista define tus calorías. Conversa con tu profesional los plazos de esta meta.'
+                  : `Con ${kcal} kcal diarias tu peso no avanza hacia esta meta. Revisa tu objetivo y tus metas diarias más abajo.`}
+          </div>
+          {info.lista&&!conNutri&&obj!=='mantener'&&<button className="tap" onClick={()=>{setObj('mantener');haptic('success');onToast('⚖️ Objetivo: mantener');}} style={{...boton,width:'100%',marginTop:12,background:verde,color:'white'}}>Cambiar a Mantener</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
    GRÁFICO DE PESO
 ═══════════════════════════════════════════════════════ */
 function WeightChart({data, C, F, obj, metaPeso}) {
@@ -4326,12 +4579,11 @@ function WeightChart({data, C, F, obj, metaPeso}) {
   );
   const vals = valid.map(d=>d.w);
   const lastVal = vals[vals.length-1];
-  // Proyección: tendencia lineal
-  const n = valid.length;
-  const avgChange = n>=2 ? (vals[n-1]-vals[0])/(n-1) : 0; // kg por punto
-  const projPoints = 4; // proyectar 4 semanas más
+  // Proyección: 4 semanas más con la tendencia real (sin proyección si hay menos de 7 días de datos)
+  const avgChange = tendenciaPeso(valid); // kg por semana
+  const projPoints = avgChange==null ? 0 : 4;
   const projVals = Array.from({length:projPoints},(_,i)=>lastVal+(avgChange*(i+1)));
-  const allVals = [...vals, ...projVals];
+  const allVals = [...vals, ...projVals, ...(metaPeso?[metaPeso]:[])];
   const minW = Math.min(...allVals)-0.5, maxW = Math.max(...allVals)+0.5;
   const W=300, H=80;
   const totalPoints = data.length + projPoints;
@@ -4343,7 +4595,7 @@ function WeightChart({data, C, F, obj, metaPeso}) {
   const projStartX = toX(data.length-1);
   const projPts = projVals.map((v,i)=>({x:toX(data.length+i), y:toY(v)}));
   const diff = Math.round((vals[vals.length-1]-vals[0])*10)/10;
-  const projDiff = Math.round((projVals[projVals.length-1]-lastVal)*10)/10;
+  const projDiff = projPoints ? Math.round((projVals[projVals.length-1]-lastVal)*10)/10 : 0;
   return (
     <div>
       <svg width="100%" viewBox={`0 0 ${W} ${H+24}`} style={{overflow:'visible'}}>
@@ -4361,6 +4613,12 @@ function WeightChart({data, C, F, obj, metaPeso}) {
           <line key={f} x1={0} y1={Math.round(H*(1-f))} x2={W} y2={Math.round(H*(1-f))}
             stroke={C.border} strokeWidth={1} strokeDasharray="4 4"/>
         ))}
+        {metaPeso&&(
+          <g>
+            <line x1={0} y1={toY(metaPeso)} x2={W} y2={toY(metaPeso)} stroke="#34C759" strokeWidth={1.5} strokeDasharray="6 4"/>
+            <text x={0} y={toY(metaPeso)<12?toY(metaPeso)+11:toY(metaPeso)-4} fontSize={9} fontWeight={700} fill="#34C759" fontFamily={F}>Meta {metaPeso.toLocaleString('es-CL')} kg</text>
+          </g>
+        )}
         {/* Área real */}
         {validPts.length>1&&(
           <polygon
@@ -4397,7 +4655,7 @@ function WeightChart({data, C, F, obj, metaPeso}) {
             r={4} fill="none" stroke="#AF52DE" strokeWidth={2} strokeDasharray="3 2"/>
         )}
         <text x={0}  y={H+17} fontSize={9} fill={C.textMuted} fontFamily={F}>{data[0]?.label}</text>
-        <text x={W}  y={H+17} fontSize={9} fill={'#AF52DE'} fontFamily={F} textAnchor="end">+4 sem</text>
+        <text x={W}  y={H+17} fontSize={9} fill={projPoints?'#AF52DE':C.textMuted} fontFamily={F} textAnchor="end">{projPoints?'+4 sem':'Hoy'}</text>
       </svg>
       <div style={{display:'flex',justifyContent:'space-between',marginTop:6,flexWrap:'wrap',gap:6}}>
         <div style={{fontSize:12,color:C.textSec}}>Inicio: <strong style={{color:C.text}}>{vals[0]} kg</strong></div>
@@ -6814,7 +7072,7 @@ ${isPro&&iaMemoria?.disgustos?.length>0?`🚫 No le gusta: ${iaMemoria.disgustos
 • STATS (📊): Gráficos de evolución semanal/mensual de calorías y peso.
 • RACHA 🔥: Registra algo cada día para mantenerla. Se pierde si no registras.
 • AGUA: Registro de vasos en el home. Meta: 8 vasos/día.
-• EJERCICIO: Agregar en el home. Resta kcal quemadas de tu balance.
+• EJERCICIO: en el home, "Pesas y rutinas" (crear o pegar rutinas, anotar series y kilos, ver progreso y técnica) y "Cardio o deporte" (minutos y distancia).
 • SALUD SCORE: Puntuación 0-100 del día basada en calorías, proteínas, agua y ejercicio.
 • METAS: Perfil > Metas. Calcula tu TDEE con tus datos físicos.
 • NUTRICIONISTA: Perfil > Ajustes > "Vincular con nutricionista". Ingresa el código NUT-XXXXX.
@@ -7861,12 +8119,45 @@ caloru.app@gmail.com
   );
 }
 
-function AuthScreen({ onAuth, initialMode = 'login' }) {
+/* ── Entrar con Google ──
+   El botón aparece solo si el proveedor está activado en Supabase, así nunca
+   se muestra un botón que no funciona. */
+let googleActivoPromise = null;
+const googleActivo = () => {
+  if (!googleActivoPromise) {
+    const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_KEY;
+    googleActivoPromise = fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+      .then(r => r.json()).then(s => !!s?.external?.google)
+      .catch(() => { googleActivoPromise = null; return false; });
+  }
+  return googleActivoPromise;
+};
+// Si la persona cancela en Google, vuelve a la app con el error en la URL
+const volvioDeGoogleConError = (() => {
+  try {
+    if (!LS.get('oauthPending', false) || !/[?&#]error=/.test(window.location.search + window.location.hash)) return false;
+    LS.set('oauthPending', false);
+    window.history.replaceState(null, '', window.location.pathname);
+    return true;
+  } catch { return false; }
+})();
+const GoogleLogo = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+  </svg>
+);
+
+function AuthScreen({ onAuth, initialMode = 'login', initialError = '' }) {
   const [mode, setMode]         = useState(initialMode);
   const [email, setEmail]       = useState('');
   const [pass, setPass]         = useState('');
   const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState('');
+  const [error, setError]       = useState(initialError);
+  const [conGoogle, setConGoogle] = useState(false);
+  useEffect(()=>{ let vivo=true; googleActivo().then(v=>{ if(vivo) setConGoogle(v); }); return ()=>{ vivo=false; }; },[]);
   const [msg, setMsg]           = useState('');
   const [resetMode, setResetMode] = useState(false);
   const [legal, setLegal]       = useState(null);
@@ -7907,6 +8198,14 @@ function AuthScreen({ onAuth, initialMode = 'login' }) {
     setLoading(false);
   };
 
+  const entrarConGoogle = async () => {
+    setLoading(true); setError(''); setMsg('');
+    LS.set('oauthPending', true); // al volver, App registra si fue cuenta nueva
+    const { error: e } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    if (e) { LS.set('oauthPending', false); setError('No se pudo abrir Google. Intenta de nuevo.'); setLoading(false); }
+    // Sin error, el navegador ya va camino a Google
+  };
+
   return (
     <div style={{position:'fixed',inset:0,background:'#F2F2F7',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'24px',fontFamily:F}}>
       {legal && <LegalModal type={legal} onClose={()=>setLegal(null)}/>}
@@ -7936,6 +8235,14 @@ function AuthScreen({ onAuth, initialMode = 'login' }) {
                 }}>{l}</button>
               ))}
             </div>
+            {conGoogle&&(<>
+              <button onClick={entrarConGoogle} disabled={loading} style={{width:'100%',padding:'13px',borderRadius:14,border:'1.5px solid #DADCE0',background:'white',color:'#1F1F1F',fontSize:15,fontWeight:600,cursor:loading?'default':'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',gap:10}}>
+                <GoogleLogo/> Continuar con Google
+              </button>
+              <div style={{display:'flex',alignItems:'center',gap:10,margin:'14px 0',color:'#6D6D72',fontSize:12}}>
+                <span style={{flex:1,height:1,background:'#E5E5EA'}}/>o con tu email<span style={{flex:1,height:1,background:'#E5E5EA'}}/>
+              </div>
+            </>)}
             <input type="email" placeholder="Email" value={email}
               onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handle()}
               style={{width:'100%',padding:'14px',borderRadius:14,border:'1.5px solid #E5E5EA',fontSize:15,fontFamily:F,outline:'none',boxSizing:'border-box',color:'#1C1C1E',marginBottom:10}}/>
@@ -8001,29 +8308,28 @@ class ErrorBoundary extends React.Component {
 /* ══════════════════════════════════════════════
    PREDICCIÓN DE PESO PRO
 ══════════════════════════════════════════════ */
-function PredicionPesoModal({C, F, dark, weightHistory, perfil, obj, metas, onClose}) {
+function PredicionPesoModal({C, F, dark, weightHistory, perfil, obj, metas, tdee, onClose}) {
   const pesoActual = weightHistory.length > 0
     ? weightHistory[weightHistory.length-1].w
     : perfil.peso;
 
-  const metaPeso = obj==='bajar' ? pesoActual - 10 : obj==='subir' ? pesoActual + 5 : pesoActual;
-  const deficitDiario = obj==='bajar' ? (metas.cal * 0.20) : obj==='subir' ? -(metas.cal * 0.12) : 0;
-  const calPorKg = 7700;
-  const diasParaMeta = deficitDiario > 0 ? Math.round((Math.abs(metaPeso - pesoActual) * calPorKg) / deficitDiario) : 0;
+  const info = calcPesoMeta({...perfil, peso:pesoActual}, metas.cal, tdee);
+  const cambioSemanal = kgPorSemana(metas.cal, tdee);
   const fechaMeta = new Date();
-  fechaMeta.setDate(fechaMeta.getDate() + diasParaMeta);
+  fechaMeta.setDate(fechaMeta.getDate() + (info?.semanas||0)*7);
 
   // Calcular tendencia real del historial
   const ultimos = weightHistory.slice(-14);
-  const tendenciaSemanal = ultimos.length >= 2
-    ? ((ultimos[ultimos.length-1].w - ultimos[0].w) / (ultimos.length/7)).toFixed(2)
-    : null;
+  const tendencia = tendenciaPeso(ultimos);
+  const tendenciaSemanal = tendencia==null ? null : tendencia.toFixed(2);
 
   // Proyección de 12 semanas
   const semanas = 12;
   const pesoProyectado = Array.from({length:semanas+1},(_,i)=>{
-    const cambioSemanal = obj==='bajar' ? -(deficitDiario*7/calPorKg) : obj==='subir' ? (deficitDiario*7/calPorKg) : 0;
-    return +(pesoActual + cambioSemanal * i).toFixed(1);
+    const p = pesoActual + cambioSemanal * i;
+    // Al llegar a la meta, la curva se queda ahí
+    if(info?.semanas) return +(info.baja ? Math.max(p, info.meta) : Math.min(p, info.meta)).toFixed(1);
+    return +p.toFixed(1);
   });
 
   return (
@@ -8039,17 +8345,21 @@ function PredicionPesoModal({C, F, dark, weightHistory, perfil, obj, metas, onCl
           <div style={{position:'absolute',right:-20,top:-20,fontSize:80,opacity:0.1}}>📉</div>
           <div style={{fontSize:12,fontWeight:700,opacity:0.8,textTransform:'uppercase',letterSpacing:1,marginBottom:4}}>Peso actual</div>
           <div style={{fontSize:42,fontWeight:900,lineHeight:1}}>{pesoActual} <span style={{fontSize:18}}>kg</span></div>
-          {obj!=='mantener' && (
+          {info ? (
             <>
-              <div style={{fontSize:12,opacity:0.8,marginTop:8}}>Meta: <strong>{metaPeso} kg</strong></div>
-              {diasParaMeta > 0 && (
+              <div style={{fontSize:12,opacity:0.9,marginTop:8}}>Meta: <strong>{info.meta.toLocaleString('es-CL')} kg</strong></div>
+              {info.lista && <div style={{marginTop:10,fontSize:15,fontWeight:800}}>🎉 ¡Ya llegaste a tu meta!</div>}
+              {info.semanas && (
                 <div style={{marginTop:10,background:'rgba(255,255,255,0.2)',borderRadius:12,padding:'10px 14px'}}>
-                  <div style={{fontSize:13,fontWeight:700}}>🎯 Llegarás a tu meta el</div>
+                  <div style={{fontSize:13,fontWeight:700}}>🎯 Llegarías a tu meta cerca del</div>
                   <div style={{fontSize:18,fontWeight:800,marginTop:2}}>{fechaMeta.toLocaleDateString('es-CL',{day:'numeric',month:'long',year:'numeric'})}</div>
-                  <div style={{fontSize:11,opacity:0.8,marginTop:2}}>en aproximadamente {diasParaMeta} días</div>
+                  <div style={{fontSize:11,opacity:0.9,marginTop:2}}>en unas {info.semanas} {info.semanas===1?'semana':'semanas'}, con {Math.round(metas.cal)} kcal diarias</div>
                 </div>
               )}
+              {!info.lista && !info.semanas && <div style={{marginTop:10,fontSize:12,fontWeight:600,lineHeight:1.45}}>Con {Math.round(metas.cal)} kcal diarias tu peso no avanza hacia esta meta. Revisa tu objetivo en Perfil → Metas.</div>}
             </>
+          ) : (
+            <div style={{fontSize:12,opacity:0.9,marginTop:8,lineHeight:1.45}}>Pon tu meta de peso en Perfil → Metas para ver cuándo llegarías.</div>
           )}
         </div>
 
@@ -8073,7 +8383,7 @@ function PredicionPesoModal({C, F, dark, weightHistory, perfil, obj, metas, onCl
         <div style={{background:C.surface,borderRadius:18,padding:'14px 16px',marginBottom:12,border:`1px solid ${C.border}`}}>
           <div style={{fontSize:13,fontWeight:700,color:C.text,marginBottom:12}}>📈 Proyección 12 semanas</div>
           <div style={{position:'relative',height:120}}>
-            <svg width="100%" height="120" viewBox={`0 0 ${semanas} 120`} preserveAspectRatio="none">
+            <svg width="100%" height="120" viewBox="0 0 100 120" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="projGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#D42020" stopOpacity="0.3"/>
@@ -9740,6 +10050,64 @@ async function comprarConPlay(plan) {
   return true;
 }
 
+/* ═══════════════════════════════════════════════════════
+   WEBPAY PLUS (solo web; dentro de la app de Play manda Play Billing)
+   Pago único: da 1 mes o 1 año de Pro y no se renueva solo.
+═══════════════════════════════════════════════════════ */
+async function llamarWebpay(body) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch('https://fywghvfdwltayylswnid.supabase.co/functions/v1/webpay-create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${data.session?.access_token}` },
+    body: JSON.stringify(body),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(out.error || 'Webpay no respondió'), { visible: !!out.error });
+  return out;
+}
+// Transbank pide llegar a su formulario por POST con el token
+async function pagarConWebpay(plan) {
+  const { url, token } = await llamarWebpay({ plan });
+  const form = document.createElement('form');
+  form.method = 'POST'; form.action = url;
+  const input = document.createElement('input');
+  input.type = 'hidden'; input.name = 'token_ws'; input.value = token;
+  form.appendChild(input); document.body.appendChild(form);
+  form.submit();
+}
+// Resultado con el que volvemos de Transbank: caloru.cl/?webpay=ok&plan=yearly
+const WEBPAY_VUELTA = (() => {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    const estado = p.get('webpay');
+    if (!['ok','rechazado','anulado','pendiente'].includes(estado)) return null;
+    window.history.replaceState(null, '', window.location.pathname);
+    return { estado, plan: p.get('plan') === 'monthly' ? 'monthly' : 'yearly' };
+  } catch { return null; }
+})();
+const WEBPAY_MSG = {
+  ok:        { emoji:'🎉', titulo:'¡Listo, ya tienes Calorú Pro!', sub:'Tu pago con Webpay fue aprobado.' },
+  rechazado: { emoji:'💳', titulo:'El pago fue rechazado', sub:'Puedes probar con otra tarjeta u otro medio de pago.' },
+  anulado:   { emoji:'↩️', titulo:'No se completó el pago', sub:'Saliste de Webpay antes de terminar, así que no se cobró nada.' },
+  pendiente: { emoji:'⏳', titulo:'No pudimos confirmar tu pago', sub:'No pagues de nuevo todavía. Revisa los movimientos de tu tarjeta y, si aparece el cobro, escríbenos para activar tu Pro.' },
+};
+function WebpayResultado({C, F, vuelta, onClose, onRetry}) {
+  const m = WEBPAY_MSG[vuelta.estado];
+  const reintentar = vuelta.estado==='rechazado' || vuelta.estado==='anulado';
+  const btn = {width:'100%',padding:'14px',borderRadius:16,border:'none',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F};
+  return (
+    <div style={{position:'fixed',inset:0,zIndex:9999,background:'rgba(0,0,0,0.65)',display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
+      <div role="dialog" aria-label={m.titulo} style={{width:'100%',maxWidth:360,background:C.surface,borderRadius:24,padding:'26px 22px 18px',textAlign:'center',fontFamily:F}}>
+        <div style={{fontSize:44,marginBottom:8}}>{m.emoji}</div>
+        <div style={{fontSize:20,fontWeight:800,color:C.text,lineHeight:1.25,marginBottom:8}}>{m.titulo}</div>
+        <div style={{fontSize:13.5,color:C.textSec,lineHeight:1.5,marginBottom:18}}>{m.sub}</div>
+        <button className="tap" onClick={reintentar?onRetry:onClose} style={{...btn,background:'#D42020',color:'white'}}>{reintentar?'Intentar de nuevo':vuelta.estado==='ok'?'Empezar a usar Pro':'Entendido'}</button>
+        {reintentar&&<button onClick={onClose} style={{...btn,background:'transparent',color:C.textSec,fontSize:13.5,fontWeight:600,marginTop:4}}>Ahora no</button>}
+      </div>
+    </div>
+  );
+}
+
 // Mensaje del paywall según desde dónde se abrió (el titular habla de lo que la persona estaba haciendo)
 const PAYWALL_CTX = {
   ai_photo:        { emoji:'📸', titulo:'Ya usaste tu foto IA de hoy', sub:'Con Pro analizas hasta 15 platos al día con una foto.', b:['📸 15 fotos con IA al día','✍️ 40 registros por texto al día','🍳 Cocina: recetas a tu gusto + lista del súper'] },
@@ -9762,6 +10130,16 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
   const ctx = PAYWALL_CTX[source] || PAYWALL_CTX.general;
   const isTWA = puedePagarConPlay();
   useEffect(()=>{ track('paywall_view', { source, logged_in: !!supabaseUser }); },[]);
+  // Medio de pago en la web. Webpay se ofrece solo si el servidor lo tiene activo.
+  const [webpayActivo, setWebpayActivo] = useState(false);
+  const [medio, setMedio] = useState('mercadopago');
+  useEffect(()=>{
+    if(isTWA || isTWAApp() || !supabaseUser) return;
+    let vivo = true;
+    llamarWebpay({ action:'status' }).then(r=>{ if(vivo) setWebpayActivo(!!r.enabled); }).catch(()=>{});
+    return ()=>{ vivo = false; };
+  },[isTWA, supabaseUser?.id]);
+  const conWebpay = webpayActivo && medio==='webpay';
   // En la app de Play, mostrar el precio real (moneda local) que entrega Google Play
   const [playPrices, setPlayPrices] = useState({});
   useEffect(()=>{
@@ -9798,7 +10176,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
       else showToast('Crea tu cuenta gratis para suscribirte.');
       return;
     }
-    track('checkout_start', { plan, source, canal: isTWA ? 'play' : 'mercadopago' });
+    track('checkout_start', { plan, source, canal: isTWA ? 'play' : conWebpay ? 'webpay' : 'mercadopago' });
     setLoading(true);
     try {
       // En Android TWA → Google Play Billing
@@ -9806,6 +10184,11 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
         await handleGooglePlayBilling(plan);
         setLoading(false);
         return;
+      }
+      if (conWebpay) {
+        try { await pagarConWebpay(plan); }
+        catch(e) { showToast(e.visible ? e.message : 'No se pudo abrir Webpay. Intenta de nuevo.'); setLoading(false); }
+        return; // sin error, el navegador ya va camino a Webpay
       }
       // En web/iOS → Mercado Pago
       const session = await supabase.auth.getSession();
@@ -9841,6 +10224,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
     </span>
   );
   const ctaTexto = !supabaseUser ? 'Crear cuenta gratis y seguir'
+    : conWebpay ? `Pagar ${plan==='yearly'?precioAnual:precioMensual} con Webpay`
     : plan==='yearly' ? (isTWA ? 'Continuar con el plan anual' : `Suscribirme por ${precioAnual} al año`)
     : `Suscribirme por ${precioMensual} al mes`;
 
@@ -9891,7 +10275,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
               {radio(plan==='yearly')}
               <span style={{flex:1}}>
                 <span style={{display:'block',fontSize:14,fontWeight:800}}>Anual</span>
-                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{isTWA ? '7 días gratis si es tu primera vez · luego ' + precioAnual + ' al año' : precioAnual + ' al año'}</span>
+                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{isTWA ? '7 días gratis si es tu primera vez · luego ' + precioAnual + ' al año' : conWebpay ? precioAnual + ' · pago único por 1 año' : precioAnual + ' al año'}</span>
               </span>
               <span style={{textAlign:'right'}}>
                 <span style={{display:'block',fontSize:16,fontWeight:900}}>{isTWA && playPrices.yearly ? precioAnual : '$2.075'}</span>
@@ -9902,7 +10286,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
               {radio(plan==='monthly')}
               <span style={{flex:1}}>
                 <span style={{display:'block',fontSize:14,fontWeight:800}}>Mensual</span>
-                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>Cancela cuando quieras</span>
+                <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{conWebpay?'Pago único por 1 mes':'Cancela cuando quieras'}</span>
               </span>
               <span style={{textAlign:'right'}}>
                 <span style={{display:'block',fontSize:16,fontWeight:900}}>{precioMensual}</span>
@@ -9910,6 +10294,20 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
               </span>
             </button>
           </div>
+          {webpayActivo&&(
+            <div style={{margin:'14px 0 8px'}}>
+              <div style={{fontSize:12,fontWeight:700,color:C.textSec,marginBottom:6}}>¿Cómo quieres pagar?</div>
+              <div role="radiogroup" aria-label="Medio de pago" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+                {[{k:'mercadopago',l:'Mercado Pago',t:'Se renueva solo'},{k:'webpay',l:'Webpay',t:'Débito o crédito, pago único'}].map(m=>(
+                  <button key={m.k} role="radio" aria-checked={medio===m.k} onClick={()=>{setMedio(m.k);haptic('light');}} style={{...card(medio===m.k),display:'block',padding:'10px 12px'}}>
+                    <span style={{display:'block',fontSize:13,fontWeight:800}}>{m.l}</span>
+                    <span style={{display:'block',fontSize:11,color:C.textSec,marginTop:2}}>{m.t}</span>
+                  </button>
+                ))}
+              </div>
+              {conWebpay&&<div style={{fontSize:11,color:C.textSec,lineHeight:1.45,marginTop:8}}>Pagas una vez y no se te vuelve a cobrar. Cuando termine tu {plan==='yearly'?'año':'mes'}, decides si sigues.</div>}
+            </div>
+          )}
           {isTWA&&plan==='yearly'&&<div style={{fontSize:10.5,color:C.textMuted,textAlign:'center',lineHeight:1.4,margin:'4px 0 6px'}}>7 días gratis si nunca has tenido Pro. Después se cobra el año completo; cancela antes desde Google Play y no pagas nada.</div>}
         </div>
 
@@ -11878,6 +12276,14 @@ function AppCore({onRequestAuth}) {
   // showPaywall guarda desde dónde se abrió (ai_photo, cocina…) para mostrar el mensaje que corresponde
   const [showPaywall, setShowPaywall] = useState(false);
   const openPaywall = (source='general') => setShowPaywall(source);
+  const [webpayVuelta, setWebpayVuelta] = useState(()=>WEBPAY_VUELTA?.cerrado ? null : WEBPAY_VUELTA);
+  // AppCore se vuelve a montar al iniciar sesión: sin esta marca el aviso reaparecería
+  const cerrarVuelta = () => { if(WEBPAY_VUELTA) WEBPAY_VUELTA.cerrado = true; setWebpayVuelta(null); };
+  useEffect(()=>{
+    if(!WEBPAY_VUELTA || WEBPAY_VUELTA.medido) return;
+    WEBPAY_VUELTA.medido = true;
+    track(WEBPAY_VUELTA.estado==='ok'?'purchase':'checkout_fail', { plan:WEBPAY_VUELTA.plan, canal:'webpay', estado:WEBPAY_VUELTA.estado });
+  },[]);
   // Invitado: hoja "crea tu cuenta" justo cuando quiere usar algo que la necesita
   const [guestAsk, setGuestAsk] = useState(null);
   const askAccount = (motivo) => { track('guest_prompt', { motivo }); LS.set('guestAskMotivo', motivo); setGuestAsk(motivo); haptic('light'); };
@@ -12103,6 +12509,8 @@ function AppCore({onRequestAuth}) {
   const [dayPhoto,setDayPhoto]     = useState('');
   const [weekData,setWeekData]     = useState([]);
   const [showExSheet,setShowEx]    = useState(false);
+  const [showEntreno,setShowEntreno] = useState(false);
+  const [sumarEx,setSumarEx]       = useState(()=>LS.get('sumarEx',false)); // sumar lo quemado a las calorías del día
   const [confetti,setConfetti]     = useState(false);
   const [nutribotHappy,setNutribotHappy] = useState(false);
 
@@ -13081,12 +13489,15 @@ function AppCore({onRequestAuth}) {
     setToast(`✓ ${repeatSug.meal} de ayer registrado`);
     track('repeat_yesterday',{comida:repeatSug.meal, items:repeatSug.items.length});
   };
-  const pct    = metas.cal>0?tot.cal/metas.cal:0;
+  const totalBurned = exercises.reduce((s,e)=>s+e.burn,0);
+  // Calorías disponibles hoy. La pauta de un nutricionista nunca se modifica.
+  const calHoy = metas.cal + (sumarEx && !nutriPlan ? totalBurned : 0);
+  const pct    = calHoy>0?tot.cal/calHoy:0;
   const tips   = getTips(tot, metas, obj, agua, pct, exercises, streak, waterGoal);
   const saludScore = calcSaludScore(tot, metas, agua, exercises, streak);
 
   const MACRO_DEFS = [
-    {key:'cal',    label:'Calorías',      icon:'🔥', color:'#D42020',  meta:metas.cal,   unit:'kcal'},
+    {key:'cal',    label:'Calorías',      icon:'🔥', color:'#D42020',  meta:calHoy,   unit:'kcal'},
     {key:'prot',   label:'Proteínas',     icon:'🥩', color:C.red,      meta:metas.prot,  unit:'g'},
     {key:'carbs',  label:'Carbohidratos', icon:'🍞', color:C.amber,    meta:metas.carbs, unit:'g'},
     {key:'grasas', label:'Grasas',        icon:'🥑', color:C.purple,   meta:metas.grasas,unit:'g'},
@@ -13094,8 +13505,8 @@ function AppCore({onRequestAuth}) {
     {key:'azucar', label:'Azúcar',        icon:'🍬', color:'#FF6B6B',  meta:25,          unit:'g'},
     {key:'sodio',  label:'Sodio',         icon:'🧂', color:'#8E8E93',  meta:2300,        unit:'mg'},
   ];
-  const reste  = Math.max(0,metas.cal-Math.round(tot.cal));
-  const sobre  = Math.round(tot.cal)-metas.cal;
+  const reste  = Math.max(0,calHoy-Math.round(tot.cal));
+  const sobre  = Math.round(tot.cal)-calHoy;
   const ringR=50, ringC=2*Math.PI*ringR, ringPct=Math.min(pct,1);
 
   /* ── Goal celebration + NutriBot feliz ── */
@@ -13146,7 +13557,6 @@ function AppCore({onRequestAuth}) {
       setTimeout(()=>setNewAchiev(null), 3500);
     }
   },[log.length, agua, streak.days, pct, exercises.length, favorites.length]);
-  const totalBurned = exercises.reduce((s,e)=>s+e.burn,0);
   const netCals = Math.round(tot.cal) - totalBurned;
 
   const exportCSV = () => {
@@ -13288,7 +13698,11 @@ function AppCore({onRequestAuth}) {
     setWeightHistory(h=>{const i=h.findIndex(e=>e.date===today);return i>=0?h.map((e,j)=>j===i?{...e,w:val}:e):[...h,{date:today,w:val,label:lbl}].slice(-30);});
     setPerfil(p=>({...p,peso:val}));
     setNewWeight('');
-    haptic('success'); setToast(`⚖️ ${val.toLocaleString('es-CL')} kg registrado`);
+    // Avisar cuánto falta, y celebrar justo cuando se cruza la meta
+    const antes=calcPesoMeta(perfil, metas.cal, tdee), ahora=calcPesoMeta({...perfil,peso:val}, metas.cal, tdee);
+    haptic('success');
+    if(ahora?.lista && !antes?.lista){ setToast(`🎉 ¡Llegaste a tu meta de ${ahora.meta.toLocaleString('es-CL')} kg!`); track('weight_goal_reached'); }
+    else setToast(`⚖️ ${val.toLocaleString('es-CL')} kg registrado${ahora&&!ahora.lista?` · faltan ${ahora.falta.toLocaleString('es-CL')} kg`:''}`);
   };
 
   const hr=new Date().getHours();
@@ -13588,6 +14002,7 @@ function AppCore({onRequestAuth}) {
         onLogChange={(key,newLog)=>{ if(key===todayKey()) setLog(newLog); }}/>}
       {showMiPauta&&<MiPautaModal C={C} F={F} dark={dark} nutriPlan={nutriPlan} tot={tot} metas={metas} onClose={()=>setShowMiPauta(false)}/>}
       {showChatPac&&nutriPlan?.nutricionista_id&&supabaseUser&&<ChatNutri C={C} F={F} dark={dark} nutricionista_id={nutriPlan.nutricionista_id} paciente_id={supabaseUser.id} sender="paciente" titulo={nutriPlan.nutricionista_nombre||'Tu nutricionista'} onClose={()=>setShowChatPac(false)}/>}
+      {webpayVuelta&&<WebpayResultado C={C} F={F} vuelta={webpayVuelta} onClose={cerrarVuelta} onRetry={()=>{cerrarVuelta();openPaywall('general');}}/>}
       {showPaywall&&<PaywallModal C={C} F={F} dark={dark} onClose={()=>setShowPaywall(false)} supabaseUser={supabaseUser} source={typeof showPaywall==='string'?showPaywall:'general'} onRequestAuth={onRequestAuth}/>}
       {guestAsk&&!supabaseUser&&<GuestAccountSheet C={C} F={F} dark={dark} motivo={guestAsk}
         onRegister={()=>{track('guest_prompt_accept',{motivo:guestAsk});setGuestAsk(null);onRequestAuth&&onRequestAuth('register');}}
@@ -13604,7 +14019,7 @@ function AppCore({onRequestAuth}) {
       {showMarketplace&&<MarketplaceNutricionistasModal C={C} F={F} dark={dark} supabaseUser={supabaseUser} onClose={()=>setShowMarketplace(false)}/>}
       {showRecetasTemporada&&<RecetasTemporadaModal C={C} F={F} dark={dark} obj={obj} userAllergens={userAllergens} veganMode={veganMode} onClose={()=>setShowRecetasTemporada(false)}/>}
       {showPlanSemanal&&<PlanSemanalIAModal C={C} F={F} dark={dark} nombre={nombre} perfil={perfil} obj={obj} metas={metas} ritmo={ritmo} userAllergens={userAllergens} veganMode={veganMode} condicion={perfil.condicion||'ninguna'} condiciones={condiciones} onClose={()=>setShowPlanSemanal(false)}/>}
-      {showPredicionPeso&&<PredicionPesoModal C={C} F={F} dark={dark} weightHistory={weightHistory} perfil={perfil} obj={obj} metas={metas} onClose={()=>setShowPredicionPeso(false)}/>}
+      {showPredicionPeso&&<PredicionPesoModal C={C} F={F} dark={dark} weightHistory={weightHistory} perfil={perfil} obj={obj} metas={metas} tdee={tdee} onClose={()=>setShowPredicionPeso(false)}/>}
       {showModoSalud&&<ModoSaludEspecialModal C={C} F={F} dark={dark} log={log} onClose={()=>setShowModoSalud(false)}/>}
       {showReporteSemanal&&<ReporteSemanalModal C={C} F={F} dark={dark} isPro={isPro} onClose={()=>setShowReporteSemanal(false)}/>}
       {showRecordatorios&&<RecordatoriosModal C={C} F={F} dark={dark} onClose={()=>setShowRecordatorios(false)}/>}
@@ -13779,7 +14194,14 @@ function AppCore({onRequestAuth}) {
       />}
 
       {/* ══ EXERCISE SHEET ══ */}
-      {showExSheet&&<ExerciseSheet C={C} F={F} perfil={perfil} onClose={()=>setShowEx(false)} onAdd={(ex)=>{setExercises([...exercises,ex]);setShowEx(false);}}/>}
+      {showExSheet&&<ExerciseSheet C={C} F={F} perfil={perfil} onClose={()=>setShowEx(false)} onFuerza={()=>{setShowEx(false);setShowEntreno(true);}} onAdd={(ex)=>{setExercises([...exercises,ex]);setShowEx(false);}}/>}
+      {showEntreno&&<Entreno C={C} F={F} perfil={perfil} setPerfil={setPerfil} exercises={exercises} hoy={currentDay} kit={{LS,haptic,track,dateToKey,lunesKey}}
+        onClose={()=>setShowEntreno(false)} onCardio={()=>{setShowEntreno(false);setShowEx(true);}}
+        onGuardar={(ex,fecha)=>{
+          if(fecha===currentDay){ setExercises(l=>[...l,ex]); return; }
+          LS.set('ex_'+fecha,[...LS.get('ex_'+fecha,[]),ex]);
+          if(supabaseUser) addExerciseToDay(supabaseUser.id,fecha,ex).catch(()=>{});
+        }}/>}
 
       {/* ══ CUSTOM FOOD SHEET ══ */}
       {showCustom&&<CustomFoodSheet C={C} F={F} onClose={()=>setShowCustom(false)} onSave={(f)=>{setCustomFoods([...customFoods,f]);setShowCustom(false);}}/>}
@@ -13820,11 +14242,11 @@ function AppCore({onRequestAuth}) {
                 </div>
               ):(
                 <div style={{color:C.text,fontSize:15,fontWeight:800,lineHeight:1}}>
-                  {Math.round(tot.cal)}<span style={{fontSize:11,color:C.textSec,fontWeight:500}}> / {metas.cal} kcal</span>
+                  {Math.round(tot.cal)}<span style={{fontSize:11,color:C.textSec,fontWeight:500}}> / {calHoy} kcal</span>
                 </div>
               )}
-              {!sinCalorias&&<div style={{color:tot.cal>metas.cal?C.red:C.textSec,fontSize:10,fontWeight:600,marginTop:1}}>
-                {tot.cal>metas.cal?`+${sobre} excedido`:`${reste} restantes`}
+              {!sinCalorias&&<div style={{color:tot.cal>calHoy?C.red:C.textSec,fontSize:10,fontWeight:600,marginTop:1}}>
+                {tot.cal>calHoy?`+${sobre} excedido`:`${reste} restantes`}
               </div>}
             </div>
             <div style={{display:'flex',gap:6}}>
@@ -13868,7 +14290,7 @@ function AppCore({onRequestAuth}) {
         <div style={{
           height:'100%',
           width:`${Math.min(pct*100,100)}%`,
-          background:tot.cal>metas.cal?C.red:accent,
+          background:tot.cal>calHoy?C.red:accent,
           transition:'width .8s cubic-bezier(.25,.46,.45,.94)',
         }}/>
       </div>
@@ -14151,7 +14573,7 @@ function AppCore({onRequestAuth}) {
             </div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:5,marginTop:12}}>
               {[
-                {l:'Cal',pts:(()=>{if(!metas.cal)return 0;const cp=tot.cal/metas.cal;return cp>=0.85&&cp<=1.08?30:cp>=0.65?18:cp>0?8:0;})(),max:30,c:'#D42020'},
+                {l:'Cal',pts:(()=>{if(!calHoy)return 0;const cp=tot.cal/calHoy;return cp>=0.85&&cp<=1.08?30:cp>=0.65?18:cp>0?8:0;})(),max:30,c:'#D42020'},
                 {l:'Prot',pts:metas.prot>0?(tot.prot/metas.prot>=0.85?20:tot.prot/metas.prot>=0.6?12:tot.prot>0?5:0):0,max:20,c:C.red},
                 {l:'Agua',pts:agua>=8?15:agua>=5?9:agua>=2?4:0,max:15,c:'#5AC8FA'},
                 {l:'Ejerce',pts:(()=>{const b=exercises.reduce((s,e)=>s+e.burn,0);return b>=300?20:b>=150?13:b>0?6:0;})(),max:20,c:'#34C759'},
@@ -14241,17 +14663,17 @@ function AppCore({onRequestAuth}) {
                 <svg width={120} height={120} viewBox="0 0 120 120">
                   <circle cx={60} cy={60} r={ringR} fill="none" stroke={C.border} strokeWidth={11}/>
                   <circle cx={60} cy={60} r={ringR} fill="none"
-                    stroke={tot.cal>metas.cal?C.red:accent} strokeWidth={11}
+                    stroke={tot.cal>calHoy?C.red:accent} strokeWidth={11}
                     strokeDasharray={`${ringPct*ringC} ${ringC}`} strokeLinecap="round"
                     transform="rotate(-90 60 60)"
                     style={{transition:'stroke-dasharray 1s cubic-bezier(.34,1.56,.64,1)',filter:pct>=1?'drop-shadow(0 0 6px rgba(52,199,89,0.8))':'none'}}/>
                 </svg>
                 <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
                   <div style={{fontSize:8,color:C.textSec,fontWeight:600,textTransform:'uppercase',letterSpacing:.8}}>
-                    {tot.cal>metas.cal?'Exceso':'Libres'}
+                    {tot.cal>calHoy?'Exceso':'Libres'}
                   </div>
-                  <div style={{fontSize:24,fontWeight:800,color:tot.cal>metas.cal?C.red:C.text,lineHeight:1.1,marginTop:1}}>
-                    {tot.cal>metas.cal?sobre:reste}
+                  <div style={{fontSize:24,fontWeight:800,color:tot.cal>calHoy?C.red:C.text,lineHeight:1.1,marginTop:1}}>
+                    {tot.cal>calHoy?sobre:reste}
                   </div>
                   <div style={{fontSize:8,color:C.textSec,fontWeight:500}}>kcal</div>
                 </div>
@@ -14469,7 +14891,10 @@ function AppCore({onRequestAuth}) {
                   {totalBurned===0&&<div style={{fontSize:11,color:C.textSec,fontWeight:400,marginTop:1}}>Sin ejercicio registrado</div>}
                 </div>
               </div>
-              <button className="tap" onClick={()=>setShowEx(true)} style={{width:34,height:34,borderRadius:10,border:'none',background:'#34C75918',color:'#34C759',fontSize:20,cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,margin:exercises.length>0?'0 0 12px':'12px 0 0'}}>
+              <button className="tap" onClick={()=>setShowEntreno(true)} style={{minHeight:46,borderRadius:13,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F}}>🏋️ Pesas y rutinas</button>
+              <button className="tap" onClick={()=>setShowEx(true)} style={{minHeight:46,borderRadius:13,border:`1.5px solid ${C.border}`,background:C.surface,color:C.text,fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F}}>🏃 Cardio o deporte</button>
             </div>
             {exercises.length>0&&(
               <div style={{display:'flex',flexDirection:'column',gap:6}}>
@@ -14478,14 +14903,26 @@ function AppCore({onRequestAuth}) {
                     <span style={{fontSize:18}}>{ex.emoji}</span>
                     <div style={{flex:1}}>
                       <div style={{fontSize:12,fontWeight:600,color:C.text}}>{ex.nombre}</div>
-                      <div style={{fontSize:10,color:C.textSec}}>{ex.mins} min</div>
+                      <div style={{fontSize:11,color:C.textSec}}>{ex.mins} min{textoKm(ex)}{ex.sets?.length?` · ${numSeries(ex.sets)} series${volumen(ex.sets)>0?` · ${Math.round(volumen(ex.sets)).toLocaleString('es-CL')} kg`:''}`:''}</div>
                     </div>
                     <span style={{fontSize:12,fontWeight:800,color:'#34C759'}}>−{ex.burn} kcal</span>
-                    <button onClick={()=>setExercises(exercises.filter(e=>e.uid!==ex.uid))} style={{background:'none',border:'none',color:C.textMuted,fontSize:14,cursor:'pointer',padding:2}}>✕</button>
+                    <button aria-label={`Quitar ${ex.nombre}`} onClick={()=>{ if(!ex.sets?.length||window.confirm(`¿Borrar ${ex.nombre} con todas sus series?`)) setExercises(exercises.filter(e=>e.uid!==ex.uid)); }} style={{background:'none',border:'none',color:C.textMuted,fontSize:14,cursor:'pointer',padding:2}}>✕</button>
                   </div>
                 ))}
+                {!nutriPlan&&!sinCalorias&&(
+                  <button className="tap" role="switch" aria-checked={sumarEx} onClick={()=>{const v=!sumarEx;setSumarEx(v);LS.set('sumarEx',v);haptic('light');}} style={{display:'flex',alignItems:'center',gap:10,textAlign:'left',background:'none',border:'none',padding:'8px 2px 0',cursor:'pointer',fontFamily:F,width:'100%'}}>
+                    <span style={{flex:1}}>
+                      <span style={{display:'block',fontSize:12,fontWeight:700,color:C.text}}>Sumar lo quemado a mis calorías de hoy</span>
+                      <span style={{display:'block',fontSize:11,color:C.textSec,lineHeight:1.4,marginTop:2}}>Déjalo apagado si tu nivel de actividad en el perfil ya incluye estos entrenamientos.</span>
+                    </span>
+                    <span aria-hidden="true" style={{width:42,height:25,borderRadius:13,background:sumarEx?'#34C759':C.border,position:'relative',flexShrink:0,transition:'background .2s'}}>
+                      <span style={{position:'absolute',top:3,left:sumarEx?20:3,width:19,height:19,borderRadius:'50%',background:'white',transition:'left .2s'}}/>
+                    </span>
+                  </button>
+                )}
               </div>
             )}
+            <ExerciseWeek C={C} F={F} exercises={exercises} hoy={currentDay}/>
           </div>
 
           {/* ── AYUNO INTERMITENTE ── */}
@@ -15369,6 +15806,7 @@ function AppCore({onRequestAuth}) {
             </div>
             <div><span style={{fontSize:32,fontWeight:800,color:'white'}}>{tdee}</span><span style={{fontSize:13,color:'rgba(255,255,255,0.5)'}}> kcal</span></div>
           </div>
+          <PesoMetaCard C={C} F={F} dark={dark} perfil={perfil} setPerfil={setPerfil} obj={obj} setObj={setObj} metas={metas} tdee={tdee} conNutri={!!nutriPlan} onToast={setToast}/>
           <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
               <div style={{fontSize:13,fontWeight:700,color:C.text}}>⚖️ Evolución de peso</div>
@@ -15392,14 +15830,14 @@ function AppCore({onRequestAuth}) {
                 const entry=weightHistory.find(e=>e.date===key);
                 return {date:key,label:d.toLocaleDateString('es-CL',{day:'numeric',month:'short'}),w:entry?.w||null};
               })}
-              C={C} F={F}
+              C={C} F={F} metaPeso={parseFloat(perfil.pesoMeta)||null}
             />
           </div>
           <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
             <div style={{fontSize:15,fontWeight:800,color:C.text,marginBottom:14}}>⚖️ Registro de peso</div>
             <div style={{display:'flex',gap:8,marginBottom:14}}>
               <input type="number" inputMode="decimal" aria-label="Peso de hoy en kg" value={newWeight} onChange={e=>setNewWeight(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')addWeight();}} placeholder="Ej: 72.5"
-                style={{flex:1,padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
+                style={{flex:1,minWidth:0,padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
               <button className="tap" onClick={addWeight} style={{padding:'12px 18px',borderRadius:14,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F,whiteSpace:'nowrap'}}>Registrar</button>
             </div>
             {weights.length>0?(
@@ -16185,8 +16623,9 @@ function useSheetSwipe(){
 export default function App() {
   useSheetSwipe();
   const [authReady, setAuthReady] = useState(false);
-  const [showAuth, setShowAuth]   = useState(false);
+  const [showAuth, setShowAuth]   = useState(volvioDeGoogleConError);
   const [authMode, setAuthMode]   = useState('login');
+  const [authError, setAuthError] = useState(volvioDeGoogleConError?'No se completó el ingreso con Google. Intenta de nuevo o usa tu email.':'');
   // Un dispositivo nuevo entra directo al onboarding (primero mostrar valor,
   // la cuenta se pide después). Quien eligió "Continuar sin cuenta" no vuelve
   // a ver el login cada vez que abre la app.
@@ -16203,6 +16642,12 @@ export default function App() {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
+        if (LS.get('oauthPending', false)) {
+          LS.set('oauthPending', false);
+          // Con Google se entra y se registra con el mismo botón: es cuenta nueva si se creó recién
+          const nueva = Date.now() - new Date(session.user.created_at).getTime() < 5*60000;
+          track(nueva ? 'sign_up' : 'login', { method: 'google', from_guest: !!LS.get('onboarded', false), motivo: LS.get('guestAskMotivo', '') || 'directo' });
+        }
         LS.set('guestMode', false);
         setShowAuth(false);
         setAuthReady(true);
@@ -16213,6 +16658,7 @@ export default function App() {
 
   const handleAuth = (user) => {
     if (!user) { setGuestMode(true); LS.set('guestMode', true); }
+    setAuthError('');
     setShowAuth(false);
   };
 
@@ -16227,7 +16673,7 @@ export default function App() {
     </div>
   );
 
-  if (showAuth) return <AuthScreen onAuth={handleAuth} initialMode={authMode}/>;
+  if (showAuth) return <AuthScreen onAuth={handleAuth} initialMode={authMode} initialError={authError}/>;
 
   return (
     <ErrorBoundary>

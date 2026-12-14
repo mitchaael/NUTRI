@@ -34,6 +34,20 @@ export const syncDay = async (userId, date, log, agua, exercises) => {
   return true;
 };
  
+/* Agrega un ejercicio a un día que no es hoy. Primero lee lo que hay en la nube
+   para no pisar las comidas ni los ejercicios de esa fecha. */
+export const addExerciseToDay = async (userId, date, entry) => {
+  const { data, error } = await supabase.from('daily_logs').select('exercises').eq('user_id', userId).eq('date', date).maybeSingle();
+  if (error) return false;
+  const updated_at = new Date().toISOString();
+  const exercises = [...(data?.exercises||[]).filter(e=>e.uid!==entry.uid), entry];
+  const r = data
+    ? await supabase.from('daily_logs').update({ exercises, updated_at }).eq('user_id', userId).eq('date', date)
+    : await supabase.from('daily_logs').insert({ user_id: userId, date, log: [], agua: 0, exercises, updated_at });
+  if (r.error && import.meta.env.DEV) console.error('addExerciseToDay:', date, r.error.message);
+  return !r.error;
+};
+
 export const syncWeight = async (userId, history) => {
   if (!history?.length) return true;
   const rows = history.filter(h=>h.w&&parseFloat(h.w)>0).map(h=>({
