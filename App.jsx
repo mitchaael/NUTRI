@@ -8132,6 +8132,12 @@ const googleActivo = () => {
   }
   return googleActivoPromise;
 };
+// Links que llegan por correo. Se lee al cargar, antes de que Supabase limpie la URL
+const LINK_CORREO = (() => {
+  const p = new URLSearchParams(window.location.hash.slice(1));
+  if (p.get('type') === 'recovery' && p.get('access_token')) return 'clave';
+  return p.get('error_code') === 'otp_expired' ? 'vencido' : '';
+})();
 // Si la persona cancela en Google, vuelve a la app con el error en la URL
 const volvioDeGoogleConError = (() => {
   try {
@@ -8149,6 +8155,37 @@ const GoogleLogo = () => (
     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
   </svg>
 );
+
+function NuevaClaveScreen({ onListo }) {
+  const [clave, setClave] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const F = "'SF Pro Display','Helvetica Neue',sans-serif";
+  const guardar = async (e) => {
+    e.preventDefault();
+    if (clave.length < 6) { setError('Usa al menos 6 caracteres'); return; }
+    setLoading(true); setError('');
+    const { error: err } = await supabase.auth.updateUser({ password: clave });
+    setLoading(false);
+    if (!err) { onListo(); return; }
+    setError(err.code === 'same_password' ? 'Esa ya es tu contraseña. Elige otra.'
+      : err.name === 'AuthSessionMissingError' ? 'El link venció. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'
+      : 'No se pudo guardar. Intenta de nuevo.');
+  };
+  return (
+    <div style={{position:'fixed',inset:0,background:'#F2F2F7',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:24,fontFamily:F}}>
+      <div style={{width:72,height:72,borderRadius:20,overflow:'hidden',marginBottom:20}}><Logo size={72}/></div>
+      <form onSubmit={guardar} style={{width:'100%',maxWidth:380,background:'white',borderRadius:24,padding:22,boxShadow:'0 4px 24px rgba(0,0,0,0.08)',boxSizing:'border-box'}}>
+        <label htmlFor="nueva-clave" style={{display:'block',fontSize:17,fontWeight:700,color:'#1C1C1E',marginBottom:12}}>Crea tu nueva contraseña</label>
+        <input id="nueva-clave" type="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" value={clave} onChange={e=>setClave(e.target.value)}
+          style={{width:'100%',padding:14,borderRadius:14,border:'1.5px solid #E5E5EA',fontSize:16,fontFamily:F,boxSizing:'border-box',color:'#1C1C1E',background:'white',marginBottom:12}}/>
+        {error&&<div role="alert" style={{fontSize:13,color:'#D42020',marginBottom:12,textAlign:'center',fontWeight:600}}>{error}</div>}
+        <button type="submit" disabled={loading} style={{width:'100%',padding:15,borderRadius:16,border:'none',background:loading?'#C7C7CC':'#1C1C1E',color:'white',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F}}>{loading?'Guardando...':'Guardar contraseña'}</button>
+        <button type="button" onClick={onListo} style={{width:'100%',padding:12,marginTop:8,border:'none',background:'none',color:'#6D6D72',fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:F}}>Ahora no</button>
+      </form>
+    </div>
+  );
+}
 
 function AuthScreen({ onAuth, initialMode = 'login', initialError = '' }) {
   const [mode, setMode]         = useState(initialMode);
@@ -8179,8 +8216,11 @@ function AuthScreen({ onAuth, initialMode = 'login', initialError = '' }) {
     setLoading(true); setError(''); setMsg('');
     try {
       if (mode === 'register') {
-        const { error: e } = await supabase.auth.signUp({ email, password: pass });
+        const { data, error: e } = await supabase.auth.signUp({ email, password: pass, options: { emailRedirectTo: window.location.origin } });
         if (e) throw e;
+        // Con confirmación de correo, Supabase responde sin error aunque la cuenta ya exista
+        if (data.user && !data.session && !data.user.identities?.length) throw new Error('User already registered');
+        if (!data.session) setMsg(`✉️ Te enviamos un correo a ${email}. Ábrelo y toca el link para activar tu cuenta. Si no lo ves, revisa spam.`);
         track('sign_up', { method: 'email', from_guest: !!LS.get('onboarded', false), motivo: LS.get('guestAskMotivo', '') || 'directo' });
       } else {
         const { error: e } = await supabase.auth.signInWithPassword({ email, password: pass });
@@ -8189,7 +8229,7 @@ function AuthScreen({ onAuth, initialMode = 'login', initialError = '' }) {
     } catch (e) {
       const msgs = {
         'Invalid login credentials':     'Email o contraseña incorrectos',
-        'Email not confirmed':           'Confirma tu email primero',
+        'Email not confirmed':           'Te falta confirmar tu correo. Abre el link que te enviamos (revisa spam).',
         'User already registered':       'Ya existe una cuenta con ese email',
         'Password should be at least 6': 'La contraseña debe tener al menos 6 caracteres',
       };
@@ -16623,9 +16663,10 @@ function useSheetSwipe(){
 export default function App() {
   useSheetSwipe();
   const [authReady, setAuthReady] = useState(false);
-  const [showAuth, setShowAuth]   = useState(volvioDeGoogleConError);
+  const [showAuth, setShowAuth]   = useState(volvioDeGoogleConError || LINK_CORREO==='vencido');
+  const [nuevaClave, setNuevaClave] = useState(LINK_CORREO==='clave');
   const [authMode, setAuthMode]   = useState('login');
-  const [authError, setAuthError] = useState(volvioDeGoogleConError?'No se completó el ingreso con Google. Intenta de nuevo o usa tu email.':'');
+  const [authError, setAuthError] = useState(volvioDeGoogleConError?'No se completó el ingreso con Google. Intenta de nuevo o usa tu email.':LINK_CORREO==='vencido'?'Ese link ya se usó o venció. Inicia sesión o pide uno nuevo.':'');
   // Un dispositivo nuevo entra directo al onboarding (primero mostrar valor,
   // la cuenta se pide después). Quien eligió "Continuar sin cuenta" no vuelve
   // a ver el login cada vez que abre la app.
@@ -16673,6 +16714,7 @@ export default function App() {
     </div>
   );
 
+  if (nuevaClave) return <NuevaClaveScreen onListo={()=>setNuevaClave(false)}/>;
   if (showAuth) return <AuthScreen onAuth={handleAuth} initialMode={authMode} initialError={authError}/>;
 
   return (
