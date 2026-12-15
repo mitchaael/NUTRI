@@ -387,8 +387,17 @@ Deno.serve(async (req) => {
       const isActiveSub = !profile?.subscription_expires_at ||
         new Date(profile.subscription_expires_at) > new Date();
       userIsPro = (profile?.subscription_status === 'pro' ||
-                   profile?.subscription_status === 'nutricionista') && isActiveSub
-                  || !!profile?.linked_nutricionista_id; // pacientes vinculados reciben Pro de su nutri
+                   profile?.subscription_status === 'nutricionista') && isActiveSub;
+      // Pacientes vinculados reciben Pro solo mientras su nutri tenga el plan vigente
+      if (!userIsPro && profile?.linked_nutricionista_id) {
+        const nutriRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/profiles?id=eq.${profile.linked_nutricionista_id}&select=subscription_status,subscription_expires_at`,
+          { headers: { "apikey": SUPABASE_SERVICE_ROLE_KEY!, "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
+        );
+        const nutri = nutriRes.ok ? (await nutriRes.json())?.[0] : null;
+        userIsPro = nutri?.subscription_status === 'nutricionista' &&
+          (!nutri.subscription_expires_at || new Date(nutri.subscription_expires_at) > new Date());
+      }
     }
   } catch {
     return new Response(

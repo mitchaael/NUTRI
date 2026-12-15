@@ -5722,11 +5722,12 @@ function PanelProfesional({C, F, dark, nombre, supabaseUser, onSwitchPersonal, o
   React.useEffect(()=>{
     if(!supabaseUser) return;
     supabase.from('profiles')
-      .select('subscription_status,subscription_plan')
+      .select('subscription_status,subscription_plan,subscription_expires_at')
       .eq('id', supabaseUser.id)
       .single()
       .then(({data})=>{
-        if(data?.subscription_status !== 'nutricionista') {
+        const vencido = data?.subscription_expires_at && new Date(data.subscription_expires_at) <= new Date();
+        if(data?.subscription_status !== 'nutricionista' || vencido) {
           // La suscripción no es válida — redirigir al modo personal
           onSwitchPersonal();
         } else if(data.subscription_plan) {
@@ -12393,15 +12394,26 @@ function AppCore({onRequestAuth}) {
             track('referral_reward_seen');
           }
           const bySub = (data.subscription_status==='pro'||data.subscription_status==='nutricionista') && (!data.subscription_expires_at || new Date(data.subscription_expires_at)>new Date());
+          // Vinculado a un nutri: el Pro depende de que el plan del nutri esté vigente
+          // (si el paciente paga su propio Pro, bySub lo mantiene igual).
           const byNutri = !!data.linked_nutricionista_id;
-          setIsPro(bySub || byNutri || trialActive);
-          if(!bySub && !byNutri && trialActive) setProSource('trial');
+          setIsPro(bySub || trialActive);
+          if(!bySub && trialActive) setProSource('trial');
+          if(byNutri){
+            supabase.rpc('mi_nutri_activo').then(({data:activo})=>{
+              if(activo){
+                setIsPro(true);
+                if(data.linked_nutricionista_nombre) setProSource('nutricionista:'+data.linked_nutricionista_nombre);
+              } else if(!bySub){
+                setProSource(trialActive?'trial':'');
+              }
+            });
+          }
           setSubscriptionStatus(data.subscription_status||'free');
           // Restaurar el tipo de cuenta desde la nube: si Nay (u otro profesional)
           // reinstala o cambia de dispositivo, localStorage vuelve a 'personal' y
           // perdía el acceso al panel. La verdad vive en la DB (profiles.account_type).
           if(data.account_type && data.account_type!=='personal'){ setAccountType(data.account_type); LS.set('accountType', data.account_type); }
-          if(byNutri && data.linked_nutricionista_nombre) setProSource('nutricionista:'+data.linked_nutricionista_nombre);
           // Refrescar el plan del nutricionista por si actualizó mensaje/metas/recomendaciones
           if(byNutri && supabaseUser.email){
             supabase.from('nutrition_plans')
@@ -16117,7 +16129,7 @@ function AppCore({onRequestAuth}) {
                 <div style={{fontSize:28,flexShrink:0}}>👩‍⚕️</div>
                 <div style={{flex:1}}>
                   <div style={{fontSize:14,fontWeight:700,color:C.text,lineHeight:1.2}}>{nutriPlan?`Vinculado con ${nutriPlan.nutricionista_nombre||'tu nutricionista'}`:'Vincular con nutricionista'}</div>
-                  <div style={{fontSize:11,color:nutriPlan?'#34C759':C.textSec,marginTop:2,fontWeight:nutriPlan?700:400}}>{nutriPlan?'⭐ Pro activado por tu nutricionista':!supabaseUser?'Necesitas una cuenta para vincularte':'Ingresa el código que te dio tu nutricionista'}</div>
+                  <div style={{fontSize:11,color:nutriPlan?'#34C759':C.textSec,marginTop:2,fontWeight:nutriPlan?700:400}}>{nutriPlan?(proSource.startsWith('nutricionista:')?'⭐ Pro activado por tu nutricionista':'Vinculado · Pro no incluido ahora'):!supabaseUser?'Necesitas una cuenta para vincularte':'Ingresa el código que te dio tu nutricionista'}</div>
                 </div>
                 {nutriPlan&&<button onClick={async()=>{
                   setNutriPlan(null); LS.set('nutriPlan',null); setProSource('');
@@ -16178,10 +16190,14 @@ function AppCore({onRequestAuth}) {
                           recomendaciones: planRow?.recomendaciones || [],
                         };
                         setNutriPlan(plan); LS.set('nutriPlan', plan);
-                        setIsPro(true);
-                        setProSource('nutricionista:'+nutrData.nombre);
+                        const nutriVigente = nutrData.activo !== false;
+                        if(nutriVigente){
+                          setIsPro(true);
+                          setProSource('nutricionista:'+nutrData.nombre);
+                        }
                         haptic('success');
-                        setToast(planRow
+                        if(!nutriVigente) setToast('✅ Vinculado con '+nutrData.nombre+'. Pro se activa cuando tu nutricionista tenga su plan al día.');
+                        else setToast(planRow
                           ? '✅ Vinculado con '+nutrData.nombre+'. ¡Pro activado!'
                           : '✅ Vinculado con '+nutrData.nombre+'. ¡Pro activado! (aún sin pauta asignada a tu email)');
                       } else { haptic('error'); setToast('Código no encontrado. Verifica que esté bien escrito (NUT-XXXXX).'); }
