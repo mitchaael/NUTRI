@@ -2582,8 +2582,9 @@ function Onboarding({onDone, onLogin}) {
   const steps=[
     // Step 0: Pantalla de impacto — diferenciadores
     <div key={0} style={{display:'flex',flexDirection:'column',minHeight:'calc(100vh - 44px - env(safe-area-inset-top, 0px))',background:'#0D0D0D',padding:'24px 24px calc(24px + env(safe-area-inset-bottom, 0px))',gap:0}}>
-      <div style={{display:'flex',justifyContent:'center',marginBottom:24}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',marginBottom:24}}>
         <Logo size={80}/>
+        <h1 style={{margin:'10px 0 0',fontSize:24,fontWeight:800,color:'white',letterSpacing:'-0.5px'}}>Calorú</h1>
       </div>
       <div style={{textAlign:'center',marginBottom:28}}>
         <div style={{fontSize:11,color:'#D42020',fontWeight:700,letterSpacing:1.5,marginBottom:10,textTransform:'uppercase'}}>La app de nutrición</div>
@@ -2633,6 +2634,7 @@ function Onboarding({onDone, onLogin}) {
             color:'rgba(255,255,255,0.55)',fontSize:13,fontWeight:600,fontFamily:F,cursor:'pointer',
           }}>¿Ya tienes cuenta? <span style={{color:'white',textDecoration:'underline'}}>Inicia sesión</span></button>
         )}
+        <a href="/privacy.html" style={{display:'block',textAlign:'center',marginTop:8,padding:8,fontSize:12,color:'rgba(255,255,255,0.55)'}}>Política de privacidad</a>
       </div>
     </div>,
 
