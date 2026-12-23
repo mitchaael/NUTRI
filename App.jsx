@@ -1367,7 +1367,7 @@ const calcMetas = (tdee, obj, pesoKg=70, ritmo='normal') => {
     subir:    rFactor * 0.6,
   };
   const d = ajuste[obj] ?? 0;
-  const cal = Math.max(tdee * 0.65, Math.round(tdee + tdee*d)); // mínimo 65% TDEE
+  const cal = Math.round(Math.max(tdee * 0.65, tdee + tdee*d)); // mínimo 65% TDEE
 
   /* Proteína: g/kg de peso corporal (ISSN 2023) */
   const protGxKg = {
@@ -1433,9 +1433,11 @@ const itemRatio = (i) => i.grams && i.porcion ? i.grams / i.porcion : 1;
    así que no se podía escribir "150" desde cero. Este guarda el texto mientras editas,
    avisa solo números válidos y al salir del campo vuelve al último valor si quedó vacío. */
 function NumInput({value, onCommit, min=0, max=Infinity, decimals=false, style, onKeyDown, ...rest}){
-  const [txt,setTxt] = useState(value==null?'':String(value));
+  // Con decimales se muestra coma, como se escribe en Chile (70,2)
+  const fmt = (v)=> v==null||v==='' ? '' : decimals ? String(v).replace('.',',') : String(v);
+  const [txt,setTxt] = useState(()=>fmt(value));
   const editing = useRef(false);
-  useEffect(()=>{ if(!editing.current) setTxt(value==null||value===''?'':String(value)); },[value]);
+  useEffect(()=>{ if(!editing.current) setTxt(fmt(value)); },[value]);
   const parse = (s)=>{ const n=parseFloat(String(s).replace(',','.')); return isNaN(n)?null:n; };
   return (
     <input type="text" inputMode={decimals?'decimal':'numeric'} autoComplete="off" value={txt} {...rest}
@@ -1450,7 +1452,7 @@ function NumInput({value, onCommit, min=0, max=Infinity, decimals=false, style, 
         editing.current=false;
         const n=parse(txt);
         const v = n==null ? (value==null||value===''?min:value) : Math.min(max,Math.max(min,n));
-        setTxt(String(v));
+        setTxt(fmt(v));
         if(v!==value) onCommit(v);
       }}
       onKeyDown={e=>{ if(e.key==='Enter') e.currentTarget.blur(); onKeyDown&&onKeyDown(e); }}
@@ -2690,10 +2692,12 @@ function Onboarding({onDone, onLogin}) {
         {[{l:'Peso (kg)',k:'peso'},{l:'Altura (cm)',k:'altura'},{l:'Edad',k:'edad'}].map(({l,k})=>(
           <div key={k} style={k==='edad'?{gridColumn:'1/-1'}:{}}>
             <div style={{fontSize:11,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.6,marginBottom:6,fontFamily:F}}>{l}</div>
-            <input type="number" inputMode="decimal" aria-label={l} value={perfil[k]}
+            {k==='peso'
+              ? <NumInput decimals aria-label={l} value={perfil.peso} min={20} max={400} onCommit={v=>setPerfil({...perfil,peso:v})} style={{width:'100%',padding:'13px 16px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:20,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F}}/>
+              : <input type="number" inputMode="decimal" aria-label={l} value={perfil[k]}
               onChange={e=>setPerfil({...perfil,[k]:e.target.value===''?'':parseFloat(e.target.value)||0})}
               onFocus={e=>e.target.select()}
-              style={{width:'100%',padding:'13px 16px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:20,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F}}/>
+              style={{width:'100%',padding:'13px 16px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:20,fontWeight:800,color:C.text,background:C.surfaceAlt,outline:'none',fontFamily:F}}/>}
           </div>
         ))}
       </div>
@@ -4478,7 +4482,7 @@ function ShareCard({C, F, nombre, tot, metas, obj, streak, exercises, onClose, x
    Vive en perfil (pesoMeta, pesoInicio, pesoMetaFecha), así que se
    respalda y se restaura con el perfil.
 ═══════════════════════════════════════════════════════ */
-function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, conNutri, onToast}) {
+function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, calCon, conNutri, onToast, children}) {
   const [editando,setEditando] = useState(false);
   const [txt,setTxt] = useState('');
   const [error,setError] = useState('');
@@ -4492,6 +4496,11 @@ function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, 
   // La meta manda sobre el objetivo, salvo que las calorías las defina un nutricionista
   const objNuevo = !meta || !actual || meta===actual ? null : meta<actual ? 'bajar' : 'subir';
   const cambiaObj = !conNutri && objNuevo && objNuevo!==obj && !errorPesoMeta(meta, perfil);
+
+  // Cuándo llegaría con la meta que está escribiendo
+  const previa = meta && actual && !errorPesoMeta(meta, perfil)
+    ? calcPesoMeta({...perfil, pesoMeta:meta, pesoInicio:actual}, cambiaObj ? calCon(objNuevo) : metas.cal, tdee) : null;
+  const mesDe = (semanas) => { const d=new Date(); d.setDate(d.getDate()+semanas*7); return d.toLocaleDateString('es-CL',{month:'long',year:'numeric'}); };
 
   const abrir = () => { setTxt(info ? String(info.meta).replace('.',',') : ''); setError(''); setEditando(true); };
   const guardar = () => {
@@ -4507,7 +4516,7 @@ function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, 
     setEditando(false); haptic('light');
   };
 
-  const fecha = info?.semanas ? (()=>{ const d=new Date(); d.setDate(d.getDate()+info.semanas*7); return d.toLocaleDateString('es-CL',{month:'long',year:'numeric'}); })() : '';
+  const fecha = info?.semanas ? mesDe(info.semanas) : '';
   const boton = {padding:'12px 16px',borderRadius:14,border:'none',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F};
   const link = {background:'none',border:'none',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F,padding:'8px 0'};
 
@@ -4522,13 +4531,14 @@ function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, 
         <div>
           <div style={{fontSize:12,color:C.textSec,marginBottom:8}}>¿A qué peso quieres llegar? {actual?`Hoy pesas ${kg(actual)}.`:''}</div>
           <div style={{display:'flex',gap:8}}>
-            <input type="text" inputMode="decimal" autoFocus aria-label="Meta de peso en kg" value={txt} placeholder="Ej: 68"
+            <input type="text" inputMode="decimal" autoFocus aria-label="Meta de peso en kg" value={txt} placeholder="Ej: 68,5"
               onChange={e=>{setTxt(e.target.value.replace(/[^0-9.,]/g,''));setError('');}} onKeyDown={e=>{if(e.key==='Enter')guardar();}}
               style={{flex:1,minWidth:0,padding:'12px 14px',border:`1.5px solid ${error?'#FF3B30':C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
             <button className="tap" onClick={guardar} style={{...boton,background:'#D42020',color:'white'}}>Guardar</button>
           </div>
           {error&&<div role="alert" style={{fontSize:12,color:'#FF3B30',fontWeight:600,marginTop:8,lineHeight:1.45}}>{error}</div>}
-          {cambiaObj&&<div style={{fontSize:12,color:C.textSec,marginTop:8,lineHeight:1.45}}>Tu objetivo pasará a <strong style={{color:C.text}}>{objNuevo==='bajar'?'Bajar peso':'Ganar masa'}</strong> y tus calorías diarias se ajustarán.</div>}
+          {cambiaObj&&<div style={{fontSize:12,color:C.textSec,marginTop:8,lineHeight:1.45}}>Tu objetivo pasará a <strong style={{color:C.text}}>{objNuevo==='bajar'?'Bajar peso':'Ganar masa'}</strong> y tus calorías diarias a <strong style={{color:C.text}}>{calCon(objNuevo).toLocaleString('es-CL')} kcal</strong>.</div>}
+          {previa?.semanas&&<div style={{fontSize:12,color:C.textSec,marginTop:8,lineHeight:1.45}}>📅 Llegarías cerca de <strong style={{color:C.text}}>{mesDe(previa.semanas)}</strong>.</div>}
           <div style={{display:'flex',gap:16,marginTop:6}}>
             <button className="tap" onClick={()=>setEditando(false)} style={{...link,color:C.textSec}}>Cancelar</button>
             {info&&<button className="tap" onClick={quitar} style={{...link,color:'#FF3B30'}}>Quitar meta</button>}
@@ -4536,7 +4546,11 @@ function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, 
         </div>
       ) : !info ? (
         <div>
-          <div style={{fontSize:12,color:C.textSec,lineHeight:1.5,marginBottom:12}}>Ponte un peso al que llegar y mira cuánto te falta cada vez que te peses.</div>
+          <div style={{fontSize:12,color:C.textSec,lineHeight:1.5,marginBottom:12}}>
+            <div>1. Elige el peso al que quieres llegar.</div>
+            <div>2. {conNutri?'Sigue las calorías de tu nutricionista.':'Calorú calcula tus calorías diarias y una fecha estimada.'}</div>
+            <div>3. Anota tu peso una vez por semana y mira cuánto te falta.</div>
+          </div>
           <button className="tap" onClick={abrir} style={{...boton,width:'100%',background:'#D42020',color:'white'}}>Poner mi meta</button>
         </div>
       ) : (
@@ -4560,11 +4574,12 @@ function PesoMetaCard({C, F, dark, perfil, setPerfil, obj, setObj, metas, tdee, 
                 ? <>Con tus <strong style={{color:C.text}}>{kcal} kcal</strong> diarias llegarías cerca de <strong style={{color:C.text}}>{fecha}</strong> (unas {info.semanas} {info.semanas===1?'semana':'semanas'}). Es una estimación: cada cuerpo va a su ritmo.</>
                 : conNutri
                   ? 'Tu nutricionista define tus calorías. Conversa con tu profesional los plazos de esta meta.'
-                  : `Con ${kcal} kcal diarias tu peso no avanza hacia esta meta. Revisa tu objetivo y tus metas diarias más abajo.`}
+                  : `Con ${kcal} kcal diarias tu peso no avanza hacia esta meta. Más abajo, en "Mi objetivo", elige "${info.baja?'Bajar peso':'Ganar masa'}".`}
           </div>
           {info.lista&&!conNutri&&obj!=='mantener'&&<button className="tap" onClick={()=>{setObj('mantener');haptic('success');onToast('⚖️ Objetivo: mantener');}} style={{...boton,width:'100%',marginTop:12,background:verde,color:'white'}}>Cambiar a Mantener</button>}
         </div>
       )}
+      {children}
     </div>
   );
 }
@@ -4660,17 +4675,17 @@ function WeightChart({data, C, F, obj, metaPeso}) {
         <text x={W}  y={H+17} fontSize={9} fill={projPoints?'#AF52DE':C.textMuted} fontFamily={F} textAnchor="end">{projPoints?'+4 sem':'Hoy'}</text>
       </svg>
       <div style={{display:'flex',justifyContent:'space-between',marginTop:6,flexWrap:'wrap',gap:6}}>
-        <div style={{fontSize:12,color:C.textSec}}>Inicio: <strong style={{color:C.text}}>{vals[0]} kg</strong></div>
+        <div style={{fontSize:12,color:C.textSec}}>Inicio: <strong style={{color:C.text}}>{vals[0].toLocaleString('es-CL')} kg</strong></div>
         <div style={{fontSize:13,fontWeight:800,color:diff<0?'#34C759':diff>0?'#FF3B30':C.textSec}}>
-          {diff<0?'▼':diff>0?'▲':'='} {Math.abs(diff)} kg
+          {diff<0?'▼':diff>0?'▲':'='} {Math.abs(diff).toLocaleString('es-CL')} kg
         </div>
-        <div style={{fontSize:12,color:C.textSec}}>Hoy: <strong style={{color:C.text}}>{lastVal} kg</strong></div>
+        <div style={{fontSize:12,color:C.textSec}}>Hoy: <strong style={{color:C.text}}>{lastVal.toLocaleString('es-CL')} kg</strong></div>
       </div>
       {projDiff!==0&&(
         <div style={{marginTop:6,background:'#AF52DE10',borderRadius:10,padding:'7px 10px',display:'flex',alignItems:'center',gap:6}}>
           <span style={{fontSize:12}}>🔮</span>
           <div style={{fontSize:11,color:'#AF52DE',fontWeight:600}}>
-            A este ritmo, en 4 semanas: {projDiff>0?'+':''}{projDiff} kg ({(lastVal+projDiff).toFixed(1)} kg)
+            A este ritmo, en 4 semanas: {projDiff>0?'+':''}{projDiff.toLocaleString('es-CL')} kg ({(lastVal+projDiff).toLocaleString('es-CL',{maximumFractionDigits:1})} kg)
           </div>
         </div>
       )}
@@ -6060,7 +6075,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
     carbs: recsInit.macros.carbs ?? null,
     grasas:recsInit.macros.grasas?? null,
   });
-  const [pesoMeta, setPesoMeta] = React.useState(recsInit.pesoMeta?String(recsInit.pesoMeta):'');
+  const [pesoMeta, setPesoMeta] = React.useState(recsInit.pesoMeta?String(recsInit.pesoMeta).replace('.',','):'');
   const [aguaLts,  setAguaLts]  = React.useState(recsInit.aguaLitros?String(recsInit.aguaLitros):'');
   const [suplementos, setSuplementos] = React.useState(()=>recsInit.suplementos.map(s=>({...s})));
   const [suppPicker, setSuppPicker] = React.useState(false);
@@ -6166,7 +6181,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
         grasas:macros.grasas!=null?Math.round(macros.grasas):null,
       },
       comidas: comidasLimpias,
-      pesoMeta: pesoMeta?parseFloat(pesoMeta):null,
+      pesoMeta: pesoMeta?parseFloat(pesoMeta.replace(',','.'))||null:null,
       aguaLitros: aguaLts?parseFloat(aguaLts):null,
       suplementos: suplementos.filter(s=>(s.nombre||'').trim()),
     };
@@ -6307,7 +6322,7 @@ function NuevoPlanModal({C, F, dark, supabaseUser, editPlan=null, onClose, onCre
               <div style={{display:'flex',gap:10,marginTop:16}}>
                 <div style={{flex:1}}>
                   <div style={lbl}>⚖️ Peso meta (kg)</div>
-                  <input value={pesoMeta} onChange={e=>setPesoMeta(e.target.value.replace(/[^0-9.]/g,''))} placeholder="Opcional" inputMode="decimal"
+                  <input value={pesoMeta} onChange={e=>setPesoMeta(e.target.value.replace(/[^0-9.,]/g,''))} placeholder="Opcional" inputMode="decimal"
                     style={{...inp,fontSize:15,textAlign:'center'}}/>
                 </div>
                 <div style={{flex:1}}>
@@ -12397,6 +12412,12 @@ function AppCore({onRequestAuth}) {
           // Vinculado a un nutri: el Pro depende de que el plan del nutri esté vigente
           // (si el paciente paga su propio Pro, bySub lo mantiene igual).
           const byNutri = !!data.linked_nutricionista_id;
+          // Sin vínculo en la nube, olvidar la pauta guardada en este celular:
+          // si no, sus calorías seguirían mandando después de desvincularse.
+          if(!byNutri){
+            setNutriPlan(null);
+            setProSource(p=>String(p||'').startsWith('nutricionista:')?'':p);
+          }
           setIsPro(bySub || trialActive);
           if(!bySub && trialActive) setProSource('trial');
           if(byNutri){
@@ -13509,6 +13530,12 @@ function AppCore({onRequestAuth}) {
   const ritmoEfectivo = (modoFinde && isPro && esFinde) ? 'tranquilo' : ritmo;
   const autoMetas = calcMetas(tdee, obj, parseFloat(perfil.peso)||70, ritmoEfectivo);
   const metasBase = customMetas || autoMetas;
+  /* Metas que saldrían con otro objetivo o ritmo (sin contar el modo fin de semana) */
+  const metasCon = (o, r) => calcMetas(tdee, o, parseFloat(perfil.peso)||70, r);
+  /* Cambiar objetivo o ritmo recalcula las metas: si había números puestos a mano, los
+     reemplaza. Si no, el cambio no se notaría porque customMetas manda sobre autoMetas. */
+  const cambiarObj = (o) => { setObj(o); setCustomMetas(null); };
+  const avisarMetas = (o, r) => { haptic('light'); setToast(nutriPlan?.calorias_meta ? 'Objetivo actualizado' : `🎯 Tu nueva meta: ${metasCon(o,r).cal.toLocaleString('es-CL')} kcal al día`); };
   // Si el paciente está vinculado a un nutricionista, su pauta manda:
   // las calorías/macros prescritos sobreescriben las metas del diario.
   const metas = useMemo(()=>{
@@ -13522,6 +13549,11 @@ function AppCore({onRequestAuth}) {
       grasas: pm.grasas ?? metasBase.grasas,
     };
   },[nutriPlan, metasBase.cal, metasBase.prot, metasBase.carbs, metasBase.grasas]);
+  /* Metas que fijó el nutricionista: se muestran, pero no se editan */
+  const metasFijas = useMemo(()=>{
+    const pm = nutriPlan ? normalizeRecs(nutriPlan.recomendaciones).macros||{} : {};
+    return {cal:!!nutriPlan?.calorias_meta, prot:pm.prot!=null, carbs:pm.carbs!=null, grasas:pm.grasas!=null};
+  },[nutriPlan]);
   const tot    = useMemo(()=>sumLog(log),[log]);
 
   /* "¿Comiste lo mismo que ayer?" — repetir la comida de esta hora en 1 toque */
@@ -15738,8 +15770,10 @@ function AppCore({onRequestAuth}) {
               {[{l:'Peso (kg)',k:'peso'},{l:'Altura (cm)',k:'altura'},{l:'Edad',k:'edad'}].map(({l,k})=>(
                 <div key={k}>
                   <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.5,marginBottom:6,fontFamily:F}}>{l}</div>
-                  <input type="number" inputMode="decimal" aria-label={l} value={perfil[k]} onFocus={e=>e.target.select()} onChange={e=>setPerfil({...perfil,[k]:e.target.value===''?'':+e.target.value})}
-                    style={{width:'100%',padding:'11px 14px',border:`1.5px solid ${C.border}`,borderRadius:13,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
+                  {k==='peso'
+                    ? <NumInput decimals aria-label={l} value={perfil.peso} min={20} max={400} onCommit={v=>setPerfil({...perfil,peso:v})} style={{width:'100%',padding:'11px 14px',border:`1.5px solid ${C.border}`,borderRadius:13,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
+                    : <input type="number" inputMode="decimal" aria-label={l} value={perfil[k]} onFocus={e=>e.target.select()} onChange={e=>setPerfil({...perfil,[k]:e.target.value===''?'':+e.target.value})}
+                    style={{width:'100%',padding:'11px 14px',border:`1.5px solid ${C.border}`,borderRadius:13,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>}
                 </div>
               ))}
             </div>
@@ -15855,27 +15889,19 @@ function AppCore({onRequestAuth}) {
           {perfilSubTab===1&&(<>
           <div style={{marginBottom:12,background:'linear-gradient(135deg,#FF9500,#FF6B00)',borderRadius:16,padding:'14px 16px',display:'flex',justifyContent:'space-between',alignItems:'center',boxShadow:'0 6px 18px rgba(255,149,0,0.35)'}}>
             <div>
-              <div style={{fontSize:11,color:'rgba(255,255,255,0.6)',fontWeight:700,textTransform:'uppercase'}}>Tu TDEE</div>
-              <div style={{fontSize:11,color:'rgba(255,255,255,0.4)',fontWeight:500,marginTop:2}}>Calorías quemadas / día</div>
+              <div style={{fontSize:11,color:'rgba(255,255,255,0.6)',fontWeight:700,textTransform:'uppercase'}}>Tu gasto diario</div>
+              <div style={{fontSize:11,color:'rgba(255,255,255,0.85)',fontWeight:500,marginTop:2}}>Lo que tu cuerpo quema en un día</div>
             </div>
             <div><span style={{fontSize:32,fontWeight:800,color:'white'}}>{tdee}</span><span style={{fontSize:13,color:'rgba(255,255,255,0.5)'}}> kcal</span></div>
           </div>
-          <PesoMetaCard C={C} F={F} dark={dark} perfil={perfil} setPerfil={setPerfil} obj={obj} setObj={setObj} metas={metas} tdee={tdee} conNutri={!!nutriPlan} onToast={setToast}/>
-          <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-              <div style={{fontSize:13,fontWeight:700,color:C.text}}>⚖️ Evolución de peso</div>
-              <button className="tap" onClick={()=>{
-                const w=parseFloat(perfil.peso);
-                if(!w||isNaN(w)) return;
-                const today=todayKey();
-                const lbl=new Date().toLocaleDateString('es-CL',{day:'numeric',month:'short'});
-                const idx=weightHistory.findIndex(e=>e.date===today);
-                if(idx>=0) setWeightHistory(weightHistory.map((e,i)=>i===idx?{...e,w}:e));
-                else setWeightHistory([...weightHistory,{date:today,w,label:lbl}].slice(-30));
-                haptic('success'); setToast(`⚖️ ${w} kg registrado`);
-              }} style={{padding:'6px 12px',borderRadius:12,border:'none',background:'#D42020',color:'white',fontSize:11,fontWeight:700,cursor:'pointer',fontFamily:F}}>
-                + Registrar hoy
-              </button>
+          <PesoMetaCard C={C} F={F} dark={dark} perfil={perfil} setPerfil={setPerfil} obj={obj} setObj={cambiarObj} metas={metas} tdee={tdee} calCon={o=>metasCon(o,ritmo).cal} conNutri={!!nutriPlan} onToast={setToast}>
+          <div style={{borderTop:`1px solid ${C.border}`,marginTop:16,paddingTop:16}}>
+            <div style={{fontSize:14,fontWeight:800,color:C.text,marginBottom:4}}>⚖️ ¿Cuánto pesas hoy?</div>
+            <div style={{fontSize:12,color:C.textSec,lineHeight:1.5,marginBottom:10}}>Anótalo una vez por semana, ojalá en la mañana.</div>
+            <div style={{display:'flex',gap:8,marginBottom:14}}>
+              <input type="text" inputMode="decimal" autoComplete="off" aria-label="Peso de hoy en kg" value={newWeight} onChange={e=>setNewWeight(e.target.value.replace(/[^0-9.,]/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')addWeight();}} placeholder="Ej: 70,2"
+                style={{flex:1,minWidth:0,padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
+              <button className="tap" onClick={addWeight} style={{padding:'12px 18px',borderRadius:14,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F,whiteSpace:'nowrap'}}>Registrar</button>
             </div>
             <WeightChart
               data={Array.from({length:30},(_,i)=>{
@@ -15886,59 +15912,60 @@ function AppCore({onRequestAuth}) {
               })}
               C={C} F={F} metaPeso={parseFloat(perfil.pesoMeta)||null}
             />
-          </div>
-          <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
-            <div style={{fontSize:15,fontWeight:800,color:C.text,marginBottom:14}}>⚖️ Registro de peso</div>
-            <div style={{display:'flex',gap:8,marginBottom:14}}>
-              <input type="number" inputMode="decimal" aria-label="Peso de hoy en kg" value={newWeight} onChange={e=>setNewWeight(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')addWeight();}} placeholder="Ej: 72.5"
-                style={{flex:1,minWidth:0,padding:'12px 14px',border:`1.5px solid ${C.border}`,borderRadius:14,fontSize:16,fontFamily:F,fontWeight:700,color:C.text,background:C.surfaceAlt,outline:'none'}}/>
-              <button className="tap" onClick={addWeight} style={{padding:'12px 18px',borderRadius:14,border:'none',background:'#D42020',color:'white',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:F,whiteSpace:'nowrap'}}>Registrar</button>
-            </div>
-            {weights.length>0?(
+            {weightHistory.length>0?(
               <>
-                <div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:4,scrollbarWidth:'none'}}>
-                  {weights.slice(-7).reverse().map((w,i)=>(
+                <div style={{display:'flex',gap:6,marginTop:12,overflowX:'auto',paddingBottom:4,scrollbarWidth:'none'}}>
+                  {weightHistory.slice(-7).reverse().map((w,i)=>(
                     <div key={i} style={{flexShrink:0,background:C.surfaceAlt,borderRadius:14,padding:'10px 12px',textAlign:'center',minWidth:60,border:`1.5px solid ${i===0?C.primary:C.border}`}}>
-                      <div style={{fontSize:16,fontWeight:800,color:i===0?C.primary:C.text,lineHeight:1}}>{w.val}</div>
+                      <div style={{fontSize:16,fontWeight:800,color:i===0?C.primary:C.text,lineHeight:1}}>{Number(w.w).toLocaleString('es-CL')}</div>
                       <div style={{fontSize:8,color:C.textMuted,fontWeight:600,marginTop:3}}>kg</div>
                       <div style={{fontSize:9,color:C.textSec,marginTop:1}}>{(()=>{const [y,m,d]=w.date.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-CL',{day:'numeric',month:'short'});})()}</div>
                     </div>
                   ))}
                 </div>
-                {weights.length>=2&&(
+                {weightHistory.length>=2&&(
                   <div style={{marginTop:10,padding:'10px 14px',background:C.surfaceAlt,borderRadius:13,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
                     <span style={{fontSize:12,color:C.textSec,fontWeight:600}}>Variación total</span>
-                    <span style={{fontSize:14,fontWeight:800,color:weights[weights.length-1].val>weights[0].val?C.red:C.green}}>
-                      {(weights[weights.length-1].val-weights[0].val>0?'+':'')}{(weights[weights.length-1].val-weights[0].val).toFixed(1)} kg
+                    <span style={{fontSize:14,fontWeight:800,color:weightHistory[weightHistory.length-1].w>weightHistory[0].w?C.red:C.green}}>
+                      {(weightHistory[weightHistory.length-1].w-weightHistory[0].w>0?'+':'')}{(weightHistory[weightHistory.length-1].w-weightHistory[0].w).toFixed(1).replace('.',',')} kg
                     </span>
                   </div>
                 )}
               </>
-            ):<div style={{textAlign:'center',padding:'12px 0',color:C.textMuted,fontSize:13,fontWeight:500}}>Sin registros aún</div>}
+            ):null}
           </div>
+          </PesoMetaCard>
           <div style={{background:C.surface,borderRadius:22,padding:'18px',marginBottom:12,boxShadow:`0 2px 14px rgba(0,0,0,${dark?.15:.07})`}}>
             <div style={{fontSize:15,fontWeight:800,color:C.text,marginBottom:14}}>🎯 Mi objetivo</div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:16}}>
-              {[{k:'bajar',icon:'🔥',l:'Bajar peso',sub:'−500 kcal',c:C.red},{k:'mantener',icon:'⚖️',l:'Mantener',sub:'= TDEE',c:C.blue},{k:'recomp',icon:'💪',l:'Recomp.',sub:'Alta prot.',c:C.purple},{k:'subir',icon:'📈',l:'Ganar masa',sub:'+300 kcal',c:C.green}].map(({k,icon,l,sub,c})=>(
-                <button key={k} className="tap" onClick={()=>setObj(k)} style={{padding:'14px 10px',borderRadius:18,border:`2px solid ${obj===k?c:C.border}`,background:obj===k?`${c}14`:C.surfaceAlt,cursor:'pointer',fontFamily:F,textAlign:'center',boxShadow:obj===k?`0 4px 16px ${c}25`:'none',transition:'all .2s'}}>
+              {[{k:'bajar',icon:'🔥',l:'Bajar peso',sub:'',c:C.red},{k:'mantener',icon:'⚖️',l:'Mantener',sub:'',c:C.blue},{k:'recomp',icon:'💪',l:'Recomp.',sub:'más proteína',c:C.purple},{k:'subir',icon:'📈',l:'Ganar masa',sub:'',c:C.green}].map(({k,icon,l,sub,c})=>(
+                <button key={k} className="tap" aria-pressed={obj===k} onClick={()=>{cambiarObj(k);avisarMetas(k,ritmo);}} style={{padding:'14px 10px',borderRadius:18,border:`2px solid ${obj===k?c:C.border}`,background:obj===k?`${c}14`:C.surfaceAlt,cursor:'pointer',fontFamily:F,textAlign:'center',boxShadow:obj===k?`0 4px 16px ${c}25`:'none',transition:'all .2s'}}>
                   <div style={{fontSize:26,marginBottom:4}}>{icon}</div>
                   <div style={{fontSize:12,fontWeight:800,color:obj===k?c:C.textSec,lineHeight:1.2}}>{l}</div>
-                  <div style={{fontSize:9,color:C.textMuted,fontWeight:600,marginTop:3}}>{sub}</div>
+                  <div style={{fontSize:11,color:C.textSec,fontWeight:600,marginTop:3}}>{[!nutriPlan?.calorias_meta&&`${metasCon(k,ritmo).cal.toLocaleString('es-CL')} kcal`,sub].filter(Boolean).join(' · ')}</div>
                 </button>
               ))}
             </div>
+            {nutriPlan?.calorias_meta&&(
+              <div style={{background:dark?'rgba(157,184,232,0.12)':'#1D355710',borderRadius:16,padding:'14px',marginBottom:12}}>
+                <div style={{fontSize:13,fontWeight:800,color:navyTxt}}>👩‍⚕️ Tus calorías las define {nutriPlan.nutricionista_nombre||'tu nutricionista'}</div>
+                <div style={{fontSize:12,color:navyTxt,lineHeight:1.5,marginTop:4}}>Son {nutriPlan.calorias_meta.toLocaleString('es-CL')} kcal al día según tu pauta. Por eso no cambian con tu objetivo. Si quieres ir más rápido o más lento, conversa con tu profesional.</div>
+                <button className="tap" onClick={()=>setShowMiPauta(true)} style={{marginTop:10,padding:'10px 14px',borderRadius:12,border:'none',background:'#1D3557',color:'white',fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:F}}>Ver mi pauta</button>
+              </div>
+            )}
             <div style={{background:C.surfaceAlt,borderRadius:16,padding:'14px'}}>
               <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
                 <div style={{fontSize:10,color:C.textSec,fontWeight:700,textTransform:'uppercase',letterSpacing:.5}}>Metas diarias</div>
                 <div style={{display:'flex',alignItems:'center',gap:8}}>
-                  {customMetas&&<span style={{fontSize:9,color:'#D42020',fontWeight:700,background:'#D4202014',padding:'2px 8px',borderRadius:8}}>Personalizadas</span>}
-                  {customMetas&&<button className="tap" onClick={()=>{setCustomMetas(null);haptic('light');}} style={{fontSize:10,color:'#FF3B30',background:'none',border:'none',cursor:'pointer',fontFamily:F,fontWeight:600}}>Auto</button>}
+                  {customMetas&&!nutriPlan?.calorias_meta&&<span style={{fontSize:9,color:'#D42020',fontWeight:700,background:'#D4202014',padding:'2px 8px',borderRadius:8}}>Personalizadas</span>}
+                  {customMetas&&!nutriPlan?.calorias_meta&&<button className="tap" onClick={()=>{setCustomMetas(null);haptic('light');}} style={{fontSize:12,color:'#FF3B30',background:'none',border:'none',cursor:'pointer',fontFamily:F,fontWeight:700}}>Volver a automáticas</button>}
                 </div>
               </div>
               <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6}}>
                 {[{l:'Calorías',k:'cal',u:'kcal',col:'#1C1C1E'},{l:'Proteínas',k:'prot',u:'g',col:C.red},{l:'Carbos',k:'carbs',u:'g',col:C.amber},{l:'Grasas',k:'grasas',u:'g',col:C.purple}].map(({l,k,u,col})=>(
                   <div key={k} style={{background:col,borderRadius:14,padding:'10px 6px',textAlign:'center'}}>
                     <NumInput aria-label={`Meta de ${l.toLowerCase()} (${u})`}
+                      readOnly={metasFijas[k]}
                       value={metas[k]} min={0} max={k==='cal'?10000:1000}
                       onCommit={v=>setCustomMetas({...metas,[k]:v})}
                       style={{width:'100%',background:'none',border:'none',color:'white',fontSize:16,fontWeight:800,lineHeight:1,textAlign:'center',outline:'none',fontFamily:F,padding:0}}
@@ -15948,17 +15975,17 @@ function AppCore({onRequestAuth}) {
                   </div>
                 ))}
               </div>
-              <div style={{fontSize:10,color:C.textMuted,marginTop:8,textAlign:'center'}}>Toca cualquier número para editar tu meta</div>
+              {!Object.values(metasFijas).every(Boolean)&&<div style={{fontSize:11,color:C.textSec,marginTop:8,textAlign:'center'}}>{metasFijas.cal?'Puedes editar los números que tu nutricionista no definió':'Toca cualquier número para editar tu meta'}</div>}
             </div>
-            {(obj==='bajar'||obj==='subir')&&(
+            {(obj==='bajar'||obj==='subir')&&!nutriPlan?.calorias_meta&&(
               <div style={{marginTop:16,marginBottom:4}}>
                 <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:4}}>🎯 Ritmo de progreso</div>
                 <div style={{fontSize:11,color:C.textSec,marginBottom:12,lineHeight:1.5}}>
-                  ¿Qué tan rápido quieres alcanzar tu meta? Esto ajusta tus calorías diarias automáticamente.
+                  ¿Qué tan rápido quieres alcanzar tu meta? Al elegir uno, tus calorías diarias cambian solas.
                 </div>
                 <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
-                  {Object.entries(RITMOS).map(([k,r])=>(
-                    <button key={k} onClick={()=>setRitmo(k)} style={{
+                  {Object.entries(RITMOS).map(([k,r])=>{ const calR=metasCon(obj,k).cal; return (
+                    <button key={k} className="tap" aria-pressed={ritmo===k} onClick={()=>{setRitmo(k);setCustomMetas(null);avisarMetas(obj,k);}} style={{
                       padding:'12px 10px',borderRadius:16,
                       border:`2px solid ${ritmo===k?r.color:C.border}`,
                       background:ritmo===k?r.color+'18':C.surface,
@@ -15968,18 +15995,23 @@ function AppCore({onRequestAuth}) {
                     }}>
                       <div style={{fontSize:16,marginBottom:4}}>{r.label.split(' ')[0]}</div>
                       <div style={{fontWeight:800}}>{r.label.split(' ').slice(1).join(' ')}</div>
-                      <div style={{fontSize:10,opacity:0.7,marginTop:2,fontWeight:500}}>{r.desc}</div>
+                      <div style={{fontSize:13,color:C.text,marginTop:4,fontWeight:700}}>{calR.toLocaleString('es-CL')} kcal</div>
+                      <div style={{fontSize:11,color:C.textSec,marginTop:2,fontWeight:500}}>aprox. {Math.abs(kgPorSemana(calR,tdee)).toLocaleString('es-CL',{maximumFractionDigits:2})} kg/sem</div>
                     </button>
-                  ))}
+                  );})}
                 </div>
                 <div style={{marginTop:10,padding:'10px 14px',background:C.surfaceAlt,borderRadius:12,border:`1px solid ${C.border}`}}>
                   <div style={{fontSize:11,color:C.textSec}}>
-                    Con ritmo <strong style={{color:RITMOS[ritmo]?.color}}>{RITMOS[ritmo]?.label}</strong>: tu meta calórica es <strong style={{color:C.text}}>{metas.cal} kcal/día</strong>
+                    {customMetas
+                      ? <>Hoy usas metas puestas a mano (<strong style={{color:C.text}}>{metas.cal.toLocaleString('es-CL')} kcal</strong>). Si eliges un ritmo, se reemplazan por las automáticas.</>
+                      : ritmoEfectivo!==ritmo
+                        ? <>Tu meta es <strong style={{color:C.text}}>{metasCon(obj,ritmo).cal.toLocaleString('es-CL')} kcal/día</strong>. Hoy son {metas.cal.toLocaleString('es-CL')} por el modo fin de semana.</>
+                        : <>Con ritmo <strong style={{color:RITMOS[ritmo]?.color}}>{RITMOS[ritmo]?.label}</strong>, tu meta es <strong style={{color:C.text}}>{metas.cal.toLocaleString('es-CL')} kcal/día</strong></>}
                   </div>
                 </div>
               </div>
             )}
-            {isPro&&(
+            {isPro&&!nutriPlan?.calorias_meta&&(
               <div style={{marginTop:16,marginBottom:4}}>
                 <div style={{fontSize:14,fontWeight:700,color:C.text,marginBottom:4}}>🌙 Modo fin de semana</div>
                 <div style={{fontSize:11,color:C.textSec,marginBottom:12,lineHeight:1.5}}>
@@ -15994,7 +16026,7 @@ function AppCore({onRequestAuth}) {
                     <span style={{fontSize:22}}>🌙</span>
                     <div>
                       <div style={{fontSize:13,fontWeight:700,color:C.text}}>Relajar metas en finde</div>
-                      <div style={{fontSize:11,color:C.textSec}}>{esFinde?'Hoy aplica ✅':'Aplica sáb y dom'}</div>
+                      <div style={{fontSize:11,color:C.textSec}}>{customMetas?'No aplica con metas puestas a mano':esFinde?'Hoy aplica ✅':'Aplica sáb y dom'}</div>
                     </div>
                   </div>
                   <div style={{width:48,height:28,borderRadius:14,background:modoFinde?'#5856D6':C.border,position:'relative',transition:'background .2s'}}>
