@@ -1318,10 +1318,22 @@ const MOODS = [
 /* Kilos por semana que se esperan con las calorías de hoy (negativo = baja). 7.700 kcal ≈ 1 kg */
 const kgPorSemana = (calDia, tdee) => (calDia - tdee) * 7 / 7700;
 
+/* Registros de peso creíbles: un salto imposible (69 → 75 kg en 4 días) es un número mal
+   anotado o un cambio de balanza, así que se cuenta desde ahí. */
+const pesosValidos = (registros) => {
+  const reg = (registros||[]).filter(r=>r.w && r.date);
+  let desde = 0;
+  for (let i=1; i<reg.length; i++) {
+    const semanas = (new Date(reg[i].date) - new Date(reg[i-1].date)) / 604800000;
+    if (Math.abs(reg[i].w-reg[i-1].w) / reg[i-1].w > 0.03 + 0.015*semanas) desde = i;
+  }
+  return reg.slice(desde);
+};
+
 /* Tendencia real en kg por semana, según las fechas de los registros.
    null con menos de 7 días entre el primero y el último: ahí manda el agua, no el peso. */
 const tendenciaPeso = (registros) => {
-  const reg = (registros||[]).filter(r=>r.w && r.date);
+  const reg = pesosValidos(registros);
   if (reg.length < 2) return null;
   const a = reg[0], b = reg[reg.length-1];
   const dias = Math.round((new Date(b.date) - new Date(a.date)) / 86400000);
@@ -3220,7 +3232,19 @@ function CustomFoodSheet({C, F, onSave, onClose}) {
    BARCODE SCANNER — ZXing.js + getUserMedia manual
    Funciona en iOS Safari + Chrome Android + Firefox
 ═══════════════════════════════════════════════════════ */
-function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
+/* Escaneos gratis por día. Solo cuentan los productos encontrados, y repetir el mismo código no descuenta. */
+const ESCANEOS_GRATIS = 3;
+const codigosDeHoy = () => { const e = LS.get('escaneosHoy', null); return e && e.d===todayKey() && Array.isArray(e.c) ? e.c : []; };
+const escaneosRestantes = () => Math.max(0, ESCANEOS_GRATIS - codigosDeHoy().length);
+const anotarEscaneo = (codigo) => {
+  const c = codigosDeHoy();
+  if(!c.includes(String(codigo))) LS.set('escaneosHoy', {d:todayKey(), c:[...c, String(codigo)]});
+};
+/* ¿Le queda la foto con IA gratis de hoy? El servidor permite 1 al día sin Pro (DAILY_LIMITS en analyze-food),
+   así que las fotos de regalo (photoCredits) no se suman aquí. */
+const quedaFotoGratis = () => LS.get('freePhotoDay','')!==todayKey();
+
+function BarcodeScanner({C, F, onFound, onClose, supabaseUser, isPro=false, onPaywall}) {
   const videoRef  = useRef(null);
   const streamRef = useRef(null);
   const readerRef = useRef(null);
@@ -3312,6 +3336,11 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
 
   /* ── Cadena de búsqueda: CL → World → Comunidad → DB local → manual ── */
   const lookup = async(barcode) => {
+    const encontrado = (food) => {
+      if(!isPro) anotarEscaneo(barcode);
+      setFound(food);
+      setStatus('found');
+    };
     setStatus('looking');
     setErrMsg('');
     try {
@@ -3319,8 +3348,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
       await loadSupermercado();
       const local0 = DB.find(item => item.barcode && String(item.barcode) === String(barcode));
       if(local0) {
-        setFound({...local0, id:Date.now()+Math.random(), barcode, cat:'Escaneado'});
-        setStatus('found');
+        encontrado({...local0, id:Date.now()+Math.random(), barcode, cat:'Escaneado'});
         return;
       }
       // 1️⃣ Open Food Facts Chile
@@ -3329,8 +3357,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
       if(!p) p = await fetchOFF(barcode, 'world.openfoodfacts.org');
 
       if(p) {
-        setFound(buildProduct(p, barcode));
-        setStatus('found');
+        encontrado(buildProduct(p, barcode));
         return;
       }
 
@@ -3346,8 +3373,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
           supabase.from('community_products')
             .update({ times_scanned: (communityMatch.times_scanned||1) + 1 })
             .eq('barcode', String(barcode));
-          setFound({...communityMatch, id:Date.now()+Math.random(), cat:'Escaneado', origen:'comunidad'});
-          setStatus('found');
+          encontrado({...communityMatch, id:Date.now()+Math.random(), cat:'Escaneado', origen:'comunidad'});
           return;
         }
       } catch { /* si falla Supabase, seguir al siguiente paso */ }
@@ -3357,8 +3383,7 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
         String(item.barcode) === String(barcode)
       );
       if(localMatch) {
-        setFound({...localMatch, id:Date.now()+Math.random(), barcode, cat:'Escaneado'});
-        setStatus('found');
+        encontrado({...localMatch, id:Date.now()+Math.random(), barcode, cat:'Escaneado'});
         return;
       }
 
@@ -3446,7 +3471,9 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
 
   useEffect(()=>{ startScanner(); return stopAll; },[]);
 
-  const retry = () => { stopAll(); setTimeout(startScanner, 300); };
+  const quedan = isPro ? Infinity : escaneosRestantes();
+  const verPro = () => { track('limit_hit',{modo:'barcode'}); stopAll(); onPaywall?.('barcode'); };
+  const retry = () => { if(quedan<=0){ verPro(); return; } stopAll(); setTimeout(startScanner, 300); };
 
   /* ── UI ── */
   return(
@@ -3524,6 +3551,9 @@ function BarcodeScanner({C, F, onFound, onClose, supabaseUser}) {
                 setTimeout(()=>onFound(found), 150);
               }} style={{flex:2,padding:'13px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontSize:14,fontWeight:700,cursor:'pointer',fontFamily:F}}>Agregar al diario</button>
             </div>
+            {!isPro&&(quedan>0
+              ? <div style={{fontSize:12,color:C.textSec,textAlign:'center',marginTop:12}}>{quedan===1?'Te queda 1 escaneo gratis hoy':`Te quedan ${quedan} escaneos gratis hoy`}</div>
+              : <button className="tap" onClick={verPro} style={{display:'block',width:'100%',minHeight:44,marginTop:8,background:'none',border:'none',color:C.textSec,fontSize:12,fontFamily:F,cursor:'pointer',lineHeight:1.4}}>Era tu último escaneo gratis de hoy. <strong style={{color:'#D42020'}}>Escanea sin límite con Pro</strong></button>)}
           </div>
         )}
 
@@ -4611,7 +4641,8 @@ function WeightChart({data, C, F, obj, metaPeso}) {
   const poly = validPts.map(p=>`${p.x},${p.y}`).join(' ');
   const projStartX = toX(data.length-1);
   const projPts = projVals.map((v,i)=>({x:toX(data.length+i), y:toY(v)}));
-  const diff = Math.round((vals[vals.length-1]-vals[0])*10)/10;
+  const inicio = pesosValidos(valid)[0].w;
+  const diff = Math.round((lastVal-inicio)*10)/10;
   const projDiff = projPoints ? Math.round((projVals[projVals.length-1]-lastVal)*10)/10 : 0;
   return (
     <div>
@@ -4675,7 +4706,7 @@ function WeightChart({data, C, F, obj, metaPeso}) {
         <text x={W}  y={H+17} fontSize={9} fill={projPoints?'#AF52DE':C.textMuted} fontFamily={F} textAnchor="end">{projPoints?'+4 sem':'Hoy'}</text>
       </svg>
       <div style={{display:'flex',justifyContent:'space-between',marginTop:6,flexWrap:'wrap',gap:6}}>
-        <div style={{fontSize:12,color:C.textSec}}>Inicio: <strong style={{color:C.text}}>{vals[0].toLocaleString('es-CL')} kg</strong></div>
+        <div style={{fontSize:12,color:C.textSec}}>Inicio: <strong style={{color:C.text}}>{inicio.toLocaleString('es-CL')} kg</strong></div>
         <div style={{fontSize:13,fontWeight:800,color:diff<0?'#34C759':diff>0?'#FF3B30':C.textSec}}>
           {diff<0?'▼':diff>0?'▲':'='} {Math.abs(diff).toLocaleString('es-CL')} kg
         </div>
@@ -5106,7 +5137,7 @@ const parseJSONTolerante = (text) => {
 
 const callEdgeFn = async (body, signal) => {
   const ctrl = signal ? null : new AbortController();
-  const tid  = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
+  const tid  = ctrl ? setTimeout(() => ctrl.abort(), 60000) : null;
   try {
     // Siempre enviar JWT para que la Edge Function pueda verificar autenticación
     const session = await supabase.auth.getSession();
@@ -7083,20 +7114,21 @@ ${isPro&&iaMemoria?.disgustos?.length>0?`🚫 No le gusta: ${iaMemoria.disgustos
 
 ══ FUNCIONES DE CALORÚ (para consultas de la app) ══
 • REGISTRO: Busca 8.900+ alimentos chilenos en Tab ➕. Usa nombre, marca o categoría.
-• ESCÁNER DE BARRAS: Botón 📷 en Tab ➕. Escanea el código del producto.
-• FOTO IA (Pro): Foto del plato → calorías automáticas. Solo Pro.
+• ESCÁNER DE BARRAS: Botón 📷 en Tab ➕. Gratis: ${ESCANEOS_GRATIS} productos al día. Pro: sin límite. Buscar por nombre siempre es gratis.
+• FOTO IA: Foto del plato → calorías automáticas. Gratis: 1 al día. Pro: 15 al día.
 • NUTRI IA (yo): Soy yo. Chat de nutrición + ayuda con la app.
 • MI DÍA (📋): Resumen del día con gráficos, hidratación, ejercicio, nota personal.
 • STATS (📊): Gráficos de evolución semanal/mensual de calorías y peso.
 • RACHA 🔥: Registra algo cada día para mantenerla. Se pierde si no registras.
+• MI PAUTA: en Inicio y en Cocina. Comidas chilenas para sus calorías. Gratis: un día de prueba donde ve una comida. Pro: 7 días que se ajustan a lo que ya comió, cambiar platos y lista de compras.
 • AGUA: Registro de vasos en el home. Meta: 8 vasos/día.
-• EJERCICIO: en el home, "Pesas y rutinas" (crear o pegar rutinas, anotar series y kilos, ver progreso y técnica) y "Cardio o deporte" (minutos y distancia).
+• EJERCICIO: en el home, "Pesas y rutinas" (crear o pegar rutinas, gratis hasta 3 guardadas y con Pro hasta 40; anotar series y kilos, ver progreso y técnica) y "Cardio o deporte" (minutos y distancia).
 • SALUD SCORE: Puntuación 0-100 del día basada en calorías, proteínas, agua y ejercicio.
 • METAS: Perfil > Metas. Calcula tu TDEE con tus datos físicos.
 • NUTRICIONISTA: Perfil > Ajustes > "Vincular con nutricionista". Ingresa el código NUT-XXXXX.
 • ALERGIAS: Perfil > Ajustes > Alergias. Filtra productos automáticamente.
 • MODO VEGANO: Perfil > Ajustes. Filtra sugerencias con carne/lácteos.
-• PRO ($3.900/mes o $24.900/año, 7 días gratis en el anual vía Google Play): Foto IA, Nutri IA ilimitado, micronutrientes, sin límites.
+• PRO ($3.900/mes o $24.900/año, 7 días gratis en el anual vía Google Play): 15 fotos IA, 40 registros por texto y 60 consultas a Nutri IA al día, código de barras sin límite, Cocina, plan semanal y micronutrientes.
 • MODO PROFESIONAL (nutricionistas): Requiere plan Profesional (desde $10.000/mes). Gestiona pacientes.
 • MODO SIN CALORÍAS: Perfil > Ajustes. Muestra semáforos en vez de números.
 • TEMA: Auto (oscuro 20:00–07:00), claro u oscuro. Perfil > Ajustes.
@@ -8909,144 +8941,247 @@ function RecordatoriosModal({C, F, dark, onClose}) {
 }
 
 
-/* ══════════════════════════════════════════════
-   PLAN SEMANAL AUTOMÁTICO IA PRO
-══════════════════════════════════════════════ */
-function PlanSemanalIAModal({C, F, dark, nombre, perfil, obj, metas, ritmo, userAllergens, veganMode, condicion='ninguna', condiciones=null, onClose}) {
-  const conds = Array.isArray(condiciones)&&condiciones.length ? condiciones : (condicion&&condicion!=='ninguna'?[condicion]:[]);
-  const [loading, setLoading] = useState(false);
-  const [plan, setPlan] = useState(null);
-  const [diaActivo, setDiaActivo] = useState(0);
+/* ═══════════════════════════════════════════════════════
+   MI PAUTA — 7 días con comida chilena que se ajustan a lo que ya comiste
+   LS 'miPauta': {inicio, dias:[{Desayuno,Almuerzo,Once,Cena}], compras, prueba, abierta}
+   Sin Pro: una prueba de un día donde solo se ve la próxima comida.
+═══════════════════════════════════════════════════════ */
+const COMIDAS_PAUTA = [{k:'Desayuno',e:'🌅'},{k:'Almuerzo',e:'🍽️'},{k:'Once',e:'🫖'},{k:'Cena',e:'🌙'}];
+const diaDePauta = (p) => {
+  if(!p?.inicio) return -1;
+  const n = (k) => { const [y,m,d]=k.split('-').map(Number); return Date.UTC(y,m-1,d)/86400000; };
+  return n(todayKey()) - n(p.inicio);
+};
+const pautaVigente = (p) => { const i=diaDePauta(p); return i>=0 && i<(p?.dias?.length||0); };
+/* Reparte lo que queda del día entre las comidas que faltan. El tope evita porciones absurdas o saltarse comidas. */
+const ajusteDeHoy = (dia, log, tot, metas) => {
+  const hechas = new Set(log.map(i=>i.comida));
+  const faltan = COMIDAS_PAUTA.filter(c=>!hechas.has(c.k) && dia?.[c.k]);
+  const base = faltan.reduce((s,c)=>s+dia[c.k].cal,0);
+  if(!base) return {factor:1, hechas, faltan};
+  const f = Math.min(1.4, Math.max(0.6, ((metas?.cal||0)-(tot?.cal||0))/base));
+  return {factor: Math.abs(f-1)<0.05 ? 1 : f, hechas, faltan};
+};
+const platoAjustado = (p, f) => {
+  const porcion = f===1 ? p.porcion : Math.max(10, Math.round(p.porcion*f/10)*10), r = porcion/p.porcion;
+  return {...p, porcion, cal:Math.round(p.cal*r), prot:Math.round(p.prot*r), carbs:Math.round(p.carbs*r), grasas:Math.round(p.grasas*r)};
+};
+/* La IA manda cada plato como ["nombre","emoji",gramos,kcal,prot,carbs,grasas] para que la semana quepa en la respuesta */
+const leerPlato = (a) => {
+  if(!Array.isArray(a) || !String(a[0]||'').trim()) return null;
+  const n = a.slice(2,7).map(Number);
+  if(n.length<5 || n.some(x=>!Number.isFinite(x)||x<0) || n[0]<10 || n[1]<20 || n[1]>2000) return null;
+  return {nombre:String(a[0]).trim().slice(0,90), emoji:String(a[1]||'🍽️').slice(0,8), porcion:Math.round(n[0]), cal:Math.round(n[1]), prot:Math.round(n[2]), carbs:Math.round(n[3]), grasas:Math.round(n[4])};
+};
+const leerDia = (d) => {
+  const platos = (Array.isArray(d)?d:[]).map(leerPlato);
+  return platos.length>=4 && platos.slice(0,4).every(Boolean) ? Object.fromEntries(COMIDAS_PAUTA.map((c,i)=>[c.k,platos[i]])) : null;
+};
 
-  const generarPlan = async () => {
-    setLoading(true);
-    setPlan(null);
-    try {
-      const objTexto = {bajar:'bajar de peso',mantener:'mantener peso',subir:'ganar músculo',recomp:'recomposición corporal'}[obj]||'mantener peso';
-      const ritmoTexto = RITMOS[ritmo]?.label || 'Normal';
-      const alerg = userAllergens.length>0 ? `Alergias: ${userAllergens.join(', ')}.` : '';
-      const vegan = veganMode ? 'Es VEGANO.' : '';
-      const condMap = {diabetes:'TIENE DIABETES TIPO 2: bajo índice glucémico, sin azúcares simples.',hipertension:'TIENE HIPERTENSIÓN: máx 2000mg sodio/día.',colesterol:'TIENE COLESTEROL ALTO: sin grasas saturadas ni trans.',celiaco:'TIENE CELIAQUÍA: sin gluten.'};
-      const condTexto = conds.map(c=>condMap[c]).filter(Boolean).join(' ');
-      const prompt = `Crea un plan de alimentación semanal completo para ${nombre||'el usuario'}.
-Objetivo: ${objTexto}. Ritmo: ${ritmoTexto}. Calorías diarias: ${metas.cal} kcal. Proteínas: ${metas.prot}g. ${alerg} ${vegan} ${condTexto}
-Usa ingredientes disponibles en supermercados chilenos (Jumbo, Lider, Santa Isabel).
-Responde SOLO con este JSON:
-{
-  "dias": [
-    {
-      "dia": "Lunes",
-      "emoji": "emoji del día",
-      "comidas": {
-        "desayuno": {"nombre": "nombre", "calorias": numero, "descripcion": "breve desc"},
-        "almuerzo": {"nombre": "nombre", "calorias": numero, "descripcion": "breve desc"},
-        "once": {"nombre": "nombre", "calorias": numero, "descripcion": "breve desc"},
-        "cena": {"nombre": "nombre", "calorias": numero, "descripcion": "breve desc"}
-      },
-      "total_cal": numero,
-      "tip": "tip nutricional del día"
-    }
-  ]
-}
-Incluye los 7 días de la semana.`;
+function PautaIAModal({C, F, isPro, conCuenta, obj, metas, tot, log, iaMemoria, userAllergens=[], veganMode=false, condiciones=[], onAddFood, onPaywall, onCuenta, onClose, setToast}) {
+  const [pauta, setPautaRaw] = useState(()=>LS.get('miPauta',null));
+  const setPauta = (p) => { setPautaRaw(p); LS.set('miPauta',p); };
+  const vigente = pautaVigente(pauta);
+  const hoyIdx = diaDePauta(pauta);
+  const [verDia, setVerDia] = useState(()=>Math.max(0,hoyIdx));
+  const [cargando, setCargando] = useState('');   // '' | 'pauta' | comida que se está cambiando
+  const [error, setError] = useState('');
+  const consumo = useConsumoReciente(log);
+  const soloPrueba = !!pauta?.prueba;
 
-      const data = await callEdgeFn({
-        mode: 'chat',
-        system: 'Eres un nutricionista chileno experto. Propones comidas con ingredientes reales de supermercados chilenos (Jumbo, Lider, Santa Isabel) y marcas nacionales (Soprole, Colún, Carozzi, Super Pollo, La Crianza, Fruna, Ideal, Costa). Responde SOLO con JSON válido, sin texto adicional ni backticks.',
-        messages: [{role:'user', content:prompt}],
-      });
-      const text = data.text || data.content?.[0]?.text || '';
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if(!jsonMatch) throw new Error('No JSON: ' + text.substring(0,100));
-      setPlan(JSON.parse(jsonMatch[0]));
-    } catch(e) {
-      console.error('PlanSemanal error:', e);
-      setPlan({error:'No se pudo generar el plan. Intenta de nuevo.'});
-    }
-    setLoading(false);
+  const contexto = () => {
+    const g = LS.get('cocina_gustos',null) || {gustos:iaMemoria?.gustos||[], evitar:iaMemoria?.disgustos||[]};
+    const cond = {diabetes:'DIABETES TIPO 2: bajo índice glucémico, sin azúcares simples.',hipertension:'HIPERTENSIÓN: máximo 2000 mg de sodio al día.',colesterol:'COLESTEROL ALTO: pocas grasas saturadas, sin trans.',celiaco:'CELIAQUÍA: sin gluten.'};
+    return [
+      `Objetivo: ${{bajar:'bajar de peso',mantener:'mantener su peso',subir:'ganar masa muscular',recomp:'recomposición corporal'}[obj]||'comer mejor'}.`,
+      consumo.length ? `Lo que más come: ${consumo.slice(0,10).map(t=>nombreCorto(t.nombre)).join(', ')}.` : '',
+      g.gustos?.length ? `Le gusta: ${g.gustos.join(', ')}.` : '',
+      g.evitar?.length ? `NO le gusta: ${g.evitar.join(', ')}.` : '',
+      userAllergens.length ? `ALERGIAS, excluir siempre: ${userAllergens.join(', ')}.` : '',
+      veganMode ? 'Es VEGANA: nada de origen animal.' : '',
+      ...condiciones.map(c=>cond[c]).filter(Boolean),
+    ].filter(Boolean).join('\n');
+  };
+  const SISTEMA = 'Eres nutricionista chileno. Armas comidas caseras, simples y realistas con productos que se encuentran en Chile. Calorías y macros corresponden a los gramos indicados. Respondes SOLO JSON válido, sin texto adicional.';
+  const FORMATO = '["nombre del plato en máximo 8 palabras","emoji",gramos_totales,kcal,proteina_g,carbohidratos_g,grasas_g]';
+  const pedir = async (prompt, max_tokens) => {
+    const data = await callEdgeFn({mode:'chat', system:SISTEMA, max_tokens, messages:[{role:'user',content:prompt}]});
+    return parseJSONTolerante(data.text||'');
+  };
+  const fallo = (e) => {
+    const t = String(e?.message||'');
+    if(/límite gratis/i.test(t)){ track('ai_limit_hit',{modo:'pauta'}); setError('Ya usaste tu consulta gratis de IA de hoy. Mañana puedes crear tu prueba, o empieza ahora con Pro.'); return; }
+    setError(/abort/i.test(t) ? 'La IA se demoró demasiado. Intenta de nuevo.' : /máximo de uso|solicitudes|inicia sesión/i.test(t) ? t : 'No pudimos armar tu pauta. Intenta de nuevo.');
   };
 
-  const DIAS_EMOJIS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  const crear = async () => {
+    if(!conCuenta){ onCuenta(); return; }
+    if(!isPro && pauta){ onPaywall(); return; }
+    const n = isPro ? 7 : 1;
+    setCargando('pauta'); setError('');
+    try {
+      const previos = (pauta?.dias||[]).flatMap(d=>[d.Almuerzo?.nombre,d.Cena?.nombre]).filter(Boolean).slice(0,14);
+      const r = await pedir(`Arma una pauta de ${n===1?'1 día':`${n} días`} para una persona en Chile. Meta diaria: ${metas.cal} kcal y ${metas.prot} g de proteína.
+${contexto()}
+Cada día tiene 4 comidas en este orden: desayuno, almuerzo, once y cena. Entre las 4 suman la meta diaria.${n>1?' Varía los almuerzos y las cenas, y reutiliza ingredientes para que la compra salga barata.':''}
+${previos.length?`Ya comió la semana pasada, propone otros: ${previos.join(', ')}.`:''}
+Cada comida es un arreglo: ${FORMATO}
+Responde SOLO con este JSON: {"dias":[[desayuno,almuerzo,once,cena]]${n>1?',"compras":["producto con cantidad para la semana"]':''}}
+"dias" trae exactamente ${n} ${n===1?'elemento':'elementos'}.${n>1?' "compras": máximo 20 productos.':''}`, 2000);
+      const dias = (r?.dias||[]).map(leerDia).filter(Boolean);
+      if(dias.length<n) throw new Error('incompleta');
+      const h = new Date().getHours();
+      setPauta({inicio:todayKey(), dias:dias.slice(0,n), compras:(r.compras||[]).map(x=>String(x).slice(0,60)).slice(0,20),
+        prueba:!isPro, abierta:h<11?'Desayuno':h<16?'Almuerzo':h<20?'Once':'Cena'});
+      setVerDia(0); haptic('success'); track('pauta_creada',{dias:n});
+    } catch(e) { console.error('Pauta:', e); fallo(e); }
+    setCargando('');
+  };
+
+  const cambiar = async (comida) => {
+    const p = pauta.dias[verDia][comida];
+    setCargando(comida); setError('');
+    try {
+      const r = await pedir(`Propón otra opción de ${comida.toLowerCase()} en vez de "${p.nombre}", con cerca de ${p.cal} kcal y ${p.prot} g de proteína.
+${contexto()}
+Formato del plato: ${FORMATO}
+Responde SOLO con: {"plato":[...]}`, 400);
+      const nuevo = leerPlato(r?.plato);
+      if(!nuevo) throw new Error('incompleto');
+      setPauta({...pauta, dias:pauta.dias.map((d,i)=>i===verDia?{...d,[comida]:nuevo}:d)});
+      haptic('light'); track('pauta_cambio',{comida});
+    } catch(e) { fallo(e); }
+    setCargando('');
+  };
+
+  const aLaLista = () => {
+    const {lista,n} = mezclarLista(LS.get('cocina_lista',[]), (pauta.compras||[]).map(txt=>({txt})), 'pauta');
+    LS.set('cocina_lista',lista);
+    setToast(n?`🛒 ${n} productos a tu lista de Cocina`:'Ya tenías todo en tu lista');
+  };
+
+  const esHoy = vigente && verDia===hoyIdx;
+  const dia = vigente ? pauta.dias[verDia] : null;
+  const {factor, hechas} = esHoy && isPro ? ajusteDeHoy(dia, log, tot, metas) : {factor:1, hechas:new Set(log.map(i=>i.comida))};
+  const card = {background:C.surface,borderRadius:18,padding:14,marginBottom:10,border:`1px solid ${C.border}`};
+  const rojo = {width:'100%',minHeight:50,borderRadius:16,border:'none',background:'#D42020',color:'white',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F};
+  const chico = {minHeight:44,borderRadius:13,fontSize:13,fontWeight:800,cursor:'pointer',fontFamily:F};
+  const nombreDia = (i) => { const [y,m,d]=pauta.inicio.split('-').map(Number); return new Date(y,m-1,d+i).toLocaleDateString('es-CL',{weekday:'short',day:'numeric'}); };
 
   return (
-    <div style={{position:'fixed',inset:0,background:C.bg,zIndex:9999,display:'flex',flexDirection:'column',fontFamily:F,paddingTop:'env(safe-area-inset-top)'}}>
+    <div style={{position:'fixed',inset:0,background:C.bg,zIndex:80,display:'flex',flexDirection:'column',fontFamily:F,paddingTop:'env(safe-area-inset-top)'}}>
       <div style={{...modalHeaderStyle(C),display:'flex',alignItems:'center'}}>
         <button onClick={onClose} style={backBtnStyle(C)}>‹ Volver</button>
-        <div style={{flex:1,fontSize:15,fontWeight:700,color:C.text,textAlign:'center'}}>📅 Plan Semanal IA <span style={{fontSize:10,background:'#FFD700',color:'#000',padding:'2px 6px',borderRadius:6,fontWeight:800}}>PRO ⭐</span></div>
+        <div style={{flex:1,fontSize:16,fontWeight:800,color:C.text,textAlign:'center'}}>📋 Mi pauta</div>
         <div style={{minWidth:80}}/>
       </div>
-      <div style={{flex:1,overflowY:'auto',padding:16}}>
-        <div style={{background:C.surface,borderRadius:18,padding:'14px',marginBottom:12,border:`1px solid ${C.border}`}}>
-          <div style={{fontSize:13,color:C.textSec}}>La IA genera un plan de 7 días adaptado a tu objetivo, ritmo y preferencias alimentarias con productos chilenos.</div>
-        </div>
-        <button onClick={generarPlan} disabled={loading} style={{width:'100%',padding:'14px',borderRadius:16,border:'none',background:'linear-gradient(135deg,#D42020,#5856D6)',color:'white',fontSize:15,fontWeight:700,cursor:'pointer',fontFamily:F,marginBottom:16,opacity:loading?0.7:1}}>
-          {loading?'🤖 Generando plan semanal...':'📅 Generar plan de 7 días'}
-        </button>
-        {(userAllergens.length>0||veganMode)&&(
-          <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:12,padding:'8px 12px',background:dark?'rgba(52,199,89,0.1)':'rgba(52,199,89,0.08)',borderRadius:12,border:'1px solid rgba(52,199,89,0.3)'}}>
-            <span style={{fontSize:14}}>✅</span>
-            <span style={{fontSize:11,color:'#34C759',fontWeight:600}}>Plan adaptado: {[veganMode&&'vegano',...userAllergens].filter(Boolean).join(', ')}</span>
+      <div style={{flex:1,overflowY:'auto',padding:'16px 16px calc(24px + env(safe-area-inset-bottom))',maxWidth:480,width:'100%',margin:'0 auto',boxSizing:'border-box'}}>
+        {error&&<div role="alert" style={{...card,color:'#D42020',fontSize:13,lineHeight:1.45}}>{error}{!isPro&&<button className="tap" onClick={onPaywall} style={{...rojo,marginTop:10}}>Ver Calorú Pro</button>}</div>}
+
+        {/* Crear o renovar */}
+        {(!vigente || (isPro&&soloPrueba)) && (
+          <div style={{...card,textAlign:'center',padding:'24px 18px'}}>
+            <div style={{fontSize:44,marginBottom:8}}>📋</div>
+            <div style={{fontSize:20,fontWeight:800,color:C.text,lineHeight:1.25,marginBottom:8}}>
+              {!pauta?'Deja de pensar qué comer':isPro?(soloPrueba?'Arma tu semana completa':'Tu semana terminó, vamos con la próxima'):'Tu día de prueba terminó'}
+            </div>
+            <div style={{fontSize:13.5,color:C.textSec,lineHeight:1.5,marginBottom:16}}>
+              {!pauta||isPro?`Comida chilena para tus ${metas.cal.toLocaleString('es-CL')} kcal, según lo que te gusta. Si un día comes de más o de menos, el resto se ajusta.`
+                :'Con Pro tienes la semana completa. Cada día se ajusta a lo que ya comiste y cada semana llega una nueva.'}
+            </div>
+            <button className="tap" onClick={crear} disabled={!!cargando} style={{...rojo,opacity:cargando?.7:1}}>
+              {cargando?'Armando tu pauta…':!pauta&&!isPro?'Crear mi día de prueba gratis':isPro?'Crear mi pauta de 7 días':'Seguir con Pro'}
+            </button>
           </div>
         )}
-        {plan&&!plan.error&&(
-          <>
-            {/* Selector de días */}
-            <div style={{display:'flex',gap:4,overflowX:'auto',marginBottom:14,paddingBottom:4,scrollbarWidth:'none'}}>
-              {plan.dias?.map((d,i)=>(
-                <button key={i} onClick={()=>setDiaActivo(i)} style={{
-                  flexShrink:0,padding:'8px 12px',borderRadius:14,border:`2px solid ${diaActivo===i?'#D42020':C.border}`,
-                  background:diaActivo===i?'#D4202015':C.surface,
-                  color:diaActivo===i?'#D42020':C.text,
-                  fontFamily:F,cursor:'pointer',fontWeight:700,fontSize:11,
-                }}>
-                  {d.emoji} {d.dia?.slice(0,3)}
-                </button>
-              ))}
+
+        {vigente && !(isPro&&soloPrueba) && (<>
+          {isPro&&<div style={{display:'flex',gap:6,overflowX:'auto',scrollbarWidth:'none',marginBottom:12}}>
+            {pauta.dias.map((_,i)=>(
+              <button key={i} className="tap" aria-pressed={verDia===i} onClick={()=>setVerDia(i)} style={{...chico,flexShrink:0,padding:'0 13px',border:`1.5px solid ${verDia===i?'#D42020':C.border}`,background:verDia===i?'#D4202014':C.surface,color:verDia===i?'#D42020':C.text}}>{i===hoyIdx?'Hoy':nombreDia(i)}</button>
+            ))}
+          </div>}
+          {esHoy&&isPro&&factor!==1&&(
+            <div style={{...card,background:'#34C75914',border:'1px solid #34C75940',fontSize:13,color:C.text,lineHeight:1.45}}>
+              <strong>Ajustamos lo que falta de hoy.</strong> {tot.cal>0?`Llevas ${Math.round(tot.cal).toLocaleString('es-CL')} de ${metas.cal.toLocaleString('es-CL')} kcal, así que las porciones ${factor<1?'bajan':'suben'}.`:`Las porciones ${factor<1?'bajan':'suben'} para calzar con tu meta de ${metas.cal.toLocaleString('es-CL')} kcal.`}{factor<=0.6?' No te saltes comidas para compensar.':''}
             </div>
-            {/* Detalle del día */}
-            {plan.dias?.[diaActivo]&&(()=>{
-              const dia = plan.dias[diaActivo];
-              return (
-                <div>
-                  <div style={{background:C.surface,borderRadius:18,padding:'16px',marginBottom:10,border:`1px solid ${C.border}`}}>
-                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
-                      <div style={{fontSize:16,fontWeight:800,color:C.text}}>{dia.emoji} {dia.dia}</div>
-                      <div style={{fontSize:13,fontWeight:700,color:'#D42020'}}>{dia.total_cal} kcal</div>
-                    </div>
-                    {['desayuno','almuerzo','once','cena'].map(comida=>{
-                      const c = dia.comidas?.[comida];
-                      if(!c) return null;
-                      const emojis = {desayuno:'☀️',almuerzo:'🍽️',once:'☕',cena:'🌙'};
-                      return (
-                        <div key={comida} style={{padding:'10px 0',borderBottom:`1px solid ${C.border}`}}>
-                          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-                            <div style={{flex:1}}>
-                              <div style={{fontSize:11,fontWeight:700,color:C.textSec,textTransform:'capitalize',marginBottom:2}}>{emojis[comida]} {comida}</div>
-                              <div style={{fontSize:13,fontWeight:700,color:C.text}}>{c.nombre}</div>
-                              <div style={{fontSize:11,color:C.textSec,marginTop:2}}>{c.descripcion}</div>
-                            </div>
-                            <div style={{fontSize:12,fontWeight:700,color:'#FF9500',marginLeft:8}}>{c.calorias} kcal</div>
-                          </div>
-                        </div>
-                      );
-                    })}
+          )}
+          {COMIDAS_PAUTA.map(({k,e})=>{
+            const bloqueada = !isPro && k!==pauta.abierta;
+            const hecha = esHoy && hechas.has(k);
+            const p = hecha ? dia[k] : platoAjustado(dia[k], factor);
+            if(bloqueada) return (
+              <button key={k} className="tap" onClick={onPaywall} aria-label={`${k}: ver con Pro`} style={{...card,width:'100%',display:'flex',alignItems:'center',gap:12,textAlign:'left',cursor:'pointer',fontFamily:F}}>
+                <span style={{fontSize:28,flexShrink:0}}>🔒</span>
+                <span style={{flex:1,minWidth:0}}>
+                  <span style={{display:'block',fontSize:12,fontWeight:700,color:C.textSec}}>{e} {k} · {p.cal} kcal</span>
+                  <span aria-hidden="true" style={{display:'block',height:12,width:'75%',borderRadius:6,background:C.border,marginTop:7}}/>
+                </span>
+                <span style={{fontSize:12,fontWeight:800,color:'#D42020',flexShrink:0}}>Ver con Pro</span>
+              </button>
+            );
+            return (
+              <div key={k} style={{...card,opacity:hecha?.65:1}}>
+                <div style={{fontSize:12,fontWeight:700,color:C.textSec,marginBottom:8}}>{e} {k}</div>
+                <div style={{display:'flex',gap:12,alignItems:'center'}}>
+                  <span style={{fontSize:32,flexShrink:0}}>{p.emoji}</span>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:15,fontWeight:800,color:C.text,lineHeight:1.3}}>{p.nombre}</div>
+                    <div style={{fontSize:12,color:C.textSec,marginTop:3}}>{p.porcion} g · {p.cal} kcal · {p.prot} g de proteína</div>
                   </div>
-                  {dia.tip&&(
-                    <div style={{background:dark?'rgba(52,199,89,0.1)':'rgba(52,199,89,0.08)',borderRadius:14,padding:'12px',border:'1px solid rgba(52,199,89,0.3)'}}>
-                      <div style={{fontSize:12,fontWeight:700,color:'#34C759',marginBottom:4}}>💡 Tip del día</div>
-                      <div style={{fontSize:12,color:C.text}}>{dia.tip}</div>
-                    </div>
-                  )}
                 </div>
-              );
-            })()}
-          </>
-        )}
-        {plan?.error&&(
-          <div style={{textAlign:'center',padding:'20px',color:'#FF3B30',fontSize:14}}>{plan.error}</div>
-        )}
+                {esHoy&&(hecha
+                  ? <div style={{fontSize:13,fontWeight:700,color:'#34C759',marginTop:10}}>✓ Ya registraste tu {k.toLowerCase()}</div>
+                  : <div style={{display:'flex',gap:8,marginTop:12}}>
+                      <button className="tap" onClick={()=>{
+                        onAddFood({id:'pauta_'+p.nombre.toLowerCase().replace(/[^a-z0-9]+/g,'_'),nombre:p.nombre,marca:'Mi pauta',cat:'Recetas',emoji:p.emoji,porcion:p.porcion,cal:p.cal,prot:p.prot,carbs:p.carbs,grasas:p.grasas,fibra:0,azucar:0,sodio:0,origen:'pauta',comidaFija:k});
+                        track('pauta_registro',{comida:k});
+                      }} style={{...chico,flex:2,border:'none',background:'#D42020',color:'white'}}>Me lo comí</button>
+                      <button className="tap" disabled={!!cargando} onClick={()=>isPro?cambiar(k):onPaywall()} style={{...chico,flex:1,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text}}>{cargando===k?'Buscando…':'Cambiar'}</button>
+                    </div>)}
+                {!esHoy&&<button className="tap" disabled={!!cargando} onClick={()=>cambiar(k)} style={{...chico,width:'100%',marginTop:12,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text}}>{cargando===k?'Buscando otro plato…':'Cambiar plato'}</button>}
+              </div>
+            );
+          })}
+          {isPro ? <>
+            {pauta.compras?.length>0&&<button className="tap" onClick={aLaLista} style={{...chico,width:'100%',border:`1px solid ${C.border}`,background:C.surface,color:C.text,marginBottom:8}}>🛒 Pasar las compras a mi lista ({pauta.compras.length})</button>}
+            <button className="tap" disabled={!!cargando} onClick={()=>{if(window.confirm('¿Crear una pauta nueva? Reemplaza la que tienes.')) crear();}} style={{...chico,width:'100%',border:'none',background:'none',color:C.textSec}}>{cargando==='pauta'?'Armando tu pauta…':'Crear otra pauta'}</button>
+          </> : (
+            <div style={{...card,textAlign:'center',padding:18}}>
+              <div style={{fontSize:16,fontWeight:800,color:C.text,marginBottom:6}}>Una pauta que cambia contigo</div>
+              <div style={{fontSize:13,color:C.textSec,lineHeight:1.5,marginBottom:14}}>Si te pasas en el almuerzo, la once y la cena se ajustan. Si un plato no te tinca, lo cambias. Cada semana, una nueva con su lista de compras.</div>
+              <button className="tap" onClick={onPaywall} style={rojo}>Ver mi semana completa</button>
+            </div>
+          )}
+        </>)}
+        <div style={{fontSize:11,color:C.textMuted,textAlign:'center',lineHeight:1.5,marginTop:14}}>Pauta creada con IA; los valores son estimados. No reemplaza a un nutricionista ni a tu médico.{userAllergens.length>0?' Si tienes alergias, revisa siempre los ingredientes.':''}</div>
       </div>
     </div>
+  );
+}
+
+/* Tarjeta de Mi pauta en Inicio */
+function PautaCard({C, F, isPro, log, tot, metas, onOpen}) {
+  const p = LS.get('miPauta',null);
+  const activa = isPro && pautaVigente(p) && !p.prueba;
+  const dia = activa ? p.dias[diaDePauta(p)] : null;
+  const aj = activa ? ajusteDeHoy(dia, log, tot, metas) : null;
+  // La próxima según la hora; si ya pasaron todas, la última que falte
+  const h = new Date().getHours(), desde = h<11?0:h<16?1:h<20?2:3;
+  const sig = aj ? (aj.faltan.find(c=>COMIDAS_PAUTA.indexOf(c)>=desde) || aj.faltan[aj.faltan.length-1]) : null;
+  const plato = sig ? platoAjustado(dia[sig.k], aj.factor) : null;
+  const titulo = plato ? plato.nombre : activa ? 'Completaste tu pauta de hoy' : !p ? '¿Qué como hoy?' : isPro ? 'Crea tu pauta de la semana' : pautaVigente(p) ? 'Tu pauta de hoy está lista' : 'Sigue con tu pauta';
+  const bajada = plato ? `${plato.porcion} g · ${plato.cal} kcal` : activa ? 'Mañana te espera la siguiente' : !p&&!isPro ? 'Prueba un día gratis, con comida chilena y tus calorías' : 'Comida chilena que se ajusta a lo que comes';
+  return (
+    <button className="tap" onClick={onOpen} style={{width:'100%',textAlign:'left',display:'flex',alignItems:'center',gap:12,background:C.surface,border:`1.5px solid ${C.border}`,borderRadius:20,padding:14,marginBottom:12,cursor:'pointer',fontFamily:F}}>
+      <span style={{fontSize:32,flexShrink:0}}>{plato?.emoji||'📋'}</span>
+      <span style={{flex:1,minWidth:0}}>
+        <span style={{display:'block',fontSize:11,fontWeight:700,color:C.textSec}}>{plato?`Mi pauta · ${sig.k}`:'Mi pauta'}</span>
+        <span style={{display:'block',fontSize:15,fontWeight:800,color:C.text,lineHeight:1.25}}>{titulo}</span>
+        <span style={{display:'block',fontSize:12,color:C.textSec,marginTop:2}}>{bajada}</span>
+      </span>
+      <span style={{background:'#D42020',color:'white',borderRadius:11,padding:'8px 12px',fontSize:12,fontWeight:800,flexShrink:0}}>{plato||activa?'Ver':p?'Abrir':'Probar'}</span>
+    </button>
   );
 }
 
@@ -9823,6 +9958,7 @@ Incluye solo la semana 1 detallada para mantener el JSON manejable.`;
 
       const data = await callEdgeFn({
         mode:'chat',
+        max_tokens: 2000, // la semana detallada no cabe en el valor por defecto (1000)
         system:'Eres nutricionista chileno experto. Creas planes de alimentación con comidas típicas chilenas reales (cazuela, arroz con pollo, ensalada chilena, etc.) e ingredientes de supermercados chilenos. Las calorías deben sumar aproximadamente la meta indicada. Responde SOLO JSON válido, sin texto adicional.',
         messages:[{role:'user',content:prompt}],
       });
@@ -10170,14 +10306,17 @@ function WebpayResultado({C, F, vuelta, onClose, onRetry}) {
 const PAYWALL_CTX = {
   ai_photo:        { emoji:'📸', titulo:'Ya usaste tu foto IA de hoy', sub:'Con Pro analizas hasta 15 platos al día con una foto.', b:['📸 15 fotos con IA al día','✍️ 40 registros por texto al día','🍳 Cocina: recetas a tu gusto + lista del súper'] },
   ai_text:         { emoji:'✍️', titulo:'Ya usaste tu registro por texto de hoy', sub:'Con Pro escribes lo que comiste y la IA lo anota, hasta 40 veces al día.', b:['✍️ 40 registros por texto al día','📸 15 fotos con IA al día','🤖 Nutri IA con memoria de tus gustos'] },
-  ai_chat:         { emoji:'🤖', titulo:'Llegaste al límite de Nutri IA por hoy', sub:'Con Pro conversas con Nutri IA hasta 60 veces al día.', b:['🤖 Nutri IA con memoria de tus gustos','📸 15 fotos con IA al día','📅 Plan semanal automático'] },
-  cocina:          { emoji:'🍳', titulo:'Tu cocina personal', sub:'Recetas con lo que te gusta y las calorías que te quedan, y tu lista del súper armada sola.', b:['🍳 Recetas a tu gusto, con tus calorías de hoy','🛒 Lista de compras ordenada por pasillo','📅 Plan semanal automático'] },
+  ai_chat:         { emoji:'🤖', titulo:'Llegaste al límite de Nutri IA por hoy', sub:'Con Pro conversas con Nutri IA hasta 60 veces al día.', b:['🤖 Nutri IA con memoria de tus gustos','📸 15 fotos con IA al día','📋 Tu pauta de la semana, que se ajusta a lo que comes'] },
+  barcode:         { emoji:'📷', titulo:`Ya usaste tus ${ESCANEOS_GRATIS} escaneos de hoy`, sub:`Con Pro escaneas todo lo que compras, sin límite. Si prefieres seguir gratis, busca el producto por su nombre; mañana tienes ${ESCANEOS_GRATIS} escaneos más.`, b:['📷 Código de barras sin límite','📸 15 fotos con IA al día','🍳 Cocina: recetas a tu gusto + lista del súper'] },
+  pauta:           { emoji:'📋', titulo:'Tu semana de comidas, resuelta', sub:'Una pauta con comida chilena que se ajusta cada día a lo que ya comiste.', b:['📋 7 días de comidas para tus calorías','🔄 Cambia el plato que no te tinque','🛒 Tu lista de compras lista cada semana'] },
+  rutinas:         { emoji:'🏋️', titulo:'Ya tienes tus 3 rutinas gratis', sub:'Con Pro guardas hasta 40. Las que ya tienes son tuyas: puedes seguir usándolas y editándolas.', b:['🏋️ Hasta 40 rutinas guardadas','📸 15 fotos con IA al día para registrar lo que comes','📉 Predicción de peso'] },
+  cocina:          { emoji:'🍳', titulo:'Tu cocina personal', sub:'Recetas con lo que te gusta y las calorías que te quedan, y tu lista del súper armada sola.', b:['🍳 Recetas a tu gusto, con tus calorías de hoy','🛒 Lista de compras ordenada por pasillo','📋 Tu pauta de la semana, que se ajusta a lo que comes'] },
   micronutrientes: { emoji:'📊', titulo:'Mira más allá de las calorías', sub:'Vitaminas, minerales, fibra y sodio de todo lo que comes.', b:['📊 Micronutrientes detallados','🏥 Modo diabetes / hipertensión','📅 Historial de 90 días'] },
-  herramienta:     { emoji:'🧰', titulo:'Esta herramienta es de Calorú Pro', sub:'Desbloquea todas las herramientas con un solo plan.', b:['📅 Plan semanal automático','📉 Predicción de peso','🧬 Plan nutricional adaptativo'] },
+  herramienta:     { emoji:'🧰', titulo:'Esta herramienta es de Calorú Pro', sub:'Desbloquea todas las herramientas con un solo plan.', b:['📋 Tu pauta de la semana, que se ajusta a lo que comes','📉 Predicción de peso','🧬 Plan nutricional adaptativo'] },
   trial:           { emoji:'⭐', titulo:'Quédate con Calorú Pro', sub:'Sigue usando todo lo que ya probaste en tu mes gratis.', b:['🍳 Cocina: recetas + lista del súper','📸 15 fotos con IA al día','🤖 Nutri IA con memoria'] },
   general:         { emoji:'⭐', titulo:'Calorú Pro', sub:'Más IA, tu cocina personal y todas las herramientas.', b:['🍳 NUEVO · Cocina: recetas + lista del súper','📸 15 fotos con IA al día','🤖 Nutri IA con memoria de tus gustos'] },
 };
-const PRO_FEATURES = ['🍳 NUEVO · Cocina: recetas a tu gusto + lista de compras automática','🤖 Asistente IA nutricional','📸 Escáner de platos con IA','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🍂 Recetas de temporada económicas','📅 Plan semanal automático','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'];
+const PRO_FEATURES = ['🍳 NUEVO · Cocina: recetas a tu gusto + lista de compras automática','🤖 Asistente IA nutricional','📸 Escáner de platos con IA','📷 Código de barras sin límite','🏋️ Hasta 40 rutinas de entrenamiento','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🍂 Recetas de temporada económicas','📋 Tu pauta de la semana, que se ajusta a lo que comes','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'];
 
 function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRequestAuth}) {
   const [loading, setLoading] = useState(false);
@@ -10385,6 +10524,7 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
 
 /* Hoja que invita al invitado a crear su cuenta justo cuando quiere usar algo que la necesita */
 const GUEST_ASK = {
+  pauta:   { emoji:'📋', titulo:'Crea tu pauta de prueba', sub:'Te decimos qué comer hoy, con comida chilena y tus calorías.' },
   photo:   { emoji:'📸', titulo:'Analiza tu plato con una foto', sub:'La IA reconoce lo que hay en el plato y te calcula calorías y macros.' },
   text:    { emoji:'✍️', titulo:'Escribe lo que comiste y listo', sub:'"Dos marraquetas con palta y un café": la IA lo separa y lo anota por ti.' },
   chat:    { emoji:'🤖', titulo:'Habla con Nutri IA', sub:'Pregúntale qué comer, cómo llegar a tu proteína o qué pedir afuera.' },
@@ -12280,7 +12420,7 @@ Responde SOLO con JSON: {"items":[{"txt":"producto con cantidad","cat":"Verduras
       <div style={{fontSize:11,fontWeight:600,color:C.textSec,textTransform:'uppercase',letterSpacing:.5,padding:'0 4px',marginBottom:8}}>Más para planificar</div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,marginBottom:14}}>
         {[
-          {icon:'📅',l:'Plan semanal',s:'Menú 7 días',fn:()=>isPro?onOpenPlan():onPaywall(),pro:true},
+          {icon:'📋',l:'Mi pauta',s:'Tu semana',fn:onOpenPlan,pro:false},
           {icon:'🍂',l:'Temporada',s:'Recetas baratas',fn:()=>isPro?onOpenTemporada():onPaywall(),pro:true},
           {icon:'🧺',l:'Modo Feria',s:'Gratis',fn:onOpenFeria,pro:false},
         ].map(x=>(
@@ -12510,6 +12650,9 @@ function AppCore({onRequestAuth}) {
   const [ritmo,setRitmo]       = useState(()=>LS.get('ritmo','normal'));
   const [modoFinde,setModoFinde] = useState(()=>LS.get('modoFinde',false));
   const [showPlanSemanal, setShowPlanSemanal] = useState(false);
+  const [cocinaVer, setCocinaVer] = useState(0); // vuelve a leer la lista de compras cuando la pauta la cambia
+  // Con nutricionista manda su pauta, no la de la IA
+  const abrirPauta = () => { if(nutriPlan) setShowMiPauta(true); else setShowPlanSemanal(true); haptic('light'); };
   const [showQueComer, setShowQueComer] = useState(false);
   const [showDesafiosComunidad, setShowDesafiosComunidad] = useState(false);
   const [showLigaAmigos, setShowLigaAmigos] = useState(false);
@@ -12766,6 +12909,12 @@ function AppCore({onRequestAuth}) {
     }
   },[log.length, streak.days, showTextLog, showReminderAsk]);
   const showWeekCard = !weekHidden && accountType!=='professional' && !LS.get('weekRewarded',false);
+
+  /* Código de barras: Pro sin límite, gratis hasta ESCANEOS_GRATIS al día */
+  const abrirEscaner = (abrir) => {
+    if(!isPro && escaneosRestantes()<=0){ track('limit_hit',{modo:'barcode'}); openPaywall('barcode'); return; }
+    abrir(true); haptic('light');
+  };
 
   /* Foto con IA: Pro, o usuarios con análisis de regalo */
   const openPhotoScanner = () => {
@@ -13738,7 +13887,8 @@ function AppCore({onRequestAuth}) {
   };
 
   const [addFlash, setAddFlash] = useState(false);
-  const addFood = useCallback((a)=>{
+  const addFood = useCallback(({comidaFija, ...a})=>{
+    const comida = comidaFija || meal; // la pauta registra en su propia comida
     /* Normalizar gramos: null ó undefined ó la porción base = "porción estándar" → null.
        Esto evita duplicados como "1 hallulla (null)" + "1 hallulla (70g)" que son lo mismo. */
     const targetGrams = (a.grams && a.grams !== a.porcion) ? a.grams : null;
@@ -13747,11 +13897,11 @@ function AppCore({onRequestAuth}) {
     setLog(prev => {
       const ex = prev.find(r =>
         r.id === a.id &&
-        r.comida === meal &&
+        r.comida === comida &&
         ((r.grams || null) === targetGrams)
       );
       if(ex) return prev.map(r=>r.uid===ex.uid?{...r,qty:r.qty+1}:r);
-      return [...prev,{...a,comida:meal,qty:1,uid:Date.now()+Math.random(),grams:targetGrams}];
+      return [...prev,{...a,comida,qty:1,uid:Date.now()+Math.random(),grams:targetGrams}];
     });
     setRecent(prev=>{const f=prev.filter(x=>x.id!==a.id);return [a,...f].slice(0,8);});
     if(!LS.get('firstLog',null)){ LS.set('firstLog',todayKey()); track('first_log',{origen:a.origen||a.cat||'base'}); }
@@ -14104,7 +14254,8 @@ function AppCore({onRequestAuth}) {
       {showPlanesDescargables&&<PlanesDescargablesModal C={C} F={F} dark={dark} nombre={nombre} perfil={perfil} obj={obj} metas={metas} ritmo={ritmo} userAllergens={userAllergens} veganMode={veganMode} onClose={()=>setShowPlanesDescargables(false)}/>}
       {showMarketplace&&<MarketplaceNutricionistasModal C={C} F={F} dark={dark} supabaseUser={supabaseUser} onClose={()=>setShowMarketplace(false)}/>}
       {showRecetasTemporada&&<RecetasTemporadaModal C={C} F={F} dark={dark} obj={obj} userAllergens={userAllergens} veganMode={veganMode} onClose={()=>setShowRecetasTemporada(false)}/>}
-      {showPlanSemanal&&<PlanSemanalIAModal C={C} F={F} dark={dark} nombre={nombre} perfil={perfil} obj={obj} metas={metas} ritmo={ritmo} userAllergens={userAllergens} veganMode={veganMode} condicion={perfil.condicion||'ninguna'} condiciones={condiciones} onClose={()=>setShowPlanSemanal(false)}/>}
+      {showPlanSemanal&&<PautaIAModal C={C} F={F} isPro={isPro} conCuenta={!!supabaseUser} obj={obj} metas={metas} tot={tot} log={log} iaMemoria={iaMemoria} userAllergens={userAllergens} veganMode={veganMode} condiciones={condiciones}
+        onAddFood={addFood} setToast={setToast} onPaywall={()=>openPaywall('pauta')} onCuenta={()=>askAccount('pauta')} onClose={()=>{setShowPlanSemanal(false);setCocinaVer(v=>v+1);}}/>}
       {showPredicionPeso&&<PredicionPesoModal C={C} F={F} dark={dark} weightHistory={weightHistory} perfil={perfil} obj={obj} metas={metas} tdee={tdee} onClose={()=>setShowPredicionPeso(false)}/>}
       {showModoSalud&&<ModoSaludEspecialModal C={C} F={F} dark={dark} log={log} onClose={()=>setShowModoSalud(false)}/>}
       {showReporteSemanal&&<ReporteSemanalModal C={C} F={F} dark={dark} isPro={isPro} onClose={()=>setShowReporteSemanal(false)}/>}
@@ -14218,7 +14369,7 @@ function AppCore({onRequestAuth}) {
       {showModFeria&&<ModFeriaModal C={C} F={F} metas={metas} veganMode={veganMode} userAllergens={userAllergens} favorites={favorites} recent={recent} obj={obj} condicion={perfil.condicion} condiciones={condiciones} nombre={nombre} onClose={()=>setShowModFeria(false)}/>}
 
       {/* ══ BARCODE SCANNER ══ */}
-      {showScanner&&<BarcodeScanner C={C} F={F} supabaseUser={supabaseUser} onClose={()=>setShowScanner(false)} onFound={(food)=>{
+      {showScanner&&<BarcodeScanner C={C} F={F} supabaseUser={supabaseUser} isPro={isPro} onPaywall={(src)=>{setShowScanner(false);openPaywall(src);}} onClose={()=>setShowScanner(false)} onFound={(food)=>{
                 setShowScanner(false);
                 // Small delay so camera stream stops before modal mounts
                 setTimeout(()=>setDetail(food), 200);
@@ -14244,13 +14395,13 @@ function AppCore({onRequestAuth}) {
           }
         }}
         onDeleteCustom={(id)=>{ const next=customSupps.filter(x=>x.id!==id); setCustomSupps(next); LS.set('customSupps',next); }}
-        onRequestScan={()=>setSuppScanOpen(true)}
+        onRequestScan={()=>abrirEscaner(setSuppScanOpen)}
         scanResult={suppScanResult}
         onScanConsumed={()=>setSuppScanResult(null)}
         onAdd={(food)=>addFood(food)}
         onClose={()=>setShowSuplementos(false)}
       />}
-      {suppScanOpen&&<BarcodeScanner C={C} F={F} supabaseUser={supabaseUser}
+      {suppScanOpen&&<BarcodeScanner C={C} F={F} supabaseUser={supabaseUser} isPro={isPro} onPaywall={(src)=>{setSuppScanOpen(false);openPaywall(src);}}
         onClose={()=>setSuppScanOpen(false)}
         onFound={(food)=>{ setSuppScanOpen(false); setTimeout(()=>setSuppScanResult(food),200); }}/>}
 
@@ -14281,7 +14432,7 @@ function AppCore({onRequestAuth}) {
 
       {/* ══ EXERCISE SHEET ══ */}
       {showExSheet&&<ExerciseSheet C={C} F={F} perfil={perfil} onClose={()=>setShowEx(false)} onFuerza={()=>{setShowEx(false);setShowEntreno(true);}} onAdd={(ex)=>{setExercises([...exercises,ex]);setShowEx(false);}}/>}
-      {showEntreno&&<Entreno C={C} F={F} perfil={perfil} setPerfil={setPerfil} exercises={exercises} hoy={currentDay} kit={{LS,haptic,track,dateToKey,lunesKey}}
+      {showEntreno&&<Entreno C={C} F={F} perfil={perfil} setPerfil={setPerfil} exercises={exercises} hoy={currentDay} kit={{LS,haptic,track,dateToKey,lunesKey}} isPro={isPro} onPaywall={openPaywall}
         onClose={()=>setShowEntreno(false)} onCardio={()=>{setShowEntreno(false);setShowEx(true);}}
         onGuardar={(ex,fecha)=>{
           if(fecha===currentDay){ setExercises(l=>[...l,ex]); return; }
@@ -14450,7 +14601,7 @@ function AppCore({onRequestAuth}) {
               display:'flex',alignItems:'center',justifyContent:'center',fontSize:26,
             }}>📸</div>
             <div style={{flex:1,minWidth:0,zIndex:1}}>
-              <div style={{fontSize:9,color:'rgba(255,255,255,0.8)',fontWeight:800,letterSpacing:1,textTransform:'uppercase',marginBottom:2}}>Solo en Calorú 🇨🇱{!isPro?' · PRO':''}</div>
+              <div style={{fontSize:9,color:'rgba(255,255,255,0.8)',fontWeight:800,letterSpacing:1,textTransform:'uppercase',marginBottom:2}}>Solo en Calorú 🇨🇱{!isPro?(quedaFotoGratis()?' · 1 gratis hoy':' · Más con Pro'):''}</div>
               <div style={{fontSize:15.5,fontWeight:800,color:'white',lineHeight:1.15}}>Escanea tu plato con IA</div>
               <div style={{fontSize:11,color:'rgba(255,255,255,0.85)',marginTop:2}}>Foto → calorías y macros en segundos</div>
             </div>
@@ -14486,6 +14637,9 @@ function AppCore({onRequestAuth}) {
               </div>
             );
           })()}
+
+          {/* Mi pauta (si hay nutricionista, manda la suya) */}
+          {!nutriPlan&&accountType==='personal'&&<PautaCard C={C} F={F} isPro={isPro} log={log} tot={tot} metas={metas} onOpen={abrirPauta}/>}
 
           {/* Cocina: banner Novedad Pro (no Pro) / resumen (Pro) */}
           {!isPro ? (<CocinaPromo C={C} F={F} top={consumoTop} onPaywall={()=>{track('cocina_paywall',{desde:'inicio'});openPaywall('cocina');}} onOpen={()=>goTab(5)}/>) : (()=>{
@@ -15243,13 +15397,13 @@ function AppCore({onRequestAuth}) {
               gridColumn:'1 / -1',
             }}>
               <span style={{fontSize:20}}>📸</span> Escanear plato con IA
-              <span style={{fontSize:9,fontWeight:700,background:'#D42020',color:'white',padding:'2px 6px',borderRadius:6,marginLeft:2}}>NUEVO</span>
+              {!isPro&&<span style={{fontSize:10,fontWeight:700,background:'#D42020',color:'white',padding:'2px 7px',borderRadius:6,marginLeft:2}}>{quedaFotoGratis()?'1 gratis hoy':'Más con Pro'}</span>}
             </button>
             <button className="tap" onClick={()=>setShowTextLog('')} style={{
               padding:'12px',borderRadius:16,border:'1.5px solid #34C75960',
               background:dark?'rgba(52,199,89,0.12)':'rgba(52,199,89,0.07)',color:C.text,fontSize:12,fontWeight:700,
               cursor:'pointer',fontFamily:F,display:'flex',alignItems:'center',justifyContent:'center',gap:6,gridColumn:'1 / -1',
-            }}><span style={{fontSize:18}}>✍️</span> Escribe lo que comiste con IA</button>
+            }}><span style={{fontSize:18}}>✍️</span> Escribe lo que comiste con IA{!isPro&&<span style={{fontSize:10,fontWeight:700,color:C.textSec}}>1 gratis al día</span>}</button>
             <button className="tap" onClick={()=>setShowRestaurant(true)} style={{
               padding:'12px',borderRadius:16,border:`1px solid ${C.border}`,
               background:C.surfaceAlt,color:C.text,fontSize:12,fontWeight:600,
@@ -15257,14 +15411,15 @@ function AppCore({onRequestAuth}) {
             }}>
               <span style={{fontSize:18}}>🍽️</span> Estimador rápido
             </button>
-            <button className="tap" onClick={()=>setShowScanner(true)} style={{
+            <button className="tap" onClick={()=>abrirEscaner(setShowScanner)} style={{
               padding:'12px',borderRadius:16,
               border:`1.5px solid ${C.border}`,
               background:C.surfaceAlt,color:C.text,
               fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F,
               display:'flex',alignItems:'center',justifyContent:'center',gap:6,
             }}>
-              <span style={{fontSize:18}}>📷</span> Escanear código
+              <span style={{fontSize:18}}>📷</span>
+              <span style={{textAlign:'left',lineHeight:1.25}}>Escanear código{!isPro&&<span style={{display:'block',fontSize:10,fontWeight:700,color:C.textSec}}>{escaneosRestantes()>0?`${escaneosRestantes()} gratis hoy`:'Sin límite con Pro'}</span>}</span>
             </button>
             <button className="tap" onClick={()=>setShowSuplementos(true)} style={{
               padding:'14px 16px',borderRadius:16,border:`1px solid ${C.border}`,
@@ -15334,7 +15489,7 @@ function AppCore({onRequestAuth}) {
                 <div style={{fontSize:12,color:C.textSec,marginBottom:14}}>Calcúlalo con IA, escanéalo o créalo manualmente</div>
                 <button className="tap" onClick={()=>setShowTextLog(q)} style={{width:'100%',maxWidth:320,margin:'0 auto 10px',display:'block',padding:'12px 16px',borderRadius:14,border:'none',background:'#34C759',color:'white',fontSize:13,fontWeight:800,cursor:'pointer',fontFamily:F}}>✨ Calcular “{q.slice(0,30)}” con IA</button>
                 <div style={{display:'flex',gap:8,justifyContent:'center'}}>
-                  <button className="tap" onClick={()=>setShowScanner(true)} style={{padding:'10px 16px',borderRadius:14,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F}}>📷 Escanear</button>
+                  <button className="tap" onClick={()=>abrirEscaner(setShowScanner)} style={{padding:'10px 16px',borderRadius:14,border:`1px solid ${C.border}`,background:C.surfaceAlt,color:C.text,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F}}>📷 Escanear</button>
                   <button className="tap" onClick={()=>setShowCustom(true)} style={{padding:'10px 16px',borderRadius:14,border:'none',background:'#D42020',color:'white',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:F}}>✏️ Crear manualmente</button>
                 </div>
               </div>
@@ -15923,11 +16078,11 @@ function AppCore({onRequestAuth}) {
                     </div>
                   ))}
                 </div>
-                {weightHistory.length>=2&&(
+                {pesosValidos(weightHistory).length>=2&&(
                   <div style={{marginTop:10,padding:'10px 14px',background:C.surfaceAlt,borderRadius:13,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
                     <span style={{fontSize:12,color:C.textSec,fontWeight:600}}>Variación total</span>
-                    <span style={{fontSize:14,fontWeight:800,color:weightHistory[weightHistory.length-1].w>weightHistory[0].w?C.red:C.green}}>
-                      {(weightHistory[weightHistory.length-1].w-weightHistory[0].w>0?'+':'')}{(weightHistory[weightHistory.length-1].w-weightHistory[0].w).toFixed(1).replace('.',',')} kg
+                    <span style={{fontSize:14,fontWeight:800,color:weightHistory[weightHistory.length-1].w>pesosValidos(weightHistory)[0].w?C.red:C.green}}>
+                      {(weightHistory[weightHistory.length-1].w-pesosValidos(weightHistory)[0].w>0?'+':'')}{(weightHistory[weightHistory.length-1].w-pesosValidos(weightHistory)[0].w).toFixed(1).replace('.',',')} kg
                     </span>
                   </div>
                 )}
@@ -16304,9 +16459,9 @@ function AppCore({onRequestAuth}) {
             TAB 4 — ESTADÍSTICAS
         ══════════════════════════════════ */}
         {tab===5&&<div className={tabAnim}>
-          <CocinaTab C={C} F={F} dark={dark} isPro={isPro} nombre={nombre} obj={obj} metas={metas} tot={tot} meal={meal} log={log} favorites={favorites} iaMemoria={iaMemoria} userAllergens={userAllergens} veganMode={veganMode}
+          <CocinaTab key={cocinaVer} C={C} F={F} dark={dark} isPro={isPro} nombre={nombre} obj={obj} metas={metas} tot={tot} meal={meal} log={log} favorites={favorites} iaMemoria={iaMemoria} userAllergens={userAllergens} veganMode={veganMode}
             onPaywall={()=>{track('cocina_paywall',{desde:'cocina'});openPaywall('cocina');}} onAddFood={addFood} setToast={setToast}
-            onOpenPlan={()=>setShowPlanSemanal(true)} onOpenTemporada={()=>setShowRecetasTemporada(true)} onOpenFeria={()=>setShowModFeria(true)}/>
+            onOpenPlan={abrirPauta} onOpenTemporada={()=>setShowRecetasTemporada(true)} onOpenFeria={()=>setShowModFeria(true)}/>
         </div>}
 
         {tab===3&&<div className={tabAnim}>
@@ -16426,7 +16581,7 @@ function AppCore({onRequestAuth}) {
                   {[
                     {icon:'🇨🇱',l:'Recetas IA',      sub:'Cocina chilena',       fn:()=>{setShowHerramientasPro(false);goTab(5);},       col:'#D42020'},
                     {icon:'🛒',l:'Lista Compras',    sub:'Inteligente IA',       fn:()=>{setShowHerramientasPro(false);goTab(5);},   col:'#34C759'},
-                    {icon:'📅',l:'Plan Semanal',     sub:'Menú 7 días IA',       fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPlanSemanal(true);},      col:'#5856D6'},
+                    {icon:'📋',l:'Mi pauta',         sub:'Tu semana de comidas', fn:()=>{setShowHerramientasPro(false);abrirPauta();}, col:'#5856D6'},
                     {icon:'📉',l:'Predicción Peso',  sub:'Ver mi progreso',      fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPredicionPeso(true);},    col:'#D42020'},
                     {icon:'🧬',l:'Plan Adaptativo',  sub:'Ajuste semanal IA',    fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowPlanAdaptativo(true);},   col:'#5856D6'},
                     {icon:'🏥',l:'Salud Especial',   sub:'Diabetes / Hipert.',   fn:()=>{setShowHerramientasPro(false);if(!isPro){openPaywall('herramienta');return;}setShowModoSalud(true);},        col:'#5856D6'},

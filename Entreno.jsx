@@ -200,8 +200,10 @@ function Grafico({C, F, puntos, unidad}) {
   );
 }
 
+const RUTINAS_GRATIS = 3;
+
 /* ═══════════ Módulo ═══════════ */
-export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, onGuardar, onCardio, onClose}) {
+export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, onGuardar, onCardio, onClose, isPro=false, onPaywall}) {
   const {LS, haptic, track, dateToKey, lunesKey} = kit;
   const pesoKg = parseFloat(perfil?.peso)||70;
   const ent = perfil?.entreno||{};
@@ -283,9 +285,15 @@ export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, o
 
   /* ── Rutinas ── */
   const copiarPlantilla = (p) => ({id:nuevoId('r_'),nombre:p.nombre,emoji:p.emoji,items:p.items.map(itemDePlantilla)});
+  // Gratis: 3 rutinas guardadas. Quien ya tenía más las conserva y puede editarlas.
+  const topeRutinas = () => {
+    if(isPro||rutinas.length<RUTINAS_GRATIS) return false;
+    track('limit_hit',{modo:'rutinas'}); onPaywall?.('rutinas'); return true;
+  };
   const guardarRutina = (r) => {
+    if(!rutinas.some(x=>x.id===r.id)&&topeRutinas()) return false;
     guardarEnt(a=>({rutinas:a.rutinas.some(x=>x.id===r.id)?a.rutinas.map(x=>x.id===r.id?r:x):[...a.rutinas,r].slice(-40)}));
-    track('rutina_save',{ejercicios:r.items.length}); haptic('success'); setAviso('Rutina guardada');
+    track('rutina_save',{ejercicios:r.items.length}); haptic('success'); setAviso('Rutina guardada'); return true;
   };
   const guardarEj = (e) => guardarEnt(a=>({propios:a.propios.some(x=>x.id===e.id)?a.propios.map(x=>x.id===e.id?e:x):[...a.propios,e]}));
   const agregarEjs = (ids, lista=propios) => {
@@ -353,9 +361,10 @@ export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, o
         </div>
       </Tarjeta>);})}
     <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
-      <Boton C={C} F={F} tipo="suave" onClick={()=>{setRut({id:nuevoId('r_'),nombre:'',emoji:'💪',items:[]});setVista('editor');}}>+ Crear rutina</Boton>
-      <Boton C={C} F={F} tipo="suave" onClick={()=>setHoja({tipo:'pegar',texto:''})}>📋 Pegar rutina</Boton>
+      <Boton C={C} F={F} tipo="suave" onClick={()=>{if(topeRutinas())return;setRut({id:nuevoId('r_'),nombre:'',emoji:'💪',items:[]});setVista('editor');}}>+ Crear rutina</Boton>
+      <Boton C={C} F={F} tipo="suave" onClick={()=>{if(!topeRutinas())setHoja({tipo:'pegar',texto:''});}}>📋 Pegar rutina</Boton>
     </div>
+    {!isPro&&<div style={{...sub,textAlign:'center',marginTop:8}}>{rutinas.length<RUTINAS_GRATIS?`${rutinas.length} de ${RUTINAS_GRATIS} rutinas gratis`:'Ya usaste tus rutinas gratis. Con Pro guardas hasta 40.'}</div>}
     <Titulo C={C}>Rutinas para partir</Titulo>
     {PLANTILLAS.map(p=>(
       <button key={p.id} className="tap" onClick={()=>setHoja({tipo:'plantilla',p})} style={{display:'flex',alignItems:'center',gap:12,width:'100%',textAlign:'left',background:C.surface,border:`1px solid ${C.border}`,borderRadius:16,padding:'12px 14px',marginBottom:8,cursor:'pointer',fontFamily:F}}>
@@ -494,7 +503,7 @@ export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, o
     <Boton C={C} F={F} tipo="suave" style={{width:'100%',marginBottom:10}} onClick={()=>setHoja({tipo:'selector'})}>+ Agregar ejercicio</Boton>
     <Boton C={C} F={F} style={{width:'100%'}} disabled={!rut.items.length} onClick={()=>{
       const items=rut.items.map(x=>{ const lo=+x.lo||1, hi=+x.hi||lo; return {...x,series:+x.series||1,lo:Math.min(lo,hi),hi:Math.max(lo,hi),desc:+x.desc||0}; });
-      guardarRutina({id:rut.id,nombre:rut.nombre.trim()||'Mi rutina',emoji:rut.emoji,items}); setVista('menu');
+      if(guardarRutina({id:rut.id,nombre:rut.nombre.trim()||'Mi rutina',emoji:rut.emoji,items})) setVista('menu');
     }}>Guardar rutina</Boton>
     {rutinas.some(r=>r.id===rut.id)&&<button onClick={()=>{ if(window.confirm(`¿Borrar la rutina ${rut.nombre}? Tus entrenamientos guardados no se borran.`)){ guardarEnt(a=>({rutinas:a.rutinas.filter(x=>x.id!==rut.id)})); setVista('menu'); } }} style={{display:'block',width:'100%',minHeight:46,marginTop:6,background:'none',border:'none',color:C.accent,fontSize:13,fontWeight:700,fontFamily:F,cursor:'pointer'}}>Borrar rutina</button>}
   </>;
@@ -563,7 +572,7 @@ export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, o
           </div>);})}
         <div style={{...sub,margin:'8px 0 12px'}}>Elige un peso con el que termines cada serie cansado, pero con buena técnica.</div>
         <div style={{display:'flex',gap:8}}>
-          <Boton C={C} F={F} style={{flex:1}} onClick={()=>{const r=copiarPlantilla(hoja.p);guardarRutina(r);setHoja(null);}}>Guardar en mis rutinas</Boton>
+          <Boton C={C} F={F} style={{flex:1}} onClick={()=>{const r=copiarPlantilla(hoja.p);if(guardarRutina(r))setHoja(null);}}>Guardar en mis rutinas</Boton>
           <Boton C={C} F={F} tipo="borde" onClick={()=>empezar({...hoja.p,items:hoja.p.items.map(itemDePlantilla)})}>Empezar</Boton>
         </div>
       </Hoja>}
@@ -616,7 +625,7 @@ export default function Entreno({C, F, perfil, setPerfil, exercises, hoy, kit, o
           {[[hoja.mins,'minutos'],[numSeries(hoja.sets),'series'],volumen(hoja.sets)>0?[fmt(volumen(hoja.sets),0),'kg en total']:[hoja.sets.length,'ejercicios']].map(([v,l])=><div key={l} style={{background:C.surfaceAlt,borderRadius:14,padding:'12px 4px',textAlign:'center'}}><div style={{fontSize:20,fontWeight:800}}>{v}</div><div style={sub}>{l}</div></div>)}
         </div>
         {hoja.pr.length>0&&<div style={{background:'#F5C21A26',borderRadius:14,padding:'12px 14px',fontSize:14,marginBottom:12}}>🏆 <strong>{hoja.pr.length===1?'Nueva marca personal':'Nuevas marcas personales'}</strong><div style={{marginTop:3,fontSize:13}}>{hoja.pr.join(', ')}</div></div>}
-        {hoja.puedeGuardar&&hoja.items.length>0&&<Boton C={C} F={F} tipo="suave" style={{width:'100%',marginBottom:8}} onClick={()=>{guardarRutina({id:nuevoId('r_'),nombre:(hoja.nombre||'').trim()||'Mi rutina',emoji:hoja.emoji||'💪',items:hoja.items});setHoja(null);}}>Guardar como rutina</Boton>}
+        {hoja.puedeGuardar&&hoja.items.length>0&&<Boton C={C} F={F} tipo="suave" style={{width:'100%',marginBottom:8}} onClick={()=>{if(guardarRutina({id:nuevoId('r_'),nombre:(hoja.nombre||'').trim()||'Mi rutina',emoji:hoja.emoji||'💪',items:hoja.items}))setHoja(null);}}>Guardar como rutina</Boton>}
         <Boton C={C} F={F} style={{width:'100%'}} onClick={cerrar}>Listo</Boton>
       </Hoja>}
 

@@ -2,10 +2,12 @@ const ANTHROPIC_API_KEY       = Deno.env.get("ANTHROPIC_API_KEY");
 const SUPABASE_URL            = Deno.env.get("SUPABASE_URL");
 const SUPABASE_ANON_KEY       = Deno.env.get("SUPABASE_ANON_KEY");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const MODEL = "claude-sonnet-5-5";
-// Sonnet 5.5 piensa por defecto y "disabled" da 400. "between_tools" es el modo sin pensamiento
-// extendido: responde directo como Sonnet 4.6 y no gasta tokens pensando.
-const THINKING = { type: "between_tools" };
+const MODEL = "claude-sonnet-5-6";
+// Sonnet 5.6 siempre puede pensar ("between_tools" y "disabled" dan 400). Con effort "low" piensa lo mínimo.
+const THINKING = { type: "adaptive" };
+const OUTPUT_CONFIG = { effort: "low" };
+// Lo que piensa cuenta como salida: margen extra para que la respuesta no llegue cortada
+const MARGEN_PENSAR = 1024;
 
 // Tabla de porciones, reglas y formato JSON compartidos por los modos photo y text
 const NUTRI_BASE = `TABLA DE PORCIONES CHILENAS DE REFERENCIA (úsala como base):
@@ -242,7 +244,7 @@ const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hora
 const RATE_LIMIT_FREE = 20;
 const RATE_LIMIT_PRO  = 60;
 
-// Topes diarios por modo. Costo aprox. con Sonnet 5.5: foto ~US$0,014, chat ~US$0,006, texto ~US$0,004.
+// Topes diarios por modo. Costo aprox. con Sonnet 5.5 (5.6 vale lo mismo por token, más lo que piense): foto ~US$0,014, chat ~US$0,006, texto ~US$0,004.
 // Peor caso al día: free ~US$0,03 · Pro ~US$0,75.
 const DAILY_LIMITS: Record<string, { free: number; pro: number }> = {
   // Gratis: 1 al día de cada cosa. Más que eso cubre las 3 comidas y nadie pagaría Pro.
@@ -467,8 +469,8 @@ Deno.serve(async (req) => {
       anthropicBody = {
         model: MODEL,
         thinking: THINKING,
-        // El tokenizador de Sonnet 5.5 cuenta ~30% más tokens que el de 4.6: límites ajustados
-        max_tokens: 2000,
+        output_config: OUTPUT_CONFIG,
+        max_tokens: 2000 + MARGEN_PENSAR,
         system: [
           {
             type: "text",
@@ -547,7 +549,8 @@ ${clientContext}`;
       anthropicBody = {
         model: MODEL,
         thinking: THINKING,
-        max_tokens: Math.min(Math.round((max_tokens || 1000) * 1.3), 2600),
+        output_config: OUTPUT_CONFIG,
+        max_tokens: Math.min(Math.round((max_tokens || 1000) * 1.3), 2600) + MARGEN_PENSAR,
         system: enrichedSystem,
         messages: sanitizedMessages,
       };
@@ -564,7 +567,8 @@ ${clientContext}`;
       anthropicBody = {
         model: MODEL,
         thinking: THINKING,
-        max_tokens: 1500,
+        output_config: OUTPUT_CONFIG,
+        max_tokens: 1500 + MARGEN_PENSAR,
         system: [{ type: "text", text: `${TEXT_HEADER}${NUTRI_BASE}`, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: `Lo que comí: ${texto}` }],
       };
@@ -582,7 +586,8 @@ ${clientContext}`;
       anthropicBody = {
         model: MODEL,
         thinking: THINKING,
-        max_tokens: 300,
+        output_config: OUTPUT_CONFIG,
+        max_tokens: 300 + MARGEN_PENSAR,
         system: "Eres un nutricionista chileno amigable. Generas tips nutricionales breves, concretos y motivadores. Los consejos son relevantes para la alimentación chilena (menciona alimentos locales cuando aplique). Máximo 2 oraciones. Sin saludos.",
         messages: [
           {
@@ -623,6 +628,15 @@ ${clientContext}`;
     const text = Array.isArray(data.content)
       ? data.content.filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("")
       : "";
+
+    // Sin texto (rechazo o se acabó el espacio pensando): avisar en vez de devolver una respuesta vacía
+    if (!text.trim()) {
+      console.error("Respuesta sin texto. stop_reason:", data.stop_reason);
+      return new Response(
+        JSON.stringify({ error: "La IA no pudo responder. Intenta de nuevo." }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     if (mode === "photo" || mode === "text") {
       try {
