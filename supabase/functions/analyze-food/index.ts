@@ -254,6 +254,25 @@ const DAILY_LIMITS: Record<string, { free: number; pro: number }> = {
   insight: { free: 3,  pro: 6 },
 };
 
+// Fotos de regalo sin Pro: 1 de bienvenida + 5 por la primera semana. Tope de por vida, no diario:
+// el cliente dice "regalo", pero la cuenta la lleva el servidor.
+const FOTOS_REGALO_MAX = 6;
+
+async function regaloAllowed(userId: string): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/ai_usage_daily?user_id=eq.${userId}&mode=eq.photo_regalo&select=count`,
+      { headers: { "apikey": SUPABASE_SERVICE_ROLE_KEY!, "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` } }
+    );
+    if (!res.ok) return false;
+    const usadas = (await res.json() as { count: number }[]).reduce((s, f) => s + f.count, 0);
+    if (usadas >= FOTOS_REGALO_MAX) return false;
+    return await dailyUsageAllowed(userId, "photo_regalo", FOTOS_REGALO_MAX);
+  } catch {
+    return false;
+  }
+}
+
 async function dailyUsageAllowed(userId: string, mode: string, limit: number): Promise<boolean> {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return true;
   try {
@@ -424,7 +443,8 @@ Deno.serve(async (req) => {
     const usoKey = mode === "chat" && body.uso === "insight" ? "insight" : mode;
     if (typeof usoKey === "string" && DAILY_LIMITS[usoKey]) {
       const limit = DAILY_LIMITS[usoKey][userIsPro ? "pro" : "free"];
-      if (!await dailyUsageAllowed(userId, usoKey, limit)) {
+      const esRegalo = mode === "photo" && body.regalo === true && !userIsPro;
+      if (!await (esRegalo ? regaloAllowed(userId) : dailyUsageAllowed(userId, usoKey, limit))) {
         return new Response(
           JSON.stringify({
             error: userIsPro
