@@ -9,6 +9,13 @@ const MP_ACCESS_TOKEN_TEST = Deno.env.get("MP_ACCESS_TOKEN_TEST");
 const SUPABASE_URL         = Deno.env.get("SUPABASE_URL");
 const SUPABASE_ANON_KEY    = Deno.env.get("SUPABASE_ANON_KEY");
 
+// Oferta de Año Nuevo 2027 (hora de Santiago). Mismas fechas y precio que ANIO_NUEVO en App.jsx.
+// Mercado Pago renueva cada año por el mismo monto con que se creó la suscripción.
+function precioAnual(): number {
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Santiago" });
+  return hoy >= "2027-01-01" && hoy <= "2027-01-31" ? 19900 : 24900;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -58,7 +65,7 @@ Deno.serve(async (req) => {
       yearly: {
         reason: "Caloru Pro Anual",
         frequency: 12,
-        transaction_amount: 24900,
+        transaction_amount: precioAnual(),
       },
       // Tiers por cantidad de pacientes
       nutricionista: {

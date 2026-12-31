@@ -7143,7 +7143,7 @@ ${isPro&&iaMemoria?.disgustos?.length>0?`🚫 No le gusta: ${iaMemoria.disgustos
 • NUTRICIONISTA: Perfil > Ajustes > "Vincular con nutricionista". Ingresa el código NUT-XXXXX.
 • ALERGIAS: Perfil > Ajustes > Alergias. Filtra productos automáticamente.
 • MODO VEGANO: Perfil > Ajustes. Filtra sugerencias con carne/lácteos.
-• PRO ($3.900/mes o $24.900/año, 7 días gratis en el anual vía Google Play): 15 fotos IA, 40 registros por texto y 60 consultas a Nutri IA al día, código de barras sin límite, Cocina, plan semanal y micronutrientes.
+• PRO ($3.900/mes o $24.900/año, 7 días gratis en el anual vía Google Play${esAnioNuevo()?'; hasta el 31 de enero, el anual pagado en caloru.cl cuesta $19.900':''}): 15 fotos IA, 40 registros por texto y 60 consultas a Nutri IA al día, código de barras sin límite, Cocina, plan semanal y micronutrientes.
 • MODO PROFESIONAL (nutricionistas): Requiere plan Profesional (desde $10.000/mes). Gestiona pacientes.
 • MODO SIN CALORÍAS: Perfil > Ajustes. Muestra semáforos en vez de números.
 • TEMA: Auto (oscuro 20:00–07:00), claro u oscuro. Perfil > Ajustes.
@@ -10355,6 +10355,63 @@ function WebpayResultado({C, F, vuelta, onClose, onRetry}) {
   );
 }
 
+/* ═══════════════════════════════════════════════════════
+   CAMPAÑA AÑO NUEVO 2027: "Este año cúmplelo con nosotros"
+   Se prende y se apaga sola por fecha (hora de Santiago). El precio real lo cobra
+   create-subscription (web) o Google Play: si cambian las fechas o el precio,
+   cambiarlos también en supabase/functions/create-subscription.
+═══════════════════════════════════════════════════════ */
+const ANIO_NUEVO = { desde:'2027-01-01', hasta:'2027-01-31', precio:19900 };
+const esAnioNuevo = () => {
+  const hoy = (import.meta.env.DEV && LS.get('devFecha','')) || new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});
+  return hoy>=ANIO_NUEVO.desde && hoy<=ANIO_NUEVO.hasta;
+};
+// true solo si el descuento se cobra de verdad. En la app de Play manda el precio que entrega
+// Google: mientras no baje en Play Console (o en otra moneda), no se anuncia ningún descuento.
+function useOfertaAnual() {
+  const [oferta, setOferta] = useState(()=> esAnioNuevo() && !isTWAApp() && !puedePagarConPlay());
+  useEffect(()=>{
+    if(!esAnioNuevo() || !puedePagarConPlay()) return;
+    let vivo = true;
+    (async()=>{
+      try{
+        const service = await window.getDigitalGoodsService('https://play.google.com/billing');
+        const [d] = await service.getDetails([PLAY_SKUS.yearly]);
+        if(vivo && d?.price?.currency==='CLP' && +d.price.value<=ANIO_NUEVO.precio) setOferta(true);
+      }catch{ /* sin precio de Play no se anuncia descuento */ }
+    })();
+    return ()=>{ vivo = false; };
+  },[]);
+  return oferta;
+}
+const ANIO_NUEVO_TXT = {
+  bajar:    'Tu pauta de la semana con comida chilena, según las calorías de tu meta.',
+  subir:    'Tu pauta de la semana con comida chilena, para llegar a tu proteína.',
+  mantener: 'Tu pauta de la semana con comida chilena, sin pensar qué cocinar.',
+};
+function AnioNuevoCard({F, nombre, obj, racha=0, onOpen, onClose}) {
+  const oferta = useOfertaAnual();
+  useEffect(()=>{ track('anio_nuevo_view'); },[]);
+  const primer = String(nombre||'').trim().split(/\s+/)[0].slice(0,16);
+  return (
+    <section aria-label="Propósito 2027" style={{position:'relative',marginBottom:12,padding:'16px',borderRadius:20,background:'linear-gradient(135deg,#1C1C1E 0%,#4A1010 55%,#B01A1A 100%)',color:'white',fontFamily:F}}>
+      <button className="tap" aria-label="Ocultar" onClick={onClose} style={{position:'absolute',top:4,right:4,width:40,height:40,border:'none',background:'none',color:'rgba(255,255,255,0.8)',fontSize:16,cursor:'pointer'}}>✕</button>
+      <div style={{fontSize:13,color:'rgba(255,255,255,0.85)',paddingRight:36,lineHeight:1.35}}>{primer?`${primer}, ¿el`:'¿El'} mismo propósito del año pasado?</div>
+      <div style={{fontSize:20,fontWeight:800,lineHeight:1.2,margin:'4px 0 8px'}}>Este año cúmplelo con nosotros</div>
+      <div style={{fontSize:12.5,color:'rgba(255,255,255,0.9)',lineHeight:1.45,marginBottom:12}}>{racha>1?`Ya llevas ${racha} días seguidos. `:''}{ANIO_NUEVO_TXT[obj]||ANIO_NUEVO_TXT.mantener} Más 15 fotos con IA al día y Cocina.</div>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
+        <div style={{minWidth:0}}>
+          {oferta
+            ? <><div style={{fontSize:16,fontWeight:900}}>$19.900 <span style={{fontSize:12,fontWeight:600,color:'rgba(255,255,255,0.75)',textDecoration:'line-through'}}>$24.900</span></div>
+                <div style={{fontSize:11,color:'rgba(255,255,255,0.85)'}}>Pro por un año · hasta el 31 de enero</div></>
+            : <div style={{fontSize:13,fontWeight:800}}>Calorú Pro</div>}
+        </div>
+        <button className="tap" onClick={onOpen} style={{flexShrink:0,background:'white',color:'#B01A1A',border:'none',borderRadius:12,padding:'11px 14px',fontSize:13,fontWeight:800,fontFamily:F,cursor:'pointer'}}>{oferta?'Ver la oferta':'Ver qué incluye'}</button>
+      </div>
+    </section>
+  );
+}
+
 // Mensaje del paywall según desde dónde se abrió (el titular habla de lo que la persona estaba haciendo)
 const PAYWALL_CTX = {
   ai_photo:        { emoji:'📸', titulo:'Ya usaste tu foto IA de hoy', sub:'Con Pro analizas hasta 15 platos al día con una foto.', b:['📸 15 fotos con IA al día','✍️ 40 registros por texto al día','🍳 Cocina: recetas a tu gusto + lista del súper'] },
@@ -10369,6 +10426,7 @@ const PAYWALL_CTX = {
   trial:           { emoji:'⭐', titulo:'Quédate con Calorú Pro', sub:'Sigue usando todo lo que ya probaste en tu mes gratis.', b:['🍳 Cocina: recetas + lista del súper','📸 15 fotos con IA al día','🤖 Nutri IA con memoria'] },
   pro_por_vencer:  { emoji:'⭐', titulo:'Sigue con Calorú Pro', sub:'Para no perder lo que ya estás usando.', b:['📋 Tu pauta de la semana, que se ajusta a lo que comes','📸 15 fotos con IA al día y código de barras sin límite','🍳 Cocina: recetas a tu gusto + lista del súper'] },
   pro_fin:         { emoji:'⭐', titulo:'Tu Pro terminó', sub:'Tus registros, tu peso y tus rutinas siguen contigo, gratis. Con Pro recuperas esto:', b:['📋 Tu pauta de la semana, que se ajusta a lo que comes','📸 15 fotos con IA al día y código de barras sin límite','🍳 Cocina: recetas a tu gusto + lista del súper'] },
+  anio_nuevo:      { emoji:'🎯', titulo:'Este año cúmplelo con nosotros', sub:'Empieza 2027 sabiendo qué comer cada día, con comida chilena.', b:['📋 Tu pauta de la semana, que se ajusta a lo que comes','📸 15 fotos con IA al día y código de barras sin límite','🍳 Cocina: recetas a tu gusto + lista del súper'] },
   general:         { emoji:'📋', titulo:'Tu semana de comidas, resuelta', sub:'Con Calorú Pro sabes qué comer cada día, con comida chilena y tus calorías.', b:['📋 Una pauta que se ajusta a lo que ya comiste','🍳 Cocina: recetas a tu gusto + lista del súper','📸 15 fotos con IA al día y código de barras sin límite'] },
 };
 const PRO_FEATURES = ['📋 NUEVO · Mi pauta: tu semana de comidas, que se ajusta a lo que comes','🍳 Cocina: recetas a tu gusto + lista de compras automática','🤖 Asistente IA nutricional','📸 Escáner de platos con IA','📷 Código de barras sin límite','🏋️ Hasta 40 rutinas de entrenamiento','🧠 IA con memoria de preferencias','📊 Micronutrientes detallados','🍂 Recetas de temporada económicas','📉 Predicción de peso','👥 Liga con amigos','🏥 Modo diabetes/hipertensión','🌙 Modo fin de semana relajado','🧬 Plan nutricional adaptativo','📄 Planes descargables personalizados','📤 Exportar datos CSV','📅 Historial de 90 días'];
@@ -10464,7 +10522,8 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
 
   const elegir = (p) => { if (p !== plan) track('plan_select', { plan: p, source }); setPlan(p); haptic('light'); };
   const precioMensual = isTWA ? (playPrices.monthly || '$3.900') : '$3.900';
-  const precioAnual = isTWA ? (playPrices.yearly || '$24.900') : '$24.900';
+  const ofertaAnual = useOfertaAnual() && !conWebpay; // Webpay mantiene el precio normal
+  const precioAnual = isTWA ? (playPrices.yearly || '$24.900') : ofertaAnual ? '$19.900' : '$24.900';
   const card = (activo) => ({
     position:'relative', textAlign:'left', padding:'12px 14px', borderRadius:16, cursor:'pointer', fontFamily:F,
     border:`2px solid ${activo ? '#D42020' : C.border}`, background: activo ? (dark ? 'rgba(212,32,32,0.14)' : 'rgba(212,32,32,0.06)') : 'transparent',
@@ -10523,17 +10582,18 @@ function PaywallModal({C, F, dark, onClose, supabaseUser, source='general', onRe
           {/* Planes: anual preseleccionado */}
           <div role="radiogroup" aria-label="Elige tu plan" style={{display:'flex',flexDirection:'column',gap:10,marginBottom:8}}>
             <button role="radio" aria-checked={plan==='yearly'} onClick={()=>elegir('yearly')} style={card(plan==='yearly')}>
-              <span style={{position:'absolute',top:-9,right:12,background:'#FFD700',color:'#000',fontSize:9.5,fontWeight:800,padding:'2px 8px',borderRadius:8}}>MEJOR PRECIO · AHORRA 47%</span>
+              <span style={{position:'absolute',top:-9,right:12,background:'#FFD700',color:'#000',fontSize:9.5,fontWeight:800,padding:'2px 8px',borderRadius:8}}>{ofertaAnual?'OFERTA DE ENERO · AHORRA 57%':'MEJOR PRECIO · AHORRA 47%'}</span>
               {radio(plan==='yearly')}
               <span style={{flex:1}}>
                 <span style={{display:'block',fontSize:14,fontWeight:800}}>Anual</span>
                 <span style={{display:'block',fontSize:11.5,color:C.textSec}}>{isTWA ? '7 días gratis si es tu primera vez · luego ' + precioAnual + ' al año' : conWebpay ? precioAnual + ' · pago único por 1 año' : precioAnual + ' al año'}</span>
               </span>
               <span style={{textAlign:'right'}}>
-                <span style={{display:'block',fontSize:16,fontWeight:900}}>{isTWA && playPrices.yearly ? precioAnual : '$2.075'}</span>
+                <span style={{display:'block',fontSize:16,fontWeight:900}}>{isTWA && playPrices.yearly ? precioAnual : ofertaAnual ? '$1.658' : '$2.075'}</span>
                 <span style={{display:'block',fontSize:10,color:C.textSec}}>{isTWA && playPrices.yearly ? 'al año' : 'al mes'}</span>
               </span>
             </button>
+            {ofertaAnual&&<div style={{fontSize:11.5,color:C.textSec,lineHeight:1.45,padding:'0 4px'}}>Precio normal $24.900. Si te suscribes hasta el 31 de enero, se renueva cada año a $19.900 mientras no canceles.</div>}
             <button role="radio" aria-checked={plan==='monthly'} onClick={()=>elegir('monthly')} style={card(plan==='monthly')}>
               {radio(plan==='monthly')}
               <span style={{flex:1}}>
@@ -12785,6 +12845,10 @@ function AppCore({onRequestAuth}) {
   const [photoUrl,setPhotoUrl]         = useState(()=>LS.get('photoUrl',''));
   const [uploadingPhoto,setUploadingPhoto] = useState(false);
   const [bannerIdx,setBannerIdx]         = useState(0);
+  const [anioNuevoOculto,setAnioNuevoOculto] = useState(()=>LS.get('anioNuevoOculto',0)); // si la cierra, vuelve en 7 días
+  const primerRegistro = LS.get('firstLog','');
+  const verAnioNuevo = !isPro && accountType==='personal' && esAnioNuevo() && Date.now()-anioNuevoOculto>7*864e5
+    && !!primerRegistro && primerRegistro<dateToKey(new Date());
   const [logrosVis,setLogrosVis]         = useState(()=>LS.get('logrosVis',{}));
   const [showLogroUnlock,setShowLogroUnlock] = useState(null); // {icon,titulo,desc,xp}
   const [showLegal,setShowLegal]               = useState(null);
@@ -14682,8 +14746,13 @@ function AppCore({onRequestAuth}) {
             }}>Probar →</span>
           </button>
 
+          {/* Enero 2027: la campaña ocupa el lugar del banner rotativo (no antes del segundo día de uso) */}
+          {verAnioNuevo&&<AnioNuevoCard F={F} nombre={nombre} obj={obj} racha={LS.get('streak',{days:0}).days||0}
+            onOpen={()=>{haptic('light');track('anio_nuevo_click');openPaywall('anio_nuevo');}}
+            onClose={()=>{LS.set('anioNuevoOculto',Date.now());setAnioNuevoOculto(Date.now());}}/>}
+
           {/* Banner rotativo diferenciadores */}
-          {(()=>{
+          {!verAnioNuevo&&(()=>{
             const banners = [
               {bg:'linear-gradient(135deg,#1D3557,#2E6DA4)', tag:'INTELIGENCIA ARTIFICIAL', titulo:'Registra hablando naturalmente', sub:'"Me comí un completo con todo" — y listo', btn:'🤖 Hablar con Nutri', action:()=>setShowAI(true)},
               {bg:'linear-gradient(135deg,#28B044,#1a7a36)', tag:'8.900+ PRODUCTOS CHILENOS', titulo:'Tu comida real, tus macros exactos', sub:'Cazuela, marraqueta, sopaipilla y mucho más', btn:'🇨🇱 Buscar alimento', action:()=>setTab(1)},
