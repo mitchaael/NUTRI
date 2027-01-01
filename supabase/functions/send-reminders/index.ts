@@ -95,7 +95,10 @@ async function primerosNombres(devices: Device[]): Promise<Map<string, string>> 
   if (!ids.length) return out;
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=in.(${ids.join(",")})&select=id,nombre`, { headers: sbHeaders });
-    if (r.ok) for (const p of await r.json()) out.set(p.id, String(p.nombre ?? "").trim().split(/\s+/)[0].slice(0, 16));
+    if (r.ok) for (const p of await r.json()) {
+      const n = String(p.nombre ?? "").trim().split(/\s+/)[0].slice(0, 16);
+      out.set(p.id, n.charAt(0).toUpperCase() + n.slice(1)); // "fernanda" → "Fernanda"
+    }
   } catch { /* sin nombre */ }
   return out;
 }

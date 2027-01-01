@@ -10396,7 +10396,7 @@ function AnioNuevoCard({F, nombre, obj, racha=0, onOpen, onClose}) {
   return (
     <section aria-label="Propósito 2027" style={{position:'relative',marginBottom:12,padding:'16px',borderRadius:20,background:'linear-gradient(135deg,#1C1C1E 0%,#4A1010 55%,#B01A1A 100%)',color:'white',fontFamily:F}}>
       <button className="tap" aria-label="Ocultar" onClick={onClose} style={{position:'absolute',top:4,right:4,width:40,height:40,border:'none',background:'none',color:'rgba(255,255,255,0.8)',fontSize:16,cursor:'pointer'}}>✕</button>
-      <div style={{fontSize:13,color:'rgba(255,255,255,0.85)',paddingRight:36,lineHeight:1.35}}>{primer?`${primer}, ¿el`:'¿El'} mismo propósito del año pasado?</div>
+      <div style={{fontSize:13,color:'rgba(255,255,255,0.85)',paddingRight:36,lineHeight:1.35}}>{primer?`${primer[0].toUpperCase()+primer.slice(1)}, ¿el`:'¿El'} mismo propósito del año pasado?</div>
       <div style={{fontSize:20,fontWeight:800,lineHeight:1.2,margin:'4px 0 8px'}}>Este año cúmplelo con nosotros</div>
       <div style={{fontSize:12.5,color:'rgba(255,255,255,0.9)',lineHeight:1.45,marginBottom:12}}>{racha>1?`Ya llevas ${racha} días seguidos. `:''}{ANIO_NUEVO_TXT[obj]||ANIO_NUEVO_TXT.mantener} Más 15 fotos con IA al día y Cocina.</div>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
@@ -11679,6 +11679,70 @@ async function disableReminders() {
     const sub = await reg.pushManager.getSubscription();
     if (sub) await supabase.rpc('disable_reminder_device', {p_endpoint: sub.endpoint});
   } catch { /* sin conexión: queda apagado localmente */ }
+}
+
+/* ¿Hay una ventana tapando la pantalla? Se mira lo que está dibujado al centro, así no
+   hay que enumerar todos los modales de la app. */
+function hayVentanaEncima() {
+  const mitad = window.innerHeight/2;
+  for (let el = document.elementFromPoint(window.innerWidth/2, mitad); el && el !== document.body; el = el.parentElement) {
+    if (getComputedStyle(el).position === 'fixed' && el.id !== 'root') return true;
+  }
+  return !!document.querySelector('[data-sheet]');
+}
+
+/* Anuncio para activar los avisos. tipo: 'log' (tras anotar), 'abrir' (al abrir la app)
+   o 'bloqueado' (ya dijo que no: el navegador no deja volver a preguntar, solo explicar). */
+function ReminderAskSheet({C, F, tipo, nombre, racha=0, onResult, onClose}) {
+  const [ocupado,setOcupado] = useState(false);
+  useEffect(()=>{ track('reminder_ask_view',{tipo}); },[]);
+  const bloqueado = tipo==='bloqueado';
+  const primer = String(nombre||'').trim().split(/\s+/)[0].slice(0,16);
+  const nom = primer ? primer[0].toUpperCase()+primer.slice(1) : '';
+  const titulo = bloqueado ? 'Tienes los avisos bloqueados'
+    : racha>1 ? `Que no se corte tu racha de ${racha} días`
+    : tipo==='log' ? '¿Te aviso para no perder tu registro?'
+    : esAnioNuevo() ? 'Este año, que no se te olvide'
+    : 'Activa los avisos y no pierdas el hilo';
+  const pasos = trackPlatform()==='twa' ? 'Ajustes del celular → Aplicaciones → Calorú → Notificaciones'
+    : trackPlatform()==='pwa_ios' ? 'Ajustes del iPhone → Notificaciones → Calorú'
+    : 'el candado junto a la dirección → Permisos → Notificaciones';
+  const activar = async () => {
+    if(ocupado) return;
+    setOcupado(true);
+    const ok = await syncReminders({ask:true});
+    track('reminder_ask_result',{tipo, ok});
+    onResult(ok);
+  };
+  const cerrar = () => { track('reminder_ask_result',{tipo, ok:false, cerro:true}); onClose(); };
+  return (
+    <div onClick={cerrar} style={{position:'fixed',inset:0,zIndex:10003,background:'rgba(0,0,0,0.55)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
+      <div data-sheet="parent" role="dialog" aria-modal="true" aria-label={titulo} onClick={e=>e.stopPropagation()} style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'26px 22px calc(22px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,textAlign:'center',fontFamily:F,animation:'fadeUp .3s ease'}}>
+        <div style={{fontSize:44,marginBottom:8}}>{bloqueado?'🔕':'🔔'}</div>
+        <div style={{fontSize:20,fontWeight:800,color:C.text,letterSpacing:'-.3px',lineHeight:1.25,marginBottom:8}}>{titulo}</div>
+        {!bloqueado&&(
+          <div style={{display:'flex',alignItems:'center',gap:12,textAlign:'left',background:C.bg,border:`1px solid ${C.border}`,borderRadius:16,padding:'12px 14px',margin:'14px 0'}}>
+            <img src="/icon-96.png" alt="" width={38} height={38} style={{borderRadius:10,flexShrink:0}}/>
+            <div style={{minWidth:0}}>
+              <div style={{fontSize:13,fontWeight:800,color:C.text,lineHeight:1.35}}>🍽️ {nom?`${nom}, ¿qué almorzaste hoy?`:'¿Qué almorzaste hoy?'}</div>
+              <div style={{fontSize:12,color:C.textSec,lineHeight:1.4}}>{racha>1?`Suma el día ${racha+1} de tu racha.`:'Toca aquí para registrar en Calorú.'}</div>
+            </div>
+          </div>
+        )}
+        <div style={{fontSize:13,color:C.textSec,lineHeight:1.55,marginBottom:20}}>
+          {bloqueado
+            ? <>Para que te recordemos anotar tus comidas, actívalos en <b style={{color:C.text}}>{pasos}</b>.</>
+            : 'Máximo 2 avisos al día (almuerzo y noche), y solo si todavía no has anotado nada. Los apagas cuando quieras.'}
+        </div>
+        <button onClick={bloqueado?cerrar:activar} disabled={ocupado} style={{width:'100%',padding:'15px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F,marginBottom:8,opacity:ocupado?0.6:1}}>
+          {bloqueado?'Entendido':'Activar avisos'}
+        </button>
+        {!bloqueado&&<button onClick={cerrar} style={{width:'100%',padding:'12px',borderRadius:16,border:'none',background:'none',color:C.textSec,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:F}}>
+          Ahora no
+        </button>}
+      </div>
+    </div>
+  );
 }
 
 /* ─── Chat nutri ↔ paciente ─── */
@@ -12973,18 +13037,48 @@ function AppCore({onRequestAuth}) {
   },[log.length]);
 
   /* ── recordatorios push: pedir permiso justo después de anotar una comida ── */
-  const [showReminderAsk,setShowReminderAsk] = useState(false);
+  const [showReminderAsk,setShowReminderAsk] = useState(false); // false | 'log' | 'abrir' | 'bloqueado'
   const [showFirstLog,setShowFirstLog] = useState(false);
   useEffect(()=>{
     if(showFirstLog || showPlanSemanal || log.length===0 || !pushSupported() || Notification.permission!=='default') return;
     const a = LS.get('reminderAsk',{n:0,at:0});
     if(a.n>=2 || Date.now()-a.at < 7*864e5) return; // máx. 2 veces, con 7 días entre medio
+    if(Date.now()-LS.get('reminderOpen',{n:0,at:0}).at < 864e5) return; // ya lo vio hoy al abrir
     const t = setTimeout(()=>{
       LS.set('reminderAsk',{n:a.n+1, at:Date.now()});
-      setShowReminderAsk(true);
+      setShowReminderAsk('log');
     },1500);
     return ()=>clearTimeout(t);
   },[log.length, showFirstLog, showPlanSemanal]);
+
+  /* ── recordatorios push: anuncio al abrir la app (o volver a ella), desde el segundo día de uso.
+        Máx. 4 veces, cada 3 días. Si ya bloqueó los avisos, se le explica cómo activarlos una vez. ── */
+  useEffect(()=>{
+    if(splash || !onboarded || accountType!=='personal' || !pushSupported()) return;
+    let t = null;
+    const intentar = () => {
+      clearTimeout(t);
+      if(document.visibilityState!=='visible' || Notification.permission==='granted' || LS.get('smartReminders',null)===false) return;
+      const hoy = dateToKey(new Date());
+      const desde = LS.get('firstLog','') || LS.get('primerDia','');
+      if(!desde){ LS.set('primerDia',hoy); return; }
+      if(desde>=hoy) return;
+      const bloqueado = Notification.permission==='denied';
+      const o = LS.get('reminderOpen',{n:0,at:0});
+      if(bloqueado ? LS.get('reminderBloqueado',false) : o.n>=4) return;
+      if(Date.now()-o.at < 3*864e5 || Date.now()-LS.get('reminderAsk',{n:0,at:0}).at < 864e5) return;
+      t = setTimeout(()=>{
+        // Si hay otra ventana o está escribiendo, no interrumpir: queda para la próxima vez que abra
+        if(hayVentanaEncima() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')) return;
+        if(bloqueado) LS.set('reminderBloqueado',true);
+        LS.set('reminderOpen',{n:o.n+(bloqueado?0:1), at:Date.now()});
+        setShowReminderAsk(bloqueado?'bloqueado':'abrir');
+      },2000);
+    };
+    intentar();
+    document.addEventListener('visibilitychange',intentar);
+    return ()=>{ clearTimeout(t); document.removeEventListener('visibilitychange',intentar); };
+  },[splash, onboarded, accountType]);
 
   /* ── pedir reseña en Play: racha ≥ 3, solo en la TWA, una sola vez ── */
   const [showReviewAsk,setShowReviewAsk] = useState(false);
@@ -14402,28 +14496,13 @@ function AppCore({onRequestAuth}) {
         onPauta={nutriPlan?null:()=>{setShowFirstLog(false);track('first_log_sheet',{accion:'pauta'});abrirPauta();}}
         onSearch={()=>{setShowFirstLog(false);setTab(1);track('first_log_sheet',{accion:'buscar'});}}
         onClose={()=>{setShowFirstLog(false);track('first_log_sheet',{accion:log.length?'listo':'despues'});}}/>}
-      {showReminderAsk&&(
-        <div onClick={()=>setShowReminderAsk(false)} style={{position:'fixed',inset:0,zIndex:10003,background:'rgba(0,0,0,0.55)',display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
-          <div data-sheet="parent" onClick={e=>e.stopPropagation()} style={{background:C.surface,borderRadius:'24px 24px 0 0',padding:'26px 22px calc(22px + env(safe-area-inset-bottom, 0px))',width:'100%',maxWidth:480,textAlign:'center',fontFamily:F,animation:'fadeUp .3s ease'}}>
-            <div style={{fontSize:44,marginBottom:8}}>🔔</div>
-            <div style={{fontSize:19,fontWeight:800,color:C.text,letterSpacing:'-.3px',marginBottom:6}}>¿Te aviso para no perder tu registro?</div>
-            <div style={{fontSize:13,color:C.textSec,lineHeight:1.55,marginBottom:20}}>
-              Máximo 2 avisos al día (almuerzo y noche), y solo si todavía no has anotado nada. Los apagas cuando quieras.
-            </div>
-            <button onClick={async()=>{
-              setShowReminderAsk(false);
-              const ok = await syncReminders({ask:true});
-              haptic(ok?'success':'light');
-              setToast(ok?'🔔 Listo: te aviso a la hora de almuerzo y en la noche':'Puedes activarlos cuando quieras en Stats → Recordatorios 🔔');
-            }} style={{width:'100%',padding:'15px',borderRadius:16,border:'none',background:'#D42020',color:'white',fontSize:15,fontWeight:800,cursor:'pointer',fontFamily:F,marginBottom:8}}>
-              Sí, avísame
-            </button>
-            <button onClick={()=>setShowReminderAsk(false)} style={{width:'100%',padding:'12px',borderRadius:16,border:'none',background:'none',color:C.textSec,fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:F}}>
-              Ahora no
-            </button>
-          </div>
-        </div>
-      )}
+      {showReminderAsk&&<ReminderAskSheet C={C} F={F} tipo={showReminderAsk} nombre={nombre} racha={streak.days}
+        onResult={(ok)=>{
+          setShowReminderAsk(false);
+          haptic(ok?'success':'light');
+          setToast(ok?'🔔 Listo: te aviso a la hora de almuerzo y en la noche':'Puedes activarlos cuando quieras en Stats → Recordatorios 🔔');
+        }}
+        onClose={()=>setShowReminderAsk(false)}/>}
       {showMilestone&&<MilestoneCelebration C={C} F={F} milestone={showMilestone} onClose={()=>setShowMilestone(null)}/>}
       {showLegal&&<LegalModal type={showLegal} onClose={()=>setShowLegal(null)}/>}
 
