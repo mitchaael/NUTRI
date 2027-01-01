@@ -12158,32 +12158,47 @@ const WEEK_TASKS = [
   {id:'three',  t:'Anota 3 comidas en un día'},
   {id:'text',   t:'Escribe lo que comiste con IA ✍️'},
   {id:'remind', t:'Activa los recordatorios 🔔'},
-  {id:'streak3',t:'Llega a 3 días de racha 🔥'},
-  {id:'streak5',t:'Llega a 5 días de racha'},
-  {id:'streak7',t:'¡7 días seguidos! 🏆'},
+  {id:'streak3',t:'Anota comidas en 3 días (ganas 2 fotos con IA)'},
+  {id:'streak5',t:'Anota comidas en 5 días'},
+  {id:'streak7',t:'¡Completa 7 días! 🏆'},
 ];
-const WEEK_REWARD = 5;
+// Sin soporte de avisos (iPhone en Safari) esa tarea es imposible: no se pide
+const weekTasks = () => pushSupported() ? WEEK_TASKS : WEEK_TASKS.filter(x=>x.id!=='remind');
+const WEEK_REWARD = 5;       // total: WEEK_REWARD_3 al tercer día y el resto al completar
+const WEEK_REWARD_3 = 2;
+// Días con comida anotada en este dispositivo. No tienen que ser seguidos.
+const diasAnotados = (hoyConRegistro) => {
+  const dias = new Set(hoyConRegistro ? [todayKey()] : []);
+  try {
+    for (let i=0; i<localStorage.length; i++) {
+      const m = /^caloru_log_(\d{4}-\d{2}-\d{2})$/.exec(localStorage.key(i));
+      if (m && m[1]!==todayKey() && (LS.get('log_'+m[1],[])||[]).length) dias.add(m[1]);
+    }
+  } catch { /* sin almacenamiento */ }
+  return dias.size;
+};
 function WeekChallengeCard({C, F, done, onDismiss}) {
-  const n = WEEK_TASKS.filter(x=>done[x.id]).length;
-  const next = WEEK_TASKS.find(x=>!done[x.id]);
+  const tareas = weekTasks();
+  const n = tareas.filter(x=>done[x.id]).length;
+  const next = tareas.find(x=>!done[x.id]);
   const [open, setOpen] = useState(false);
   return (
     <div style={{marginBottom:10,padding:'14px',borderRadius:18,background:C.surface,border:`1px solid ${C.border}`}}>
       <div style={{display:'flex',alignItems:'center',gap:10}}>
         <div style={{fontSize:24}}>🎯</div>
         <div style={{flex:1,minWidth:0}} onClick={()=>setOpen(o=>!o)}>
-          <div style={{fontSize:13,fontWeight:800,color:C.text}}>Tu primera semana · {n}/{WEEK_TASKS.length}</div>
-          <div style={{fontSize:11,color:C.textSec,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{next?`Siguiente: ${next.t}`:'¡Completado!'} · Premio: {WEEK_REWARD} fotos con IA gratis</div>
+          <div style={{fontSize:13,fontWeight:800,color:C.text}}>Tus primeros 7 días · {n}/{tareas.length}</div>
+          <div style={{fontSize:11,color:C.textSec,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{next?`Siguiente: ${next.t}`:'¡Completado!'} · Premio: {WEEK_REWARD-(LS.get('weekReward3',false)?WEEK_REWARD_3:0)} fotos con IA</div>
         </div>
         <button className="tap" onClick={()=>setOpen(o=>!o)} aria-label="Ver tareas" style={{border:'none',background:'transparent',color:C.textMuted,fontSize:14,cursor:'pointer',padding:'0 4px'}}>{open?'▲':'▼'}</button>
         <button className="tap" onClick={onDismiss} aria-label="Ocultar" style={{border:'none',background:'transparent',color:C.textMuted,fontSize:15,cursor:'pointer',padding:'0 2px'}}>✕</button>
       </div>
       <div style={{height:6,borderRadius:3,background:C.surfaceAlt,marginTop:10,overflow:'hidden'}}>
-        <div style={{height:'100%',width:`${n/WEEK_TASKS.length*100}%`,background:'#34C759',borderRadius:3,transition:'width .4s ease'}}/>
+        <div style={{height:'100%',width:`${n/tareas.length*100}%`,background:'#34C759',borderRadius:3,transition:'width .4s ease'}}/>
       </div>
       {open&&(
         <div style={{marginTop:10,display:'flex',flexDirection:'column',gap:6}}>
-          {WEEK_TASKS.map(x=>(
+          {tareas.map(x=>(
             <div key={x.id} style={{display:'flex',alignItems:'center',gap:8,fontSize:12,color:done[x.id]?C.textMuted:C.text,textDecoration:done[x.id]?'line-through':'none'}}>
               <span style={{width:18,textAlign:'center'}}>{done[x.id]?'✅':'⬜'}</span>{x.t}
             </div>
@@ -13026,9 +13041,14 @@ function AppCore({onRequestAuth}) {
           newGraceWeek = currentWeek;
           setTimeout(()=>setToast('🛟 Usaste tu salvavidas: ¡racha salvada! Tienes 1 por semana.'), 200);
         } else {
-          // Racha perdida
+          // Racha perdida: se recuerda lo ganado, no lo perdido
           newDays = 1;
           newGraceWeek = streak.graceWeek||'';
+        }
+        const dias = diasAnotados(true);
+        if(newGraceWeek===(streak.graceWeek||'') && dias>1){
+          if(dias<=7) setTimeout(()=>setToast(`🎯 Día ${dias} de tus primeros 7`),200);
+          else if(newDays===1) setTimeout(()=>setToast(`👏 Qué bueno que volviste. Ya son ${dias} días anotados`),200);
         }
         const s={days:newDays, last:today, graceWeek:newGraceWeek};
         setStreak(s); LS.set('streak',s);
@@ -13117,25 +13137,31 @@ function AppCore({onRequestAuth}) {
   const [weekDone,setWeekDone] = useState(()=>LS.get('weekTasks',{}));
   const [weekHidden,setWeekHidden] = useState(()=>LS.get('weekHidden',false));
   useEffect(()=>{
+    const dias = Math.max(diasAnotados(log.length>0), streak.days); // no tienen que ser seguidos
     const now = {
       first:  !!LS.get('firstLog',null) || log.length>0,
       three:  log.length>=3,
       text:   !!LS.get('textLogUsed',false),
       remind: !!LS.get('smartReminders',false),
-      streak3:streak.days>=3, streak5:streak.days>=5, streak7:streak.days>=7,
+      streak3:dias>=3, streak5:dias>=5, streak7:dias>=7,
     };
     const merged = {...weekDone};
     let cambio = false;
     for (const k in now) if (now[k] && !merged[k]) { merged[k]=true; cambio=true; track('week_task',{tarea:k}); }
     if (!cambio) return;
     setWeekDone(merged); LS.set('weekTasks',merged);
-    if (WEEK_TASKS.every(x=>merged[x.id]) && !LS.get('weekRewarded',false)) {
+    const regalar = (n)=>LS.set('photoCredits',(LS.get('photoCredits',0)||0)+n);
+    if (LS.get('weekRewarded',false)) return;
+    const al3 = merged.streak3 && !weekDone.streak3;
+    if (al3) { LS.set('weekReward3',true); regalar(WEEK_REWARD_3); }
+    if (weekTasks().every(x=>merged[x.id])) {
+      const resto = WEEK_REWARD-(LS.get('weekReward3',false)?WEEK_REWARD_3:0);
       LS.set('weekRewarded',true);
-      LS.set('photoCredits',(LS.get('photoCredits',0)||0)+WEEK_REWARD);
+      regalar(resto);
       setConfetti(true); setTimeout(()=>setConfetti(false),3000);
-      setToast(`🏆 ¡Semana completa! Ganaste ${WEEK_REWARD} análisis de foto con IA`);
+      setTimeout(()=>setToast(`🏆 ¡Completaste tus primeros 7 días! Ganaste ${resto} fotos con IA`),400);
       track('week_challenge_complete');
-    }
+    } else if (al3) setTimeout(()=>setToast(`🎁 ¡3 días anotados! Ganaste ${WEEK_REWARD_3} fotos con IA`),400);
   },[log.length, streak.days, showTextLog, showReminderAsk]);
   const showWeekCard = !weekHidden && accountType!=='professional' && !LS.get('weekRewarded',false);
 
